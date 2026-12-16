@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class Instructor extends Authenticatable
+class Instructor extends Authenticatable implements HasLocalePreference
 {
     use HasFactory, Notifiable;
 
@@ -17,6 +18,7 @@ class Instructor extends Authenticatable
         'name', 'email', 'password', 'phone', 'profile_image', 'bio',
         'experience_years', 'qualifications', 'approval_status', 'status',
         'approved_by_admin_id', 'approved_at', 'rejection_reason',
+        'preferred_locale',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -28,6 +30,11 @@ class Instructor extends Authenticatable
             'approved_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function preferredLocale(): string
+    {
+        return in_array($this->preferred_locale, ['ar', 'en'], true) ? $this->preferred_locale : 'ar';
     }
 
     public function approvedBy(): BelongsTo

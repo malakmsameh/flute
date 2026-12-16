@@ -15,6 +15,14 @@ php artisan test
 
 The database foundation includes 25 domain tables for users, instructors, admins, marketplace, LMS, quizzes, finance, reviews, communication, gamification and certificates.
 
+### Language preferences
+
+Arabic is the default (`ar`), with English (`en`) available in the header language switcher. The choice is stored in browser `localStorage`; the Laravel locale preference endpoint stores it in the current session for visitors or on the authenticated account. User-generated content is not translated.
+
+The backend locale endpoint is `GET/PUT /api/preferences/locale`. Existing authentication guards are used when present; a login flow is not included in this project foundation. After an existing frontend authentication flow logs a user in without a page reload, dispatch `window.dispatchEvent(new Event('flute:authenticated'))` so the app refreshes the account's saved locale.
+
+For local development, run Laravel on port `8001` (`php artisan serve --port=8001`) and Vite on its default port (`npm run dev`). Vite proxies `/api` to `http://127.0.0.1:8001`; override this with `VITE_BACKEND_URL` if needed.
+
 ### Development-only seed accounts
 
 Use only with local development and testing databases. Never use these credentials in production.

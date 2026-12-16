@@ -32,6 +32,7 @@ class UserFactory extends Factory
             'phone' => fake()->optional()->phoneNumber(),
             'profile_image' => null,
             'status' => 'active',
+            'preferred_locale' => 'ar',
             'remember_token' => Str::random(10),
         ];
     }
@@ -44,5 +45,10 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    public function english(): static
+    {
+        return $this->state(fn () => ['preferred_locale' => 'en']);
     }
 }

@@ -18,6 +18,12 @@ class AdminFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'password' => static::$password ??= Hash::make('password'),
             'status' => 'active',
+            'preferred_locale' => 'ar',
         ];
+    }
+
+    public function english(): static
+    {
+        return $this->state(fn () => ['preferred_locale' => 'en']);
     }
 }

@@ -34,7 +34,12 @@ class DatabaseSeeder extends Seeder
     {
         $admin = Admin::query()->updateOrCreate(
             ['email' => 'admin@example.com'],
-            ['name' => 'Development Admin', 'password' => Hash::make('admin@12345'), 'status' => 'active']
+            [
+                'name' => 'Development Admin',
+                'password' => Hash::make('admin@12345'),
+                'status' => 'active',
+                'preferred_locale' => 'ar',
+            ]
         );
 
         $categoryNames = [
@@ -68,6 +73,7 @@ class DatabaseSeeder extends Seeder
                     'qualifications' => 'Bachelor of Music',
                     'approval_status' => 'approved',
                     'status' => 'active',
+                    'preferred_locale' => 'ar',
                     'approved_by_admin_id' => $admin->id,
                     'approved_at' => now(),
                     'rejection_reason' => null,
@@ -87,6 +93,7 @@ class DatabaseSeeder extends Seeder
                 'qualifications' => 'Vocal performance diploma',
                 'approval_status' => 'pending',
                 'status' => 'active',
+                'preferred_locale' => 'ar',
                 'approved_by_admin_id' => null,
                 'approved_at' => null,
                 'rejection_reason' => null,
@@ -114,6 +121,7 @@ class DatabaseSeeder extends Seeder
                 'phone' => null,
                 'profile_image' => null,
                 'status' => 'active',
+                'preferred_locale' => 'ar',
                 'email_verified_at' => now(),
             ]
         ));

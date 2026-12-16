@@ -24,6 +24,7 @@ class InstructorFactory extends Factory
             'qualifications' => fake()->sentence(),
             'approval_status' => 'pending',
             'status' => 'active',
+            'preferred_locale' => 'ar',
             'approved_by_admin_id' => null,
             'approved_at' => null,
             'rejection_reason' => null,
@@ -36,5 +37,10 @@ class InstructorFactory extends Factory
             'approval_status' => 'approved',
             'approved_at' => now(),
         ]);
+    }
+
+    public function english(): static
+    {
+        return $this->state(fn () => ['preferred_locale' => 'en']);
     }
 }

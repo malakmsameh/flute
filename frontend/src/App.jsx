@@ -1,121 +1,169 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n, { isLocale, readLocale, saveLocale } from './i18n'
 import './App.css'
 
+function csrfToken() {
+  const token = document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith('XSRF-TOKEN='))
+    ?.slice('XSRF-TOKEN='.length)
+
+  return token ? decodeURIComponent(token) : ''
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const { t } = useTranslation()
+  const locale = i18n.resolvedLanguage || 'ar'
+  const [syncError, setSyncError] = useState(false)
+  const features = t('features', { returnObjects: true })
+
+  const refreshAccountLocale = useCallback(async () => {
+    try {
+      const response = await fetch('/api/preferences/locale', {
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'X-Locale': readLocale(),
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error('Unable to load locale preference')
+      }
+
+      const preference = await response.json()
+      if (preference.authenticated && isLocale(preference.locale)) {
+        saveLocale(preference.locale)
+        await i18n.changeLanguage(preference.locale)
+      }
+      setSyncError(false)
+    } catch {
+      setSyncError(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = locale
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+    document.title = t('pageTitle')
+    saveLocale(locale)
+  }, [locale, t])
+
+  useEffect(() => {
+    const initialSync = window.setTimeout(() => {
+      void refreshAccountLocale()
+    }, 0)
+    window.addEventListener('focus', refreshAccountLocale)
+    window.addEventListener('flute:authenticated', refreshAccountLocale)
+
+    return () => {
+      window.clearTimeout(initialSync)
+      window.removeEventListener('focus', refreshAccountLocale)
+      window.removeEventListener('flute:authenticated', refreshAccountLocale)
+    }
+  }, [refreshAccountLocale])
+
+  async function changeLocale(nextLocale) {
+    if (nextLocale === locale) {
+      return
+    }
+
+    await i18n.changeLanguage(nextLocale)
+    saveLocale(nextLocale)
+    setSyncError(false)
+
+    try {
+      const response = await fetch('/api/preferences/locale', {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-Locale': nextLocale,
+          'X-XSRF-TOKEN': csrfToken(),
+        },
+        body: JSON.stringify({ locale: nextLocale }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Unable to save locale preference')
+      }
+    } catch {
+      setSyncError(true)
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+    <main className="site-shell">
+      <header className="site-header">
+        <a className="brand" href="/" aria-label={t('brandHome')}>
+          <span className="brand-mark" aria-hidden="true">♪</span>
+          <span>{t('brand')}</span>
+        </a>
+        <nav className="main-nav" aria-label={t('mainNavigation')}>
+          <a href="#courses">{t('coursesNav')}</a>
+          <a href="#how-it-works">{t('howItWorksNav')}</a>
+        </nav>
         <button
+          className="language-switch"
           type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          aria-label={t('switchLanguage')}
+          onClick={() => void changeLocale(locale === 'ar' ? 'en' : 'ar')}
         >
-          Count is {count}
+          <span aria-hidden="true">文</span>
+          {locale === 'ar' ? t('english') : t('arabic')}
         </button>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
+      {syncError && (
+        <p className="sync-error" role="status" aria-live="polite">
+          {t('syncError')}
+        </p>
+      )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">{t('eyebrow')}</p>
+          <h1>{t('heroTitle')}</h1>
+          <p className="hero-description">{t('heroDescription')}</p>
+          <a className="primary-link" href="#courses">{t('exploreCourses')}</a>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
+        <div className="hero-art" aria-label={t('musicIllustration')} role="img">
+          <span className="music-note note-one" aria-hidden="true">♫</span>
+          <span className="music-note note-two" aria-hidden="true">♪</span>
+          <div className="record">
+            <div className="record-label">{t('recordLabel')}</div>
+          </div>
+          <div className="art-caption">{t('artCaption')}</div>
         </div>
       </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <section className="intro" id="courses">
+        <div>
+          <p className="eyebrow">{t('learnAtYourPace')}</p>
+          <h2>{t('coursesTitle')}</h2>
+        </div>
+        <p className="section-description">{t('coursesDescription')}</p>
+      </section>
+
+      <section className="feature-grid" id="how-it-works" aria-label={t('featuresLabel')}>
+        {features.map((feature, index) => (
+          <article className="feature-card" key={feature.title}>
+            <span className="feature-number">
+              {new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false }).format(index + 1)}
+            </span>
+            <h3>{feature.title}</h3>
+            <p>{feature.description}</p>
+          </article>
+        ))}
+      </section>
+
+      <footer className="site-footer">
+        <span>{t('footerBrand')}</span>
+        <span>{t('footerMessage')}</span>
+      </footer>
+    </main>
   )
 }
 

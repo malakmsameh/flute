@@ -1,0 +1,39 @@
+{
+  "pageTitle": "Flute — learn music your way",
+  "brand": "Flute",
+  "brandHome": "Flute home",
+  "mainNavigation": "Main navigation",
+  "coursesNav": "Courses",
+  "howItWorksNav": "How it works",
+  "switchLanguage": "Switch language to Arabic",
+  "english": "English",
+  "arabic": "العربية",
+  "syncError": "Your language choice is saved on this device, but could not be synced with the server.",
+  "eyebrow": "A better way to learn music",
+  "heroTitle": "Find your rhythm. Learn from the best.",
+  "heroDescription": "Explore thoughtful, self-paced music courses created by independent instructors. Learn a new instrument one lesson at a time.",
+  "exploreCourses": "Explore courses",
+  "musicIllustration": "A vinyl record and floating musical notes",
+  "recordLabel": "Play your way",
+  "artCaption": "Your next chapter sounds good",
+  "learnAtYourPace": "Make room for music",
+  "coursesTitle": "Small lessons. Big progress.",
+  "coursesDescription": "Learn whenever it fits your day, revisit a lesson when you need it, and keep track of the progress you make.",
+  "featuresLabel": "Learning benefits",
+  "features": [
+    {
+      "title": "Learn at your pace",
+      "description": "On-demand lessons let you practice when you have time and return to the details that matter."
+    },
+    {
+      "title": "Guidance that inspires",
+      "description": "Discover courses from music instructors who bring their craft and teaching experience to every lesson."
+    },
+    {
+      "title": "Progress you can see",
+      "description": "Keep your lessons, practice, and course milestones together as you build a lasting habit."
+    }
+  ],
+  "footerBrand": "Flute · A place to grow through music",
+  "footerMessage": "Learn something beautiful."
+}
