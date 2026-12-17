@@ -1,0 +1,204 @@
+# Flute API v1 Endpoints
+
+Base URL: `/api/v1`
+
+All endpoints return JSON. Successful mutations use:
+
+```json
+{"success":true,"message":"Operation completed successfully.","data":{}}
+```
+
+Paginated endpoints include `data`, `current_page`, `last_page`, `per_page`, and `total`.
+The existing session guards are preserved: `web` for students, `instructor` for instructors, and `admin` for administrators.
+Send `Accept: application/json`. Upload endpoints require `multipart/form-data`; all other request bodies use JSON.
+
+## Authentication and locale
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/preferences/locale` | Get locale preference | Optional | No body | `{"locale":"ar","authenticated":false}` | 401 |
+| PUT | `/api/preferences/locale` | Set locale preference | Optional | `{"locale":"ar\|en"}` | Locale response | 422 |
+
+## Categories and instructor categories
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/categories` | List/search categories | Public | `search,status,sort,per_page,page` | Paginated categories | 422 |
+| POST | `/api/v1/categories` | Create category | Admin | `name`, optional `slug,description,image,status` | 201 category | 403,422 |
+| GET | `/api/v1/categories/{category}` | Category details | Public | Path ID | Category with counts | 404 |
+| PUT/PATCH | `/api/v1/categories/{category}` | Update category | Admin | `name,slug,description,image,status` | Updated category | 403,404,422 |
+| DELETE | `/api/v1/categories/{category}` | Delete unused category | Admin | Path ID | 200 success | 403,409,404 |
+| GET | `/api/v1/instructors/{instructor}/categories` | View instructor categories | Auth | Path instructor ID | Category array | 404 |
+| POST | `/api/v1/instructors/{instructor}/categories` | Assign category | Admin | `{"category_id":1}` | 201 category array | 403,422 |
+| PUT | `/api/v1/instructors/{instructor}/categories/{category}` | Replace assignment | Admin | `{"category_id":2}` | Updated array | 403,422 |
+| DELETE | `/api/v1/instructors/{instructor}/categories/{category}` | Remove assignment | Admin | Path IDs | Success | 403,404 |
+
+## Accounts
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/students` | List students | Admin | `search,status,per_page,page` | Paginated students | 403 |
+| GET | `/api/v1/students/{user}` | Student details | Admin | Path ID | Student | 403,404 |
+| PATCH | `/api/v1/students/{user}` | Update student | Admin | `name,phone,profile_image,status` | Updated student | 403,422 |
+| DELETE | `/api/v1/students/{user}` | Delete student | Admin | Path ID | Success | 403,409 |
+| GET | `/api/v1/instructors` | List instructors | Admin | `search,status,approval_status,per_page,page` | Paginated instructors | 403 |
+| GET | `/api/v1/instructors/{instructor}` | Instructor details | Admin | Path ID | Instructor | 403,404 |
+| PATCH | `/api/v1/instructors/{instructor}` | Update/approve/suspend instructor | Admin | Profile fields, `approval_status,status,rejection_reason` | Updated instructor | 403,422 |
+| DELETE | `/api/v1/instructors/{instructor}` | Delete instructor | Admin | Path ID | Success | 403,409 |
+| GET | `/api/v1/admins` | List admins | Admin | `status,per_page,page` | Paginated admins | 403 |
+
+Account creation/login/reset endpoints are intentionally not implemented.
+Frontend-read-only fields: IDs, passwords, approved_by_admin_id, approved_at, and ownership IDs.
+
+## Courses and lessons
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/courses` | Search/paginate published courses | Public for students; owner/admin can see drafts | `search,category_id,instructor_id,level,min_price,max_price,sort,date|price|popularity,direction,per_page,page` | Paginated courses | 422 |
+| POST | `/api/v1/courses` | Create course | Approved active instructor | `category_id,title,description,thumbnail,price,currency,level,status(draft/published/archived)` | 201 course | 403,422 |
+| GET | `/api/v1/courses/{course}` | Course details | Public when published; owner/admin otherwise | Path ID | Course | 404 |
+| PUT/PATCH | `/api/v1/courses/{course}` | Update owned course | Owner instructor or admin | Editable course fields | Updated course | 403,404,422 |
+| DELETE | `/api/v1/courses/{course}` | Delete course without enrollments | Owner instructor or admin | Path ID | Success | 403,409 |
+| POST | `/api/v1/courses/{course}/publish` | Publish course | Approved active owner or admin | Path ID | Updated course | 403 |
+| POST | `/api/v1/courses/{course}/unpublish` | Return course to draft | Owner or admin | Path ID | Updated course | 403 |
+| GET | `/api/v1/courses/{course}/lessons` | List lessons | Public published course; owner/admin otherwise | `status,per_page,page` | Paginated lessons | 404 |
+| POST | `/api/v1/courses/{course}/lessons` | Create lesson | Owner instructor or admin | `title,description,content,order,duration,learning_objectives,status` | 201 lesson | 403,422 |
+| GET | `/api/v1/lessons/{lesson}` | Lesson details | Enforced by course status/ownership | Path ID | Lesson, materials, quizzes | 404 |
+| PUT/PATCH | `/api/v1/lessons/{lesson}` | Update lesson | Owner or admin | Editable lesson fields | Updated lesson | 403,422 |
+| DELETE | `/api/v1/lessons/{lesson}` | Delete lesson | Owner or admin | Path ID | Success | 403 |
+| POST | `/api/v1/lessons/{lesson}/reorder` | Reorder lesson | Owner or admin | `{"order":2}` | Updated lesson | 403,422 |
+
+## Lesson materials
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/lessons/{lesson}/materials` | List lesson materials | Published course/public rules; owner/admin draft rules | Path lesson ID | Material array | 404 |
+| POST | `/api/v1/lessons/{lesson}/materials` | Upload material | Owner instructor or admin | Multipart: `title`, `material_type`, `file`, optional `order`. Max 50 MB. | 201 material | 403,422 |
+| GET | `/api/v1/materials/{material}` | Material details | Course authorization | Path ID | Material | 404 |
+| PUT/PATCH | `/api/v1/materials/{material}` | Update title/type/order | Owner or admin | JSON fields | Updated material | 403,422 |
+| DELETE | `/api/v1/materials/{material}` | Delete uploaded material | Owner or admin | Path ID | Success | 403 |
+
+Allowed material types: `video`, `pdf`, `audio`, `document`, `image`.
+Stored file metadata is read-only to clients; `disk`, `file_path`, `mime_type`, `file_size`, and `original_filename` are server-generated.
+
+## Enrollments and progress
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/enrollments` | Authorized enrollment list | Student/instructor/admin | `status,course_id,per_page,page` | Paginated enrollments | 401,403 |
+| POST | `/api/v1/enrollments` | Enroll authenticated student | Student | `{"course_id":1}` | 201 enrollment | 403,422 |
+| GET | `/api/v1/enrollments/{enrollment}` | Enrollment details | Student owner, course instructor, or admin | Path ID | Enrollment and payments | 403,404 |
+| POST | `/api/v1/enrollments/{enrollment}/cancel` | Cancel eligible enrollment | Student owner | Path ID | Updated enrollment | 403,409 |
+| GET | `/api/v1/students/{student}/enrollments` | Student enrollment list | Student owner or admin | `status,per_page,page` | Paginated enrollments | 403 |
+| GET | `/api/v1/enrollments/{enrollment}/progress` | Overall and lesson progress | Student owner, course instructor, or admin | Path ID | Progress summary | 403 |
+| POST/PUT | `/api/v1/enrollments/{enrollment}/progress` | Create/update lesson progress | Student owner | `lesson_id,is_completed,last_position` | Progress record | 403,422 |
+
+Free courses become `active`; paid courses become `pending`. Clients cannot set `price_at_enrollment`, `status`, or `completed_at`.
+
+## Quizzes and questions
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/lessons/{lesson}/quizzes` | List lesson quizzes | Published for students; owner/admin draft access | Path lesson ID | Quiz array | 403 |
+| POST | `/api/v1/lessons/{lesson}/quizzes` | Create quiz | Course owner or admin | `title,description,passing_score,total_marks,time_limit,status` | 201 quiz | 403,422 |
+| GET | `/api/v1/quizzes/{quiz}` | Quiz details | Published; owner/admin draft access | Path ID | Quiz/questions/options | 404 |
+| PUT/PATCH | `/api/v1/quizzes/{quiz}` | Update quiz | Course owner or admin | Editable fields | Updated quiz | 403,422 |
+| DELETE | `/api/v1/quizzes/{quiz}` | Delete quiz without attempts | Course owner or admin | Path ID | Success | 403,409 |
+| POST | `/api/v1/quizzes/{quiz}/publish` | Publish quiz | Course owner or admin | Path ID | Updated quiz | 403 |
+| POST | `/api/v1/quizzes/{quiz}/archive` | Archive quiz | Course owner or admin | Path ID | Updated quiz | 403 |
+| GET | `/api/v1/quizzes/{quiz}/questions` | List questions | Published/owner rules | Path ID | Questions/options | 404 |
+| POST | `/api/v1/quizzes/{quiz}/questions` | Create question | Course owner or admin | `question_text,question_type,marks,explanation,order` | 201 question | 403,422 |
+| GET | `/api/v1/questions/{question}` | Question details | Student/owner/admin | Path ID | Question/options | 404 |
+| PUT/PATCH | `/api/v1/questions/{question}` | Update question | Course owner or admin | Editable fields | Updated question | 403,422 |
+| DELETE | `/api/v1/questions/{question}` | Delete question without answers | Course owner or admin | Path ID | 403,409 |
+| POST | `/api/v1/questions/{question}/reorder` | Reorder question | Course owner or admin | `{"order":2}` | Updated question | 403,422 |
+| GET | `/api/v1/questions/{question}/options` | List options | Authorized user | Path ID | Option array | 404 |
+| POST | `/api/v1/questions/{question}/options` | Create option | Course owner or admin | `{"option_text":"Option","is_correct":true}` | 201 option | 403,422 |
+| PUT/PATCH | `/api/v1/options/{option}` | Update option | Course owner or admin | `option_text,is_correct` | Updated option | 403,422 |
+| DELETE | `/api/v1/options/{option}` | Delete option | Course owner or admin | Path ID | Success | 403 |
+
+`is_correct` is omitted from student question payloads until submission/results.
+
+## Quiz attempts
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| POST | `/api/v1/quizzes/{quiz}/attempts` | Start attempt | Enrolled active/completed student | Path quiz ID | 201 attempt and questions | 403,409 |
+| GET | `/api/v1/quiz-attempts` | Student attempt history | Student | `per_page,page` | Paginated attempts | 403 |
+| GET | `/api/v1/quiz-attempts/{attempt}` | Attempt details/results | Attempt student, course instructor, or admin | Path ID | Attempt and answers | 403,404 |
+| PUT | `/api/v1/quiz-attempts/{attempt}/answers` | Save answers | Attempt student only | `{"answers":[{"question_id":1,"selected_option_id":2,"answer_text":null}]}` | Saved answers | 403,409,422 |
+| POST | `/api/v1/quiz-attempts/{attempt}/submit` | Submit/grade attempt | Attempt student only | No body | Score, passed status, feedback | 403,409 |
+
+## Payments and commissions
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/payments` | Authorized payment list | Student, course instructor, or admin | `status,per_page,page` | Paginated payments | 401,403 |
+| GET | `/api/v1/payments/{payment}` | Payment details | Student owner, course instructor, or admin | Path ID | Payment | 403,404 |
+| GET | `/api/v1/students/{student}/payments` | Student payment history | Student owner or admin | Path ID | Payment array | 403 |
+| GET | `/api/v1/commissions` | Commission list | Instructor or admin | `status,per_page,page` | Paginated commissions | 403 |
+| GET | `/api/v1/commissions/{commission}` | Commission details | Commission instructor or admin | Path ID | Commission | 403,404 |
+| GET | `/api/v1/instructors/{instructor}/commissions` | Instructor commissions | Instructor owner or admin | Path ID | Commission array | 403 |
+
+No payment create, status update, or commission amount/rate endpoints are implemented. Successful enrollments generate one 15% commission only through trusted server-side workflows.
+
+## Reviews
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/courses/{course}/reviews` | Course reviews | Public | `page,per_page` | Paginated course reviews | 404 |
+| POST | `/api/v1/courses/{course}/reviews` | Create course review | Eligible student | `{"rating":5,"comment":"..."}` | 201 review | 403,422 |
+| PUT/PATCH | `/api/v1/reviews/{review}` | Update course review | Review owner or admin | `rating,comment` | Updated review | 403,422 |
+| DELETE | `/api/v1/reviews/{review}` | Delete course review | Review owner or admin | Path ID | Success | 403 |
+| GET | `/api/v1/courses/{course}/instructor-reviews` | Instructor reviews | Public | `page,per_page` | Paginated instructor reviews | 404 |
+| POST | `/api/v1/courses/{course}/instructor-reviews` | Create instructor review | Eligible student | `rating,comment` | 201 review | 403,422 |
+| PUT/PATCH | `/api/v1/instructor-reviews/{review}` | Update instructor review | Review owner or admin | `rating,comment` | Updated review | 403,422 |
+| DELETE | `/api/v1/instructor-reviews/{review}` | Delete instructor review | Review owner or admin | Path ID | Success | 403 |
+
+## Conversations and messages
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/conversations` | Authenticated participant conversations | Student or instructor | No body | Conversation array | 401,403 |
+| POST | `/api/v1/conversations` | Get/create student-instructor conversation | Student | `{"instructor_id":1}` | Conversation | 403,422 |
+| GET | `/api/v1/conversations/{conversation}` | Conversation details | Participant | Path ID | Conversation | 403,404 |
+| GET | `/api/v1/conversations/{conversation}/messages` | List messages and mark unread as read | Participant | Path ID | Message array | 403 |
+| POST | `/api/v1/conversations/{conversation}/messages` | Send message | Participant | JSON `message`, or multipart `message` and `attachment` | 201 message | 403,422 |
+| DELETE | `/api/v1/messages/{message}` | Delete sender-owned message | Sender participant | Path ID | Success | 403 |
+
+Message attachments are limited to 10 MB. Sender identity is derived from the authenticated guard.
+
+## Notifications
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/notifications` | Authenticated account notifications | Any active account guard | `page,per_page` | Paginated notifications | 401 |
+| GET | `/api/v1/notifications/{notification}` | Notification details | Notifiable account owner | Path UUID | Notification | 404 |
+| POST | `/api/v1/notifications/{notification}/read` | Mark read | Notifiable account owner | Path UUID | Updated notification | 404 |
+| POST | `/api/v1/notifications/read-all` | Mark all read | Authenticated account | No body | Success | 401 |
+| DELETE | `/api/v1/notifications/{notification}` | Delete notification | Notifiable account owner | Path UUID | Success | 404 |
+
+## Badges and certificates
+
+| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/badges` | List badges | Public | `search,per_page,page` | Paginated badges | 422 |
+| POST | `/api/v1/badges` | Create badge | Admin | `name,description,image,criteria` | 201 badge | 403,422 |
+| GET | `/api/v1/badges/{badge}` | Badge details | Public | Path ID | Badge | 404 |
+| PUT/PATCH | `/api/v1/badges/{badge}` | Update badge | Admin | Editable fields | Updated badge | 403,422 |
+| DELETE | `/api/v1/badges/{badge}` | Delete unused badge | Admin | Path ID | 403,409 |
+| GET | `/api/v1/students/{student}/badges` | Student badges | Student owner or admin | Path ID | Badge array | 403 |
+| POST | `/api/v1/students/{student}/badges` | Award badge | Admin | `{"badge_id":1,"earned_at":"2026-12-17 10:00:00"}` | 201 award | 403,422 |
+| DELETE | `/api/v1/students/{student}/badges/{badge}` | Remove badge award | Admin | Path IDs | Success | 403 |
+| GET | `/api/v1/students/{student}/certificates` | Student certificates | Student owner or admin | Path ID | Certificate array | 403 |
+| GET | `/api/v1/certificates/{certificate}` | Certificate details | Student owner, course instructor, or admin | Path ID | Certificate | 403,404 |
+| GET | `/api/v1/instructors/{instructor}/certificates` | Course certificates | Instructor owner or admin | Path ID | Certificate array | 403 |
+| POST | `/api/v1/certificates` | Issue certificate | Admin or course owner instructor | `{"enrollment_id":1}` | 201 certificate | 403,422 |
+
+## Common response and error behavior
+
+- `200` success; `201` created; `204` is not currently used because mutations return success JSON.
+- `400` bad request; `401` unauthenticated; `403` forbidden; `404` resource not found; `409` relationship/state conflict; `422` validation error.
+- Validation failures use `{"success":false,"message":"The given data was invalid.","errors":{"field":["message"]}}`.
+- Internal exceptions and database details are not exposed.
+Students must have an active or completed enrollment to read published course lessons or protected lesson materials.
