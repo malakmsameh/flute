@@ -13,12 +13,47 @@ class Lesson extends Model
 
     protected $fillable = [
         'course_id', 'title', 'description', 'content', 'video_url', 'order',
-        'duration', 'learning_objectives', 'status',
+        'duration', 'learning_objectives', 'status', 'title_ar', 'title_en',
+        'description_ar', 'description_en', 'content_ar', 'content_en',
+        'learning_objectives_ar', 'learning_objectives_en', 'translation_status', 'source_locale',
     ];
 
     protected function casts(): array
     {
-        return ['learning_objectives' => 'array', 'order' => 'integer', 'duration' => 'integer'];
+        return [
+            'learning_objectives' => 'array', 'learning_objectives_ar' => 'array',
+            'learning_objectives_en' => 'array', 'order' => 'integer', 'duration' => 'integer',
+        ];
+    }
+
+    public function localizedTitle(?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
+            return $this->{'title_'.$this->source_locale} ?: $this->title;
+        }
+
+        return $this->{'title_'.$locale} ?: $this->title;
+    }
+
+    public function localizedDescription(?string $locale = null): ?string
+    {
+        $locale ??= app()->getLocale();
+        if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
+            return $this->{'description_'.$this->source_locale} ?: $this->description;
+        }
+
+        return $this->{'description_'.$locale} ?: $this->description;
+    }
+
+    public function localizedContent(?string $locale = null): ?string
+    {
+        $locale ??= app()->getLocale();
+        if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
+            return $this->{'content_'.$this->source_locale} ?: $this->content;
+        }
+
+        return $this->{'content_'.$locale} ?: $this->content;
     }
 
     public function course(): BelongsTo

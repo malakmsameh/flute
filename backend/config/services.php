@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'ai' => [
+        'api_key' => env('AI_API_KEY'),
+        'endpoint' => env('AI_ENDPOINT', 'https://api.openai.com/v1'),
+        'model' => env('AI_MODEL'),
+        'max_tokens' => (int) env('AI_MAX_TOKENS', 4000),
+    ],
+
 ];
