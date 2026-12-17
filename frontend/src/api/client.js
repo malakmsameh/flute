@@ -7,6 +7,7 @@ function csrfToken() {
 
 export async function apiRequest(path, { method = 'GET', body } = {}) {
   const requestMethod = method.toUpperCase()
+  const isMultipart = body instanceof FormData
   const response = await fetch(path, {
     method: requestMethod,
     credentials: 'include',
@@ -14,9 +15,9 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
       Accept: 'application/json',
       'X-Locale': readLocale(),
       ...(requestMethod === 'GET' ? {} : { 'X-XSRF-TOKEN': csrfToken() }),
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(body && !isMultipart ? { 'Content-Type': 'application/json' } : {}),
     },
-    ...(body ? { body: JSON.stringify(body) } : {}),
+    ...(body ? { body: isMultipart ? body : JSON.stringify(body) } : {}),
   })
 
   const payload = await response.json().catch(() => ({}))

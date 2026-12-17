@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
 import AdminSidebar from '../components/AdminSidebar'
+import SignOutButton from '../../auth/SignOutButton'
 
 export default function AdminDashboard() {
   const { t } = useTranslation()
@@ -86,7 +87,7 @@ export default function AdminDashboard() {
       <main className="dashboard-main">
         <header className="dashboard-topbar">
           <div className="breadcrumb"><span>{t('administration')}</span><span aria-hidden="true">/</span><strong>{t('adminDashboard')}</strong></div>
-          <div className="topbar-actions"><a className="role-switch" href="/instructor">{t('instructorDashboard')} <span aria-hidden="true">↗</span></a><span className="avatar avatar-admin">م</span></div>
+          <div className="topbar-actions"><a className="role-switch" href="/instructor">{t('instructorDashboard')} <span aria-hidden="true">↗</span></a><SignOutButton role="admin" /><span className="avatar avatar-admin">م</span></div>
         </header>
 
         <div className="dashboard-content">

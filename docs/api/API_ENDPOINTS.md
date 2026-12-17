@@ -19,6 +19,10 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 | GET | `/api/preferences/locale` | Get locale preference | Optional | No body | `{"locale":"ar","authenticated":false}` | 401 |
 | PUT | `/api/preferences/locale` | Set locale preference | Optional | `{"locale":"ar\|en"}` | Locale response | 422 |
 | GET | `/api/v1/session` | Get the current account role and dashboard access state | Any authenticated account | No body | Account ID, name, role, and instructor approval state when applicable | 401 |
+| POST | `/api/v1/auth/instructor/login` | Sign in an approved active instructor | Public | `email,password` | Instructor session | 403,422 |
+| POST | `/api/v1/auth/admin/login` | Sign in an active admin | Public | `email,password` | Admin session | 403,422 |
+| POST | `/api/v1/auth/instructor/logout` | Sign out instructor | Instructor | No body | Session invalidated | 200 |
+| POST | `/api/v1/auth/admin/logout` | Sign out admin | Admin | No body | Session invalidated | 200 |
 
 ## Categories and instructor categories
 
@@ -48,7 +52,7 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 | DELETE | `/api/v1/instructors/{instructor}` | Delete instructor | Admin | Path ID | Success | 403,409 |
 | GET | `/api/v1/admins` | List admins | Admin | `status,per_page,page` | Paginated admins | 403 |
 
-Account creation/login/reset endpoints are intentionally not implemented.
+Registration and password reset endpoints are not implemented. Role-specific instructor and admin login/logout use the session guards documented above.
 Frontend-read-only fields: IDs, passwords, approved_by_admin_id, approved_at, and ownership IDs.
 
 ## Courses and lessons
@@ -63,7 +67,8 @@ Frontend-read-only fields: IDs, passwords, approved_by_admin_id, approved_at, an
 | POST | `/api/v1/courses/{course}/publish` | Publish course | Approved active owner or admin | Path ID | Updated course | 403 |
 | POST | `/api/v1/courses/{course}/unpublish` | Return course to draft | Owner or admin | Path ID | Updated course | 403 |
 | GET | `/api/v1/courses/{course}/lessons` | List lessons | Public published course; owner/admin otherwise | `status,per_page,page` | Paginated lessons | 404 |
-| POST | `/api/v1/courses/{course}/lessons` | Create lesson | Owner instructor or admin | `title,description,content,order,duration,learning_objectives,status` | 201 lesson | 403,422 |
+| POST | `/api/v1/courses/{course}/lessons` | Create lesson with a YouTube video | Owner instructor or admin | `title,video_url,description,content,order,duration,learning_objectives,status` | 201 lesson | 403,422 |
+| POST | `/api/v1/courses/{course}/students` | Add an existing active student to a course | Course owner instructor or admin | `{"email":"student@example.com"}` | 201 enrollment | 403,409,422 |
 | GET | `/api/v1/lessons/{lesson}` | Lesson details | Enforced by course status/ownership | Path ID | Lesson, materials, quizzes | 404 |
 | PUT/PATCH | `/api/v1/lessons/{lesson}` | Update lesson | Owner or admin | Editable lesson fields | Updated lesson | 403,422 |
 | DELETE | `/api/v1/lessons/{lesson}` | Delete lesson | Owner or admin | Path ID | Success | 403 |
@@ -76,11 +81,12 @@ Frontend-read-only fields: IDs, passwords, approved_by_admin_id, approved_at, an
 | GET | `/api/v1/lessons/{lesson}/materials` | List lesson materials | Published course/public rules; owner/admin draft rules | Path lesson ID | Material array | 404 |
 | POST | `/api/v1/lessons/{lesson}/materials` | Upload material | Owner instructor or admin | Multipart: `title`, `material_type`, `file`, optional `order`. Max 50 MB. | 201 material | 403,422 |
 | GET | `/api/v1/materials/{material}` | Material details | Course authorization | Path ID | Material | 404 |
+| GET | `/api/v1/materials/{material}/download` | Download material through course authorization | Enrolled student, course owner, or admin | Path ID | File response | 404 |
 | PUT/PATCH | `/api/v1/materials/{material}` | Update title/type/order | Owner or admin | JSON fields | Updated material | 403,422 |
 | DELETE | `/api/v1/materials/{material}` | Delete uploaded material | Owner or admin | Path ID | Success | 403 |
 
 Allowed material types: `video`, `pdf`, `audio`, `document`, `image`.
-Stored file metadata is read-only to clients; `disk`, `file_path`, `mime_type`, `file_size`, and `original_filename` are server-generated.
+Stored file metadata is read-only to clients; `disk`, `file_path`, `mime_type`, `file_size`, and `original_filename` are server-generated. New uploads use private local storage and are streamed through the authorized download endpoint.
 
 ## Enrollments and progress
 
@@ -90,6 +96,7 @@ Stored file metadata is read-only to clients; `disk`, `file_path`, `mime_type`, 
 | POST | `/api/v1/enrollments` | Enroll authenticated student | Student | `{"course_id":1}` | 201 enrollment | 403,422 |
 | GET | `/api/v1/enrollments/{enrollment}` | Enrollment details | Student owner, course instructor, or admin | Path ID | Enrollment and payments | 403,404 |
 | POST | `/api/v1/enrollments/{enrollment}/cancel` | Cancel eligible enrollment | Student owner | Path ID | Updated enrollment | 403,409 |
+| POST | `/api/v1/enrollments/{enrollment}/block` | Block a student from a course | Owning instructor or admin | Path ID | Enrollment with `blocked` status | 403,409 |
 | GET | `/api/v1/students/{student}/enrollments` | Student enrollment list | Student owner or admin | `status,per_page,page` | Paginated enrollments | 403 |
 | GET | `/api/v1/enrollments/{enrollment}/progress` | Overall and lesson progress | Student owner, course instructor, or admin | Path ID | Progress summary | 403 |
 | POST/PUT | `/api/v1/enrollments/{enrollment}/progress` | Create/update lesson progress | Student owner | `lesson_id,is_completed,last_position` | Progress record | 403,422 |

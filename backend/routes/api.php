@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CertificateController;
@@ -27,6 +28,10 @@ Route::middleware('web')->prefix('preferences')->group(function () {
 });
 
 Route::middleware('web')->prefix('v1')->group(function () {
+    Route::post('auth/instructor/login', [AuthController::class, 'instructorLogin']);
+    Route::post('auth/admin/login', [AuthController::class, 'adminLogin']);
+    Route::post('auth/instructor/logout', [AuthController::class, 'instructorLogout']);
+    Route::post('auth/admin/logout', [AuthController::class, 'adminLogout']);
     // Public marketplace and account categories
     Route::apiResource('categories', CategoryController::class);
     Route::get('courses', [CourseController::class, 'index']);
@@ -63,6 +68,8 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::post('courses/{course}/publish', [CourseController::class, 'publish']);
     Route::post('courses/{course}/unpublish', [CourseController::class, 'unpublish']);
     Route::post('courses/{course}/lessons', [LessonController::class, 'store']);
+    Route::post('courses/{course}/students', [EnrollmentController::class, 'storeForInstructor']);
+    Route::post('enrollments/{enrollment}/block', [EnrollmentController::class, 'blockStudent']);
     Route::put('lessons/{lesson}', [LessonController::class, 'update']);
     Route::patch('lessons/{lesson}', [LessonController::class, 'update']);
     Route::delete('lessons/{lesson}', [LessonController::class, 'destroy']);
@@ -71,6 +78,7 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::get('lessons/{lesson}/materials', [LessonMaterialController::class, 'index']);
     Route::post('lessons/{lesson}/materials', [LessonMaterialController::class, 'store']);
     Route::get('materials/{material}', [LessonMaterialController::class, 'show']);
+    Route::get('materials/{material}/download', [LessonMaterialController::class, 'download']);
     Route::patch('materials/{material}', [LessonMaterialController::class, 'update']);
     Route::put('materials/{material}', [LessonMaterialController::class, 'update']);
     Route::delete('materials/{material}', [LessonMaterialController::class, 'destroy']);

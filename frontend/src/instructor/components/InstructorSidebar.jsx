@@ -22,6 +22,7 @@ export default function InstructorSidebar() {
         ))}
       </nav>
       <div className="sidebar-bottom">
+        <a className="sidebar-link" href="/instructor/login"><span className="sidebar-icon" aria-hidden="true">↪</span>{t('instructorSignIn')}</a>
         <a className="sidebar-link" href="/admin"><span className="sidebar-icon" aria-hidden="true">⌘</span>{t('adminDashboard')}</a>
         <a className="sidebar-help" href="/">{t('backToHome')} <span aria-hidden="true">↗</span></a>
       </div>

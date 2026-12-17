@@ -4,11 +4,13 @@
 - Only instructors with `approval_status=approved` and `status=active` may publish courses.
 - Course updates must verify that the authenticated instructor owns `course.instructor_id`.
 - Course enrollment and lesson access require an active enrollment. Completed enrollments may also receive read-only access.
+- New lessons require a YouTube URL; uploaded lesson files are stored privately and downloaded through course authorization.
 
 ## Enrollment and payment
 - Free courses may be activated without a payment.
 - Paid courses remain pending until a completed and verified payment exists.
 - `enrollments` is unique per student/course.
+- Instructors may add existing active students to their own courses and block incomplete enrollments; blocked enrollments do not grant lesson access.
 - Payment callbacks must use transaction/gateway identifiers and record only one verified success for activation.
 - A successful paid enrollment creates at most one commission using 15% of `price_at_enrollment`.
 - Refunded payments update payment status and commission status consistently.

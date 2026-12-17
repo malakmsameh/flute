@@ -29,7 +29,7 @@ class LessonMaterialController extends Controller
             'file' => ['required', 'file', 'max:51200', 'mimetypes:video/*,application/pdf,audio/*,image/*,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain'],
             'order' => ['sometimes', 'integer', 'min:0'],
         ]);
-        $disk = 'public';
+        $disk = 'local';
         $file = $validated['file'];
         $path = $file->store("lesson-materials/course-{$lesson->course_id}/lesson-{$lesson->id}", $disk);
 
@@ -52,6 +52,13 @@ class LessonMaterialController extends Controller
         $this->authorizeLessonRead($material->lesson);
 
         return ApiResponse::success($material);
+    }
+
+    public function download(LessonMaterial $material)
+    {
+        $this->authorizeLessonRead($material->lesson);
+
+        return Storage::disk($material->disk)->download($material->file_path, $material->original_filename);
     }
 
     public function update(Request $request, LessonMaterial $material): JsonResponse

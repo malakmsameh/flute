@@ -4,9 +4,9 @@ import { apiData, apiRequest } from '../../api/client'
 
 const initialCourse = { title: '', category_id: '', description: '', price: '0', currency: 'JOD', level: 'beginner', thumbnail: '' }
 
-export default function CourseForm({ categories, onCreated, onCancel }) {
+export default function CourseForm({ categories, initialValue, onCreated, onCancel }) {
   const { t } = useTranslation()
-  const [course, setCourse] = useState(initialCourse)
+  const [course, setCourse] = useState(() => initialValue ? { ...initialCourse, ...initialValue, category_id: String(initialValue.category_id) } : initialCourse)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -19,12 +19,12 @@ export default function CourseForm({ categories, onCreated, onCancel }) {
     setError('')
     setSaving(true)
     try {
-      const created = apiData(await apiRequest('/api/v1/courses', {
-        method: 'POST',
-        body: { ...course, category_id: Number(course.category_id), price: Number(course.price), status: 'draft' },
+      const saved = apiData(await apiRequest(initialValue ? `/api/v1/courses/${initialValue.id}` : '/api/v1/courses', {
+        method: initialValue ? 'PATCH' : 'POST',
+        body: { ...course, category_id: Number(course.category_id), price: Number(course.price), ...(!initialValue ? { status: 'draft' } : {}) },
       }))
       setCourse(initialCourse)
-      onCreated(created)
+      onCreated(saved)
     } catch (requestError) {
       setError(requestError.message)
     } finally {
@@ -35,7 +35,7 @@ export default function CourseForm({ categories, onCreated, onCancel }) {
   return (
     <form className="form-card" id="course-form" onSubmit={submit}>
       <div className="form-heading">
-        <div><p className="eyebrow">{t('courseDetails')}</p><h3>{t('newCourse')}</h3></div>
+        <div><p className="eyebrow">{t('courseDetails')}</p><h3>{t(initialValue ? 'editCourse' : 'newCourse')}</h3></div>
         <button className="icon-button" type="button" onClick={onCancel} aria-label={t('close')}>×</button>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -48,7 +48,7 @@ export default function CourseForm({ categories, onCreated, onCancel }) {
         <label className="field field-wide"><span>{t('thumbnailUrl')}</span><input type="url" value={course.thumbnail} onChange={(event) => update('thumbnail', event.target.value)} placeholder="https://" /></label>
         <label className="field field-wide"><span>{t('description')}</span><textarea required rows="4" value={course.description} onChange={(event) => update('description', event.target.value)} placeholder={t('courseDescriptionPlaceholder')} /></label>
       </div>
-      <div className="form-footer"><span className="muted-note">{t('courseSavedAsDraft')}</span><button className="button button-primary" type="submit" disabled={saving}>{saving ? t('saving') : t('saveCourse')}</button></div>
+      <div className="form-footer"><span className="muted-note">{!initialValue && t('courseSavedAsDraft')}</span><button className="button button-primary" type="submit" disabled={saving}>{saving ? t('saving') : t(initialValue ? 'saveChanges' : 'saveCourse')}</button></div>
     </form>
   )
 }

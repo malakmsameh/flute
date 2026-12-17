@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
 import CourseForm from '../components/CourseForm'
 import InstructorSidebar from '../components/InstructorSidebar'
-import LessonForm from '../components/LessonForm'
+import CourseManagement from '../components/CourseManagement'
+import SignOutButton from '../../auth/SignOutButton'
 
 function statusLabel(status, t) {
   return t(`status_${status}`, { defaultValue: status })
@@ -16,7 +17,7 @@ export default function InstructorDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showCourseForm, setShowCourseForm] = useState(false)
-  const [lessonCourse, setLessonCourse] = useState(null)
+  const [managedCourse, setManagedCourse] = useState(null)
   const [notice, setNotice] = useState('')
 
   const loadDashboard = useCallback(async () => {
@@ -55,9 +56,24 @@ export default function InstructorDashboard() {
   }), [courses])
 
   function createdCourse(course) {
-    setCourses((current) => [course, ...current])
+    setCourses((current) => [{ ...course, lessons_count: 0 }, ...current])
     setShowCourseForm(false)
     setNotice(t('courseCreatedNotice'))
+  }
+
+  function updateCourse(course) {
+    setCourses((current) => current.map((item) => item.id === course.id ? { ...item, ...course } : item))
+  }
+
+  async function removeCourse(course) {
+    if (!window.confirm(t('confirmDeleteCourse'))) return
+    try {
+      await apiRequest(`/api/v1/courses/${course.id}`, { method: 'DELETE' })
+      setCourses((current) => current.filter((item) => item.id !== course.id))
+      setNotice(t('courseDeletedNotice'))
+    } catch (requestError) {
+      setError(requestError.message)
+    }
   }
 
   return (
@@ -66,13 +82,13 @@ export default function InstructorDashboard() {
       <main className="dashboard-main">
         <header className="dashboard-topbar">
           <div className="breadcrumb"><span>{t('workspace')}</span><span aria-hidden="true">/</span><strong>{t('instructorDashboard')}</strong></div>
-          <div className="topbar-actions"><a className="role-switch" href="/admin">{t('adminDashboard')} <span aria-hidden="true">↗</span></a><span className="avatar avatar-instructor">د</span></div>
+          <div className="topbar-actions"><a className="role-switch" href="/admin">{t('adminDashboard')} <span aria-hidden="true">↗</span></a><SignOutButton role="instructor" /><span className="avatar avatar-instructor">د</span></div>
         </header>
 
         <div className="dashboard-content">
           <section className="welcome-row">
             <div><p className="eyebrow">{t('instructorWorkspace')}</p><h1>{t('welcomeInstructor')}</h1><p className="page-subtitle">{t('instructorSubtitle')}</p></div>
-            <button className="button button-primary" type="button" onClick={() => { setShowCourseForm(true); setLessonCourse(null) }}><span aria-hidden="true">+</span>{t('createCourse')}</button>
+            <button className="button button-primary" type="button" onClick={() => { setShowCourseForm(true); setManagedCourse(null) }}><span aria-hidden="true">+</span>{t('createCourse')}</button>
           </section>
 
           {notice && <p className="notice-banner" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label={t('dismiss')}>×</button></p>}
@@ -103,7 +119,8 @@ export default function InstructorDashboard() {
                       <div className="course-meta"><span>{t(`level_${course.level}`, { defaultValue: course.level })}</span><span>{Number(course.price) === 0 ? t('free') : `${course.price} ${course.currency}`}</span></div>
                       <h3>{course.title}</h3>
                       <p className="course-description">{course.description}</p>
-                      <div className="course-card-footer"><span className="course-lessons">♬ {course.lessons_count ?? '—'} {t('lessons')}</span><button className="button button-soft" type="button" onClick={() => setLessonCourse(course)}>{t('addLesson')} <span aria-hidden="true">+</span></button></div>
+                      <div className="course-card-footer"><span className="course-lessons">♬ {course.lessons_count ?? '—'} {t('lessons')}</span><button className="button button-soft" type="button" onClick={() => setManagedCourse(course)}>{t('manageCourse')}</button></div>
+                      <div className="course-card-actions"><button className="text-button" type="button" onClick={() => setManagedCourse(course)}>{t('editCourse')}</button><button className="text-button danger-text" type="button" onClick={() => void removeCourse(course)}>{t('deleteCourse')}</button></div>
                     </div>
                   </article>
                 ))}
@@ -111,7 +128,7 @@ export default function InstructorDashboard() {
             )}
           </section>
 
-          {lessonCourse && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setLessonCourse(null) }}><div className="modal-panel" role="dialog" aria-modal="true" aria-label={t('addLesson')}><LessonForm course={lessonCourse} nextOrder={(lessonCourse.lessons_count || 0) + 1} onCancel={() => setLessonCourse(null)} onCreated={() => { setLessonCourse(null); setNotice(t('lessonCreatedNotice')); void loadDashboard() }} /></div></div>}
+          {managedCourse && <div className="modal-backdrop" role="presentation"><div className="modal-panel wide-modal" role="dialog" aria-modal="true" aria-label={t('courseManagement')}><CourseManagement course={managedCourse} categories={categories} onClose={() => setManagedCourse(null)} onCourseUpdated={updateCourse} onCourseDeleted={(id) => setCourses((current) => current.filter((course) => course.id !== id))} /></div></div>}
         </div>
       </main>
     </div>

@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 import i18n, { isLocale, readLocale, saveLocale } from './i18n'
 import InstructorDashboard from './instructor/pages/InstructorDashboard'
 import AdminDashboard from './admin/pages/AdminDashboard'
+import InstructorLoginPage from './instructor/pages/InstructorLoginPage'
+import AdminLoginPage from './admin/pages/AdminLoginPage'
+import AdminResourcePage from './admin/pages/AdminResourcePage'
 import './App.css'
 import './dashboard.css'
 
@@ -23,8 +26,11 @@ function App() {
   }, [locale])
 
   const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/instructor/login') return <InstructorLoginPage />
+  if (path === '/admin/login') return <AdminLoginPage />
   if (path === '/instructor') return <InstructorDashboard />
   if (path === '/admin') return <AdminDashboard />
+  if (path.startsWith('/admin/')) return <AdminResourcePage resource={path.split('/')[2]} />
   return <LandingPage />
 }
 
@@ -122,6 +128,8 @@ function LandingPage() {
           <a href="#how-it-works">{t('howItWorksNav')}</a>
           <a href="/instructor">{t('instructorDashboard')}</a>
           <a href="/admin">{t('adminDashboard')}</a>
+          <a href="/instructor/login">{t('instructorSignIn')}</a>
+          <a href="/admin/login">{t('adminSignIn')}</a>
         </nav>
         <button
           className="language-switch"

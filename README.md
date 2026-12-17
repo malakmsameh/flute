@@ -29,8 +29,8 @@ Flute is a Laravel and React foundation for a music-learning marketplace. The cu
 
 ### Current implementation boundaries
 
-- The React app currently provides the localized public landing page and language preference behavior.
-- Authentication screens and flows, dashboards, course/LMS pages, chat UI, and admin pages are not implemented yet. The configured guards and database schema are foundations for those features, not complete user-facing functionality.
+- The React app includes separate instructor and admin sign-in pages, an instructor course workspace, and admin review/catalog/account pages. Instructor tools cover course and lesson management, YouTube lesson URLs, lesson material uploads, quizzes and answers, and course enrollment management.
+- Instructor and admin sign-in use their Laravel session guards. Student registration and password-reset screens, student learning pages, chat UI, and analytics remain outside the implemented screens.
 - AI course and quiz generation integrations are not implemented. Unconfirmed AI output is not persisted.
 - Business rules that require cross-record authorization or workflow checks must be enforced by future application services/controllers; see the database business rules documentation.
 
@@ -38,6 +38,7 @@ Flute is a Laravel and React foundation for a music-learning marketplace. The cu
 
 The Laravel REST API base URL is `/api/v1`. Locale preferences use `/api/preferences/locale`.
 Every endpoint returns JSON and uses the existing `web`, `instructor`, or `admin` session guard.
+Instructor/admin sign-in uses `POST /api/v1/auth/{instructor|admin}/login`; the dashboards load the authenticated role from `GET /api/v1/session`.
 
 The full request and response reference is in [API_ENDPOINTS.md](docs/api/API_ENDPOINTS.md).
 
@@ -213,7 +214,7 @@ The full request and response reference is in [API_ENDPOINTS.md](docs/api/API_EN
 - `backend/database/seeders/` creates repeatable development accounts and sample data.
 - `backend/tests/Feature/` tests API behavior.
 - `docs/api/API_ENDPOINTS.md` documents request bodies, responses, and errors.
-- `frontend/src/` is the separate React application and does not implement Axios yet.
+- `frontend/src/` is the separate React application and uses a shared fetch client for the Laravel API.
 
 ## Request flow
 
