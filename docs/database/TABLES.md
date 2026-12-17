@@ -10,7 +10,7 @@ All IDs are big integers unless noted. Foreign keys use cascades or restrict act
 | categories | id PK; slug UK | description/image nullable |
 | instructor_categories | id PK; instructor_id FK; category_id FK | unique(instructor_id, category_id) |
 | courses | id PK; instructor/category FKs; title, price, currency, level, status (`draft`, `published`, `archived`, `rejected`) | unique constraints on business combinations only |
-| lessons | id PK; course_id FK; title, order, duration, status | learning_objectives nullable JSON; index(course_id, order) |
+| lessons | id PK; course_id FK; title, YouTube video URL, order, duration, status | learning_objectives nullable JSON; index(course_id, order) |
 | lesson_materials | id PK; lesson_id FK; title/type/disk/path/filename/mime/size/order | all file metadata required |
 | enrollments | id PK; user/course FKs; price, currency, enrolled_at/status | completed_at nullable; unique(user_id, course_id) |
 | lesson_progress | id PK; enrollment/lesson FKs; is_completed/position | completed_at nullable; unique(enrollment_id, lesson_id) |

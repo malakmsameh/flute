@@ -12,7 +12,7 @@ class Lesson extends Model
     use HasFactory;
 
     protected $fillable = [
-        'course_id', 'title', 'description', 'content', 'order',
+        'course_id', 'title', 'description', 'content', 'video_url', 'order',
         'duration', 'learning_objectives', 'status',
     ];
 
