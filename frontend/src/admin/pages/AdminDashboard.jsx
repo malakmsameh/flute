@@ -29,7 +29,7 @@ export default function AdminDashboard() {
       return
     }
     const [courseResult, instructorResult] = await Promise.allSettled([
-      apiRequest('/api/v1/courses?status=draft&per_page=50&sort=date&direction=asc'),
+      apiRequest('/api/v1/courses?status=pending_review&per_page=50&sort=date&direction=asc'),
       apiRequest('/api/v1/instructors?approval_status=pending&per_page=50'),
     ])
     if (courseResult.status === 'fulfilled') setCourses(apiData(courseResult.value) || [])
@@ -53,9 +53,9 @@ export default function AdminDashboard() {
   async function reviewCourse(course, approve) {
     setWorking(`course-${course.id}`)
     try {
-      await apiRequest(`/api/v1/courses/${course.id}`, {
-        method: 'PATCH',
-        body: { status: approve ? 'published' : 'rejected' },
+      await apiRequest(`/api/v1/courses/${course.id}/review`, {
+        method: 'POST',
+        body: { decision: approve ? 'approve' : 'reject', ...(!approve ? { feedback: t('courseRejectionDefault') } : {}) },
       })
       setNotice(t(approve ? 'courseApprovedNotice' : 'courseRejectedNotice', { name: course.title }))
       setCourses((current) => current.filter((item) => item.id !== course.id))
@@ -114,7 +114,7 @@ export default function AdminDashboard() {
                   <article className="review-card" key={course.id}>
                     <div className="review-art">{course.thumbnail ? <img src={course.thumbnail} alt="" /> : <span aria-hidden="true">♫</span>}</div>
                     <div className="review-details">
-                      <div className="review-title-row"><div><span className="review-kicker">{course.category?.name || t('musicCourse')}</span><h3>{course.title}</h3></div><span className="status-pill status-draft">{t('status_draft')}</span></div>
+                      <div className="review-title-row"><div><span className="review-kicker">{course.category?.name || t('musicCourse')}</span><h3>{course.title}</h3></div><span className="status-pill status-pending">{t('status_pending_review')}</span></div>
                       <p className="review-description">{course.description}</p>
                       <div className="review-meta"><span>{t('byInstructor')} <strong>{course.instructor?.name || t('unknownInstructor')}</strong></span><span>{t(`level_${course.level}`, { defaultValue: course.level })}</span><span>{Number(course.price) === 0 ? t('free') : `${course.price} ${course.currency}`}</span></div>
                     </div>

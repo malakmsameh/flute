@@ -64,7 +64,16 @@ export default function AdminResourcePage({ resource }) {
     setSaving(String(item.id))
     setError('')
     try {
-      const updated = apiData(await apiRequest(path, { method: 'PATCH', body }))
+      let updated
+      if (resource === 'courses' && body.status === 'published') {
+        updated = apiData(await apiRequest(`/api/v1/courses/${item.id}/review`, { method: 'POST', body: { decision: 'approve' } }))
+      } else if (resource === 'courses' && body.status === 'draft') {
+        updated = apiData(await apiRequest(`/api/v1/courses/${item.id}/unpublish`, { method: 'POST' }))
+      } else if (resource === 'courses' && body.status === 'archived') {
+        updated = apiData(await apiRequest(`/api/v1/courses/${item.id}/archive`, { method: 'POST' }))
+      } else {
+        updated = apiData(await apiRequest(path, { method: 'PATCH', body }))
+      }
       setRecords((current) => current.map((record) => record.id === item.id ? { ...record, ...updated } : record))
       setNotice(t(noticeKey, { name: config.title(item) }))
     } catch (requestError) {
@@ -107,9 +116,10 @@ export default function AdminResourcePage({ resource }) {
     const disabled = saving === String(item.id)
     if (resource === 'courses') return <>
       <button className="button button-soft" type="button" onClick={() => setManagedCourse(item)}>{t('manageCourse')}</button>
-      {item.status !== 'published' && <button className="button button-approve" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: 'published' }, 'adminRecordUpdated')}>{t('publishCourse')}</button>}
+      <button className="button button-outline" type="button" disabled={disabled} onClick={() => void updateRecord(item, { is_featured: !item.is_featured }, 'adminRecordUpdated')}>{t(item.is_featured ? 'unfeatureCourse' : 'featureCourse')}</button>
+      {item.status === 'pending_review' && <button className="button button-approve" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: 'published' }, 'adminRecordUpdated')}>{t('publishCourse')}</button>}
       {item.status === 'published' && <button className="button button-outline" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: 'draft' }, 'adminRecordUpdated')}>{t('unpublishCourse')}</button>}
-      <button className="button button-reject" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: 'archived' }, 'adminRecordUpdated')}>{t('archiveCourse')}</button>
+      {item.status !== 'archived' && item.status !== 'pending_review' && <button className="button button-reject" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: 'archived' }, 'adminRecordUpdated')}>{t('archiveCourse')}</button>}
     </>
     if (resource === 'instructors') return item.approval_status === 'pending'
       ? <><button className="button button-approve" type="button" disabled={disabled} onClick={() => void updateRecord(item, { approval_status: 'approved' }, 'adminRecordUpdated')}>{t('approve')}</button><button className="button button-reject" type="button" disabled={disabled} onClick={() => void updateRecord(item, { approval_status: 'rejected', rejection_reason: t('rejectedByAdmin') }, 'adminRecordUpdated')}>{t('reject')}</button></>

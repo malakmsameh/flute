@@ -18,6 +18,7 @@ export default function CourseManagement({ course: initialCourse, categories, on
   const [editingLesson, setEditingLesson] = useState(null)
   const [expandedMaterials, setExpandedMaterials] = useState(null)
   const [quizLesson, setQuizLesson] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
 
   const loadLessons = useCallback(async () => {
     try {
@@ -50,6 +51,20 @@ export default function CourseManagement({ course: initialCourse, categories, on
       onClose()
     } catch (requestError) {
       setError(requestError.message)
+    }
+  }
+
+  async function submitCourse() {
+    setError('')
+    setSubmitting(true)
+    try {
+      const updated = apiData(await apiRequest(`/api/v1/courses/${course.id}/submit`, { method: 'POST' }))
+      setCourse((current) => ({ ...current, ...updated }))
+      onCourseUpdated(updated)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -86,7 +101,7 @@ export default function CourseManagement({ course: initialCourse, categories, on
     <div className="course-management">
       <div className="form-heading"><div><p className="eyebrow">{t('courseManagement')}</p><h2>{course.title}</h2></div><button type="button" className="icon-button" onClick={onClose} aria-label={t('close')}>×</button></div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="management-toolbar"><div className="management-tabs"><button className={tab === 'lessons' ? 'selected' : ''} onClick={() => setTab('lessons')} type="button">{t('lessons')}</button><button className={tab === 'students' ? 'selected' : ''} onClick={() => setTab('students')} type="button">{t('students')}</button></div><div className="management-actions"><button className="button button-outline" type="button" onClick={() => setEditingCourse((current) => !current)}>{t('editCourse')}</button><button className="button button-reject" type="button" onClick={() => void deleteCourse()}>{t('deleteCourse')}</button></div></div>
+      <div className="management-toolbar"><div className="management-tabs"><button className={tab === 'lessons' ? 'selected' : ''} onClick={() => setTab('lessons')} type="button">{t('lessons')}</button><button className={tab === 'students' ? 'selected' : ''} onClick={() => setTab('students')} type="button">{t('students')}</button></div><div className="management-actions">{['draft', 'rejected'].includes(course.status) && <button className="button button-primary" type="button" disabled={submitting || lessons.length === 0} onClick={() => void submitCourse()}>{submitting ? t('saving') : t('submitForReview')}</button>}<button className="button button-outline" type="button" onClick={() => setEditingCourse((current) => !current)}>{t('editCourse')}</button><button className="button button-reject" type="button" onClick={() => void deleteCourse()}>{t('deleteCourse')}</button></div></div>
       {editingCourse && <CourseForm categories={categories} initialValue={course} onCreated={saveCourse} onCancel={() => setEditingCourse(false)} />}
       {tab === 'students' ? <StudentManager course={course} /> : <>
         <div className="course-lessons-heading"><div><h3>{t('courseLessons')}</h3><p className="muted-note">{t('lessonYoutubeNote')}</p></div><button className="button button-primary" type="button" onClick={() => setEditingLesson({ create: true })}>+ {t('addLesson')}</button></div>
