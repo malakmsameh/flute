@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 class QuizController extends Controller
 {
-    public function index(Lesson $lesson): JsonResponse
+    public function index(Request $request, Lesson $lesson): JsonResponse
     {
         $query = $lesson->quizzes()->withCount('questions')->orderBy('id');
         if (AccountContext::type() === 'student') {
@@ -20,6 +20,15 @@ class QuizController extends Controller
             $query->where('status', 'published');
         } else {
             QuizAccess::manage($lesson);
+
+            if (AccountContext::type() === 'instructor') {
+                $filters = $request->validate([
+                    'per_page' => ['sometimes', 'integer', 'between:1,100'],
+                    'page' => ['sometimes', 'integer', 'min:1'],
+                ]);
+
+                return ApiResponse::paginated($query->paginate($filters['per_page'] ?? 10));
+            }
         }
 
         return ApiResponse::success($query->get());

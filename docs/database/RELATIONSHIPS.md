@@ -3,7 +3,8 @@
 ## Account and marketplace
 - `User`: enrollments, quiz attempts, conversations; belongs to many badges
 - `Instructor`: courses, commissions, conversations; belongs to one approving admin and many categories
-- `Admin`: approved instructors
+- `Admin`: approved instructors; reviewed courses through `reviewed_by_admin_id`
+- `Course`: belongs to the reviewing admin through `reviewedByAdmin`
 - `Category`: courses; belongs to many instructors
 - `Course`: instructor/category; lessons/enrollments; reviews through enrollments
 

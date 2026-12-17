@@ -9,6 +9,7 @@ erDiagram
     BADGES ||--o{ USER_BADGES : awarded_as
 
     ADMINS ||--o{ INSTRUCTORS : approves
+    ADMINS ||--o{ COURSES : reviews
     INSTRUCTORS ||--o{ COURSES : creates
     INSTRUCTORS ||--o{ COMMISSIONS : receives
     INSTRUCTORS ||--o{ CONVERSATIONS : participates
@@ -67,5 +68,32 @@ erDiagram
         string name
         string email UK
         string status
+    }
+    CATEGORIES {
+        bigint id PK
+        string slug UK
+        string category_type
+        string name_ar
+        string name_en
+    }
+    COURSES {
+        bigint id PK
+        bigint instructor_id FK
+        bigint category_id FK
+        bigint reviewed_by_admin_id FK
+        string status
+        string source_locale
+        string translation_status
+        boolean is_featured
+        timestamp submitted_at
+        timestamp reviewed_at
+    }
+    LESSONS {
+        bigint id PK
+        bigint course_id FK
+        string source_locale
+        string translation_status
+        string title_ar
+        string title_en
     }
 ```

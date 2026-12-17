@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AiCourseAssistController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CertificateController;
@@ -9,6 +11,8 @@ use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\InstructorCategoryController;
+use App\Http\Controllers\InstructorDashboardController;
+use App\Http\Controllers\InstructorMeetingController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonMaterialController;
 use App\Http\Controllers\LocalePreferenceController;
@@ -18,6 +22,7 @@ use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionOptionController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\QuizController;
+use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,10 +31,17 @@ Route::middleware('web')->prefix('preferences')->group(function () {
     Route::put('/locale', [LocalePreferenceController::class, 'update']);
 });
 
-Route::prefix('v1')->group(function () {
+Route::middleware('web')->prefix('v1')->group(function () {
+    Route::post('auth/instructor/login', [AuthController::class, 'instructorLogin']);
+    Route::post('auth/admin/login', [AuthController::class, 'adminLogin']);
+    Route::post('auth/instructor/logout', [AuthController::class, 'instructorLogout']);
+    Route::post('auth/admin/logout', [AuthController::class, 'adminLogout']);
     // Public marketplace and account categories
     Route::apiResource('categories', CategoryController::class);
     Route::get('courses', [CourseController::class, 'index']);
+    Route::get('courses/featured', [CourseController::class, 'featured']);
+    Route::get('courses/popular', [CourseController::class, 'popular']);
+    Route::get('courses/recommended', [RecommendationController::class, 'index']);
     Route::get('courses/{course}', [CourseController::class, 'show']);
     Route::get('courses/{course}/lessons', [LessonController::class, 'index']);
     Route::get('lessons/{lesson}', [LessonController::class, 'show']);
@@ -39,6 +51,12 @@ Route::prefix('v1')->group(function () {
     Route::get('badges/{badge}', [BadgeController::class, 'show']);
 
     // Account management
+    Route::get('session', [AccountController::class, 'session']);
+    Route::get('instructor/dashboard-summary', [InstructorDashboardController::class, 'show']);
+    Route::get('meetings', [InstructorMeetingController::class, 'index']);
+    Route::get('meetings/students', [InstructorMeetingController::class, 'students']);
+    Route::post('meetings', [InstructorMeetingController::class, 'store']);
+    Route::post('meetings/{meeting}/cancel', [InstructorMeetingController::class, 'cancel']);
     Route::get('students', [AccountController::class, 'users']);
     Route::get('students/{user}', [AccountController::class, 'showUser']);
     Route::patch('students/{user}', [AccountController::class, 'updateUser']);
@@ -56,12 +74,23 @@ Route::prefix('v1')->group(function () {
 
     // Courses and lessons
     Route::post('courses', [CourseController::class, 'store']);
+    Route::post('courses/ai/plan', [AiCourseAssistController::class, 'plan']);
+    Route::post('courses/{course}/ai/translate', [AiCourseAssistController::class, 'translateCourse']);
+    Route::post('lessons/{lesson}/ai/translate', [AiCourseAssistController::class, 'translateLesson']);
+    Route::get('students/me/category-preferences', [RecommendationController::class, 'preferences']);
+    Route::put('students/me/category-preferences', [RecommendationController::class, 'updatePreferences']);
+    Route::post('courses/{course}/submit', [CourseController::class, 'submit']);
+    Route::post('courses/{course}/review', [CourseController::class, 'review']);
+    Route::post('courses/{course}/thumbnail', [CourseController::class, 'uploadThumbnail']);
     Route::put('courses/{course}', [CourseController::class, 'update']);
     Route::patch('courses/{course}', [CourseController::class, 'update']);
     Route::delete('courses/{course}', [CourseController::class, 'destroy']);
     Route::post('courses/{course}/publish', [CourseController::class, 'publish']);
     Route::post('courses/{course}/unpublish', [CourseController::class, 'unpublish']);
+    Route::post('courses/{course}/archive', [CourseController::class, 'archive']);
     Route::post('courses/{course}/lessons', [LessonController::class, 'store']);
+    Route::post('courses/{course}/students', [EnrollmentController::class, 'storeForInstructor']);
+    Route::post('enrollments/{enrollment}/block', [EnrollmentController::class, 'blockStudent']);
     Route::put('lessons/{lesson}', [LessonController::class, 'update']);
     Route::patch('lessons/{lesson}', [LessonController::class, 'update']);
     Route::delete('lessons/{lesson}', [LessonController::class, 'destroy']);
@@ -70,6 +99,7 @@ Route::prefix('v1')->group(function () {
     Route::get('lessons/{lesson}/materials', [LessonMaterialController::class, 'index']);
     Route::post('lessons/{lesson}/materials', [LessonMaterialController::class, 'store']);
     Route::get('materials/{material}', [LessonMaterialController::class, 'show']);
+    Route::get('materials/{material}/download', [LessonMaterialController::class, 'download']);
     Route::patch('materials/{material}', [LessonMaterialController::class, 'update']);
     Route::put('materials/{material}', [LessonMaterialController::class, 'update']);
     Route::delete('materials/{material}', [LessonMaterialController::class, 'destroy']);

@@ -1,0 +1,54 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { apiData, apiRequest } from '../api/client'
+
+export default function LoginForm({ role }) {
+  const { t } = useTranslation()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const isAdmin = role === 'admin'
+  const dashboardUrl = isAdmin ? '/admin' : '/instructor'
+
+  async function submit(event) {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    try {
+      await apiRequest('/api/preferences/locale')
+      const session = apiData(await apiRequest(`/api/v1/auth/${role}/login`, { method: 'POST', body: { email, password } }))
+      if (session.role !== role) throw new Error(t('loginRoleMismatch'))
+      window.location.assign(dashboardUrl)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <main className="login-shell">
+      <section className="login-art-panel">
+        <a className="login-brand" href="/">♫ <span>{t('brand')}</span></a>
+        <div className="login-art-copy"><span className="login-art-note">♫</span><p>{t('loginArtEyebrow')}</p><h1>{t(isAdmin ? 'adminLoginTitle' : 'instructorLoginTitle')}</h1><span className="login-art-line" /></div>
+        <p className="login-art-footer">{t('loginArtFooter')}</p>
+      </section>
+      <section className="login-form-panel">
+        <a className="login-back-link" href="/">← {t('backToHome')}</a>
+        <div className="login-form-wrap">
+          <p className="eyebrow">{t(isAdmin ? 'adminLoginLabel' : 'instructorLoginLabel')}</p>
+          <h2>{t('welcomeBack')}</h2>
+          <p className="login-description">{t(isAdmin ? 'adminLoginDescription' : 'instructorLoginDescription')}</p>
+          <form className="login-form" onSubmit={submit}>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <label className="field"><span>{t('email')}</span><input autoComplete="username" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+            <label className="field"><span>{t('password')}</span><input autoComplete="current-password" required type="password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+            <button className="button button-primary login-submit" disabled={loading}>{loading ? t('signingIn') : t('signIn')}</button>
+          </form>
+          <a className="login-role-switch" href={isAdmin ? '/instructor/login' : '/admin/login'}>{t(isAdmin ? 'instructorLoginLink' : 'adminLoginLink')}</a>
+        </div>
+      </section>
+    </main>
+  )
+}

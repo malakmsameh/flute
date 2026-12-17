@@ -1,4 +1,4 @@
-# Flute API v1 Endpoints
+# Watter API v1 Endpoints
 
 Base URL: `/api/v1`
 
@@ -10,7 +10,7 @@ All endpoints return JSON. Successful mutations use:
 
 Paginated endpoints include `data`, `current_page`, `last_page`, `per_page`, and `total`.
 The existing session guards are preserved: `web` for students, `instructor` for instructors, and `admin` for administrators.
-Send `Accept: application/json`. Upload endpoints require `multipart/form-data`; all other request bodies use JSON.
+Send `Accept: application/json`. The versioned API uses the existing session guards and web session middleware; browser mutations must include the `X-XSRF-TOKEN` cookie value in the `X-XSRF-TOKEN` header. Upload endpoints require `multipart/form-data`; all other request bodies use JSON.
 
 ## Authentication and locale
 
@@ -18,13 +18,18 @@ Send `Accept: application/json`. Upload endpoints require `multipart/form-data`;
 |---|---|---|---|---|---|---|
 | GET | `/api/preferences/locale` | Get locale preference | Optional | No body | `{"locale":"ar","authenticated":false}` | 401 |
 | PUT | `/api/preferences/locale` | Set locale preference | Optional | `{"locale":"ar\|en"}` | Locale response | 422 |
+| GET | `/api/v1/session` | Get the current account role and dashboard access state | Any authenticated account | No body | Account ID, name, role, and instructor approval state when applicable | 401 |
+| POST | `/api/v1/auth/instructor/login` | Sign in an approved active instructor | Public | `email,password` | Instructor session | 403,422 |
+| POST | `/api/v1/auth/admin/login` | Sign in an active admin | Public | `email,password` | Admin session | 403,422 |
+| POST | `/api/v1/auth/instructor/logout` | Sign out instructor | Instructor | No body | Session invalidated | 200 |
+| POST | `/api/v1/auth/admin/logout` | Sign out admin | Admin | No body | Session invalidated | 200 |
 
 ## Categories and instructor categories
 
 | Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/categories` | List/search categories | Public | `search,status,sort,per_page,page` | Paginated categories | 422 |
-| POST | `/api/v1/categories` | Create category | Admin | `name`, optional `slug,description,image,status` | 201 category | 403,422 |
+| GET | `/api/v1/categories` | List/search active categories; admins may filter status | Public/Admin | `search,category_type,status,sort,per_page` | Paginated localized categories (`name_ar`,`name_en`) | 422 |
+| POST | `/api/v1/categories` | Create category | Admin | `name`, optional `name_ar,name_en,category_type,slug,description,image,status` | 201 category | 403,422 |
 | GET | `/api/v1/categories/{category}` | Category details | Public | Path ID | Category with counts | 404 |
 | PUT/PATCH | `/api/v1/categories/{category}` | Update category | Admin | `name,slug,description,image,status` | Updated category | 403,404,422 |
 | DELETE | `/api/v1/categories/{category}` | Delete unused category | Admin | Path ID | 200 success | 403,409,404 |
@@ -47,22 +52,37 @@ Send `Accept: application/json`. Upload endpoints require `multipart/form-data`;
 | DELETE | `/api/v1/instructors/{instructor}` | Delete instructor | Admin | Path ID | Success | 403,409 |
 | GET | `/api/v1/admins` | List admins | Admin | `status,per_page,page` | Paginated admins | 403 |
 
-Account creation/login/reset endpoints are intentionally not implemented.
+Registration and password reset endpoints are not implemented. Role-specific instructor and admin login/logout use the session guards documented above.
 Frontend-read-only fields: IDs, passwords, approved_by_admin_id, approved_at, and ownership IDs.
 
 ## Courses and lessons
 
 | Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/courses` | Search/paginate published courses | Public for students; owner/admin can see drafts | `search,category_id,instructor_id,level,min_price,max_price,sort,date|price|popularity,direction,per_page,page` | Paginated courses | 422 |
-| POST | `/api/v1/courses` | Create course | Approved active instructor | `category_id,title,description,thumbnail,price,currency,level,status(draft/published/archived)` | 201 course | 403,422 |
-| GET | `/api/v1/courses/{course}` | Course details | Public when published; owner/admin otherwise | Path ID | Course | 404 |
-| PUT/PATCH | `/api/v1/courses/{course}` | Update owned course | Owner instructor or admin | Editable course fields | Updated course | 403,404,422 |
+| GET | `/api/v1/courses` | Search/paginate courses | Public sees published courses; instructors see only their own; admins can see all | `search,category_id` (one category) or repeated `category_ids[]` (multiple categories), `category_type,instructor_id,level,status,min_price,max_price,featured,sort(date/price/title/popularity/featured),direction,per_page` | Paginated localized courses with ratings and counts | 422 |
+| GET | `/api/v1/courses/featured` | List featured courses | Public sees published courses | Same filters as catalog | Paginated featured courses | 422 |
+| GET | `/api/v1/courses/popular` | List courses by active/completed enrollment count | Public sees published courses | Same filters as catalog | Paginated popular courses | 422 |
+| GET | `/api/v1/courses/recommended` | Student recommendations, excluding courses already enrolled in; preferred instrument categories rank first, then popularity | Student | `per_page` | Paginated localized courses | 403,422 |
+| GET | `/api/v1/students/me/category-preferences` | Read saved instrument interests | Student | None | Category array | 403 |
+| PUT | `/api/v1/students/me/category-preferences` | Replace saved instrument interests (empty array clears preferences) | Student | `{"category_ids":[1,2]}` | Category array | 403,422 |
+| POST | `/api/v1/courses` | Create course draft | Approved active instructor | `category_id,title,description,content_locale,price,currency,level`, optional thumbnail URL | 201 draft course | 403,422 |
+| POST | `/api/v1/courses/ai/plan` | Generate an unpersisted course outline and lesson suggestions | Approved active instructor | `title,description,category_id,level,language`, optional `lesson_count,learning_goals` | Suggested plan; instructor review required | 403,422,502,503 |
+| POST | `/api/v1/courses/{course}/ai/translate` | Suggest a course title and description translation; does not save it | Owner of unpublished course | `target_locale:ar\|en` | Translation suggestion; instructor review required | 403,422,502,503 |
+| POST | `/api/v1/lessons/{lesson}/ai/translate` | Suggest lesson translation; does not save it | Owner of unpublished course | `target_locale:ar\|en` | Translation suggestion; instructor review required | 403,422,502,503 |
+
+AI assistance uses an OpenAI-compatible chat completions endpoint configured with `AI_API_KEY`, `AI_ENDPOINT`, and `AI_MODEL` in the backend environment. Without provider credentials these endpoints return 503. AI output is a suggestion only; the client should let the instructor review/edit it and then save through the existing course or lesson update endpoint.
+| GET | `/api/v1/courses/{course}` | Course details and published lesson outline without protected lesson content | Public when published; owner/admin otherwise | Path ID | Course | 404 |
+| PUT/PATCH | `/api/v1/courses/{course}` | Update course metadata/translations | Owner instructor or admin | Metadata, `content_locale`, translated fields, translation review status; admins may manage `is_featured` | Updated course | 403,404,409,422 |
+| POST | `/api/v1/courses/{course}/submit` | Submit a draft for admin review | Approved active owner instructor | Path ID; course requires at least one lesson | `pending_review` course | 403,409,422 |
+| POST | `/api/v1/courses/{course}/review` | Approve/publish or reject a submitted course | Admin | `decision:approve\|reject`, required `feedback` when rejecting | Reviewed course with admin/timestamp | 403,409,422 |
+| POST | `/api/v1/courses/{course}/thumbnail` | Upload course thumbnail | Owner instructor or admin | Multipart image `thumbnail`; JPG/PNG/WebP, max 5 MB | Stored public thumbnail URL | 403,422 |
 | DELETE | `/api/v1/courses/{course}` | Delete course without enrollments | Owner instructor or admin | Path ID | Success | 403,409 |
-| POST | `/api/v1/courses/{course}/publish` | Publish course | Approved active owner or admin | Path ID | Updated course | 403 |
+| POST | `/api/v1/courses/{course}/publish` | Admin approval/publish shortcut for a submitted course | Admin | Path ID | Updated course | 403,409 |
 | POST | `/api/v1/courses/{course}/unpublish` | Return course to draft | Owner or admin | Path ID | Updated course | 403 |
-| GET | `/api/v1/courses/{course}/lessons` | List lessons | Public published course; owner/admin otherwise | `status,per_page,page` | Paginated lessons | 404 |
-| POST | `/api/v1/courses/{course}/lessons` | Create lesson | Owner instructor or admin | `title,description,content,order,duration,learning_objectives,status` | 201 lesson | 403,422 |
+| POST | `/api/v1/courses/{course}/archive` | Archive while preserving course history | Owner or admin | Path ID | Updated course | 403,409 |
+| GET | `/api/v1/courses/{course}/lessons` | List lessons | Enrolled student; course owner/admin otherwise | `status,per_page,page` | Students receive published lessons only; owner/admin may filter status | 404 |
+| POST | `/api/v1/courses/{course}/lessons` | Create lesson with a YouTube video and source locale | Owner instructor or admin | `title,video_url,description,content,content_locale,order,duration,learning_objectives,status`, optional translation fields | 201 lesson | 403,422 |
+| POST | `/api/v1/courses/{course}/students` | Add an existing active student to a course | Course owner instructor or admin | `{"email":"student@example.com"}` | 201 enrollment | 403,409,422 |
 | GET | `/api/v1/lessons/{lesson}` | Lesson details | Enforced by course status/ownership | Path ID | Lesson, materials, quizzes | 404 |
 | PUT/PATCH | `/api/v1/lessons/{lesson}` | Update lesson | Owner or admin | Editable lesson fields | Updated lesson | 403,422 |
 | DELETE | `/api/v1/lessons/{lesson}` | Delete lesson | Owner or admin | Path ID | Success | 403 |
@@ -75,11 +95,12 @@ Frontend-read-only fields: IDs, passwords, approved_by_admin_id, approved_at, an
 | GET | `/api/v1/lessons/{lesson}/materials` | List lesson materials | Published course/public rules; owner/admin draft rules | Path lesson ID | Material array | 404 |
 | POST | `/api/v1/lessons/{lesson}/materials` | Upload material | Owner instructor or admin | Multipart: `title`, `material_type`, `file`, optional `order`. Max 50 MB. | 201 material | 403,422 |
 | GET | `/api/v1/materials/{material}` | Material details | Course authorization | Path ID | Material | 404 |
+| GET | `/api/v1/materials/{material}/download` | Download material through course authorization | Enrolled student, course owner, or admin | Path ID | File response | 404 |
 | PUT/PATCH | `/api/v1/materials/{material}` | Update title/type/order | Owner or admin | JSON fields | Updated material | 403,422 |
 | DELETE | `/api/v1/materials/{material}` | Delete uploaded material | Owner or admin | Path ID | Success | 403 |
 
 Allowed material types: `video`, `pdf`, `audio`, `document`, `image`.
-Stored file metadata is read-only to clients; `disk`, `file_path`, `mime_type`, `file_size`, and `original_filename` are server-generated.
+Stored file metadata is read-only to clients; `disk`, `file_path`, `mime_type`, `file_size`, and `original_filename` are server-generated. New uploads use private local storage and are streamed through the authorized download endpoint.
 
 ## Enrollments and progress
 
@@ -89,6 +110,7 @@ Stored file metadata is read-only to clients; `disk`, `file_path`, `mime_type`, 
 | POST | `/api/v1/enrollments` | Enroll authenticated student | Student | `{"course_id":1}` | 201 enrollment | 403,422 |
 | GET | `/api/v1/enrollments/{enrollment}` | Enrollment details | Student owner, course instructor, or admin | Path ID | Enrollment and payments | 403,404 |
 | POST | `/api/v1/enrollments/{enrollment}/cancel` | Cancel eligible enrollment | Student owner | Path ID | Updated enrollment | 403,409 |
+| POST | `/api/v1/enrollments/{enrollment}/block` | Block a student from a course | Owning instructor or admin | Path ID | Enrollment with `blocked` status | 403,409 |
 | GET | `/api/v1/students/{student}/enrollments` | Student enrollment list | Student owner or admin | `status,per_page,page` | Paginated enrollments | 403 |
 | GET | `/api/v1/enrollments/{enrollment}/progress` | Overall and lesson progress | Student owner, course instructor, or admin | Path ID | Progress summary | 403 |
 | POST/PUT | `/api/v1/enrollments/{enrollment}/progress` | Create/update lesson progress | Student owner | `lesson_id,is_completed,last_position` | Progress record | 403,422 |
@@ -97,37 +119,48 @@ Free courses become `active`; paid courses become `pending`. Clients cannot set 
 
 ## Quizzes and questions
 
-| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
-|---|---|---|---|---|---|---|
-| GET | `/api/v1/lessons/{lesson}/quizzes` | List lesson quizzes | Published for students; owner/admin draft access | Path lesson ID | Quiz array | 403 |
-| POST | `/api/v1/lessons/{lesson}/quizzes` | Create quiz | Course owner or admin | `title,description,passing_score,total_marks,time_limit,status` | 201 quiz | 403,422 |
-| GET | `/api/v1/quizzes/{quiz}` | Quiz details | Published; owner/admin draft access | Path ID | Quiz/questions/options | 404 |
-| PUT/PATCH | `/api/v1/quizzes/{quiz}` | Update quiz | Course owner or admin | Editable fields | Updated quiz | 403,422 |
-| DELETE | `/api/v1/quizzes/{quiz}` | Delete quiz without attempts | Course owner or admin | Path ID | Success | 403,409 |
-| POST | `/api/v1/quizzes/{quiz}/publish` | Publish quiz | Course owner or admin | Path ID | Updated quiz | 403 |
-| POST | `/api/v1/quizzes/{quiz}/archive` | Archive quiz | Course owner or admin | Path ID | Updated quiz | 403 |
-| GET | `/api/v1/quizzes/{quiz}/questions` | List questions | Published/owner rules | Path ID | Questions/options | 404 |
-| POST | `/api/v1/quizzes/{quiz}/questions` | Create question | Course owner or admin | `question_text,question_type,marks,explanation,order` | 201 question | 403,422 |
-| GET | `/api/v1/questions/{question}` | Question details | Student/owner/admin | Path ID | Question/options | 404 |
-| PUT/PATCH | `/api/v1/questions/{question}` | Update question | Course owner or admin | Editable fields | Updated question | 403,422 |
-| DELETE | `/api/v1/questions/{question}` | Delete question without answers | Course owner or admin | Path ID | 403,409 |
-| POST | `/api/v1/questions/{question}/reorder` | Reorder question | Course owner or admin | `{"order":2}` | Updated question | 403,422 |
-| GET | `/api/v1/questions/{question}/options` | List options | Authorized user | Path ID | Option array | 404 |
-| POST | `/api/v1/questions/{question}/options` | Create option | Course owner or admin | `{"option_text":"Option","is_correct":true}` | 201 option | 403,422 |
-| PUT/PATCH | `/api/v1/options/{option}` | Update option | Course owner or admin | `option_text,is_correct` | Updated option | 403,422 |
-| DELETE | `/api/v1/options/{option}` | Delete option | Course owner or admin | Path ID | Success | 403 |
+Quiz managers are active admins or active, approved instructors owning the lesson's course. Student reads require an active student, active/completed enrollment, and a published course, lesson and quiz. Quiz endpoints require authentication (401 for guests, 403 for denied roles/ownership/enrollment, 404 for missing/unavailable resources). Browser mutations require the existing session cookie and CSRF header.
 
-`is_correct` is omitted from student question payloads until submission/results.
+| Method | URL | Role | Body/query | Successful data | Additional errors |
+|---|---|---|---|---|---|
+| GET | `/api/v1/lessons/{lesson}/quizzes` | Manager or eligible student | Instructor: `per_page` (1–100, default 10), `page` (min 1) | Paginated quizzes for instructor; array for student/admin; `questions_count` included | 422 |
+| POST | `/api/v1/lessons/{lesson}/quizzes` | Manager | Quiz create fields below | 201 quiz | 422 |
+| GET | `/api/v1/quizzes/{quiz}` | Manager or eligible student | None | Quiz with ordered questions/options | |
+| PUT/PATCH | `/api/v1/quizzes/{quiz}` | Manager | Editable quiz fields below | Updated quiz | 409,422 |
+| DELETE | `/api/v1/quizzes/{quiz}` | Manager | None | `null` | 409 |
+| POST | `/api/v1/quizzes/{quiz}/publish` | Manager | None | Published quiz | 422 |
+| POST | `/api/v1/quizzes/{quiz}/archive` | Manager | None | Archived quiz | |
+| GET | `/api/v1/quizzes/{quiz}/questions` | Manager or eligible student | None | Ordered questions with options | |
+| POST | `/api/v1/quizzes/{quiz}/questions` | Manager | Question fields below | 201 question | 409,422 |
+| GET | `/api/v1/questions/{question}` | Manager or eligible student | None | Question with options | |
+| PUT/PATCH | `/api/v1/questions/{question}` | Manager | Editable question fields | Updated question with options | 409,422 |
+| DELETE | `/api/v1/questions/{question}` | Manager | None | `null` | 409 |
+| POST | `/api/v1/questions/{question}/reorder` | Manager | `{"order":2}` | Updated question | 409,422 |
+| GET | `/api/v1/questions/{question}/options` | Manager or eligible student | None | Option array | |
+| POST | `/api/v1/questions/{question}/options` | Manager | `{"option_text":"Option","is_correct":true}` | 201 option | 409,422 |
+| PUT/PATCH | `/api/v1/options/{option}` | Manager | `option_text,is_correct` | Updated option | 409,422 |
+| DELETE | `/api/v1/options/{option}` | Manager | None | `null` | 409 |
+
+Quiz create body: `title` (required string, max 255), `description` (nullable string), `passing_score` (required integer 0–100, percentage), `total_marks` (required integer ≥1), `time_limit` (nullable integer 1–525600, minutes), `max_attempts` (nullable integer 1–100000), `status` (optional `draft` or `archived`, defaults to draft). Manual creation sets `generated_by_ai` to false. On update these fields are optional and `published` is also permitted. Null limits mean unlimited. Once any attempt exists only status may be changed; quiz/lesson deletion and question/option mutations are blocked (409).
+
+Question body: required `question_text` (string), `question_type` (`multiple_choice`, `true_false`, `short_answer`), `order` (positive integer unique within quiz); optional `marks` (positive integer, default 1), `explanation` (nullable string). Update fields are optional. Reorder does not swap occupied positions. Option body: `option_text` (required string, max 1000 on create), `is_correct` (optional boolean, default false); update accepts either field. Questions/options are editable only in draft quizzes without attempts.
+
+Publication checks: at least one question; sum of marks equals total marks; exactly one correct option per question; normalized option texts distinct; ≥2 multiple-choice options, exactly 2 true/false options, exactly 1 short-answer key option. Invalid configurations return 422. Student questions contain only `id`, `quiz_id`, `question_text`, `question_type`, `order`, `marks`, `options`. Student option fields: `id`, `question_id`, `option_text`; short-answer options are empty. Correct flags and explanations are never included in student question payloads.
 
 ## Quiz attempts
 
-| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
-|---|---|---|---|---|---|---|
-| POST | `/api/v1/quizzes/{quiz}/attempts` | Start attempt | Enrolled active/completed student | Path quiz ID | 201 attempt and questions | 403,409 |
-| GET | `/api/v1/quiz-attempts` | Student attempt history | Student | `per_page,page` | Paginated attempts | 403 |
-| GET | `/api/v1/quiz-attempts/{attempt}` | Attempt details/results | Attempt student, course instructor, or admin | Path ID | Attempt and answers | 403,404 |
-| PUT | `/api/v1/quiz-attempts/{attempt}/answers` | Save answers | Attempt student only | `{"answers":[{"question_id":1,"selected_option_id":2,"answer_text":null}]}` | Saved answers | 403,409,422 |
-| POST | `/api/v1/quiz-attempts/{attempt}/submit` | Submit/grade attempt | Attempt student only | No body | Score, passed status, feedback | 403,409 |
+| Method | URL | Role | Body/query | Successful data | Additional errors |
+|---|---|---|---|---|---|
+| POST | `/api/v1/quizzes/{quiz}/attempts` | Eligible student | None | 201 new or 200 resumed: `{attempt,questions}` | 409,422 |
+| GET | `/api/v1/quiz-attempts` | Active student | `quiz_id` (optional positive integer), `per_page` (1–100, default 15), `page` | Paginated accessible personal attempts | 422 |
+| GET | `/api/v1/quiz-attempts/{attempt}` | Attempt student or manager | None | `{attempt,answers}` | |
+| PUT | `/api/v1/quiz-attempts/{attempt}/answers` | Eligible attempt student | `{"answers":[{"question_id":1,"selected_option_id":2},{"question_id":3,"answer_text":"C Major"}]}` | Saved answers array | 409,422 |
+| POST | `/api/v1/quiz-attempts/{attempt}/submit` | Eligible attempt student | None | `{attempt,score,percentage,passed,answers}` | 409,422 |
+| GET | `/api/v1/quizzes/{quiz}/grades` | Manager | `per_page` (1–100, default 15), `page` | Paginated summaries plus `student:{id,name}` | 422 |
+
+Attempt summary fields: `id`, `quiz_id`, `user_id`, `attempt_number`, `score`, `total_marks`, `started_at`, `submitted_at`, `status`, `created_at`, `updated_at`, `quiz` (id, title, lesson_id, total_marks, passing_score, max_attempts, time_limit), `expires_at`, `percentage`, `passed`. Dates are serialized timestamps; `expires_at` is null for unlimited time; percentage and passed are null until graded. Current statuses: `in_progress`, `graded`, `expired` (legacy records may be `submitted`). Resume returns the same attempt and questions; use attempt detail to restore saved answers.
+
+Save answers accepts a nonempty list of distinct `question_id` values. Questions must belong to the attempt quiz. Choice questions require a matching `selected_option_id` and null/omitted `answer_text`; short answers require nonblank `answer_text` (max 1000) and null/omitted `selected_option_id`. Save upserts answers; invalid batches roll back. Saved answer data includes IDs, selected option, answer text, and safe question metadata. Only graded results additionally include `marks_awarded`, `is_correct`, `grading_feedback`, and the question explanation. Submission requires every question answered, grades server-side, and rejects duplicate/closed submissions with 409. Expired attempts consume the configured limit. Short-answer grading is case-insensitive and trim-normalized, without AI.
 
 ## Payments and commissions
 

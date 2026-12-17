@@ -30,4 +30,9 @@ class Admin extends Authenticatable implements HasLocalePreference
     {
         return $this->hasMany(Instructor::class, 'approved_by_admin_id');
     }
+
+    public function reviewedCourses(): HasMany
+    {
+        return $this->hasMany(Course::class, 'reviewed_by_admin_id');
+    }
 }

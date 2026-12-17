@@ -11,7 +11,24 @@ class Category extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'description', 'image', 'status'];
+    protected $fillable = [
+        'name', 'slug', 'description', 'image', 'status', 'category_type',
+        'name_ar', 'name_en', 'description_ar', 'description_en',
+    ];
+
+    public function localizedName(?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+
+        return $this->{'name_'.$locale} ?: $this->name;
+    }
+
+    public function localizedDescription(?string $locale = null): ?string
+    {
+        $locale ??= app()->getLocale();
+
+        return $this->{'description_'.$locale} ?: $this->description;
+    }
 
     public function courses(): HasMany
     {

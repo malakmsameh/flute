@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WATTAR · Explore</title>
+    <script src="ar.js"></script>
+    <script src="ui.js"></script>
+    <script src="learner.js"></script>
+    <script src="experience.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="experience.css" />
+    <link rel="stylesheet" href="learner.css" />
+  </head>
+  <body>
+    <div class="Student">
+      <aside>
+        <a class="logo" href="directory.html">
+          <i class="mark">
+            <i></i>
+            <i></i>
+            <i></i>
+            <i></i>
+          </i>
+          WATTAR
+          <sub lang="ar">وتّر</sub>
+        </a>
+        <small>Student workspace</small>
+        <nav>
+          <a class="" href="studio.html">
+            <span>⌂</span>
+            Overview
+          </a>
+          <a class="active" href="explore.html">
+            <span>◈</span>
+            Explore courses
+          </a>
+          <a class="" href="lesson.html">
+            <span>▤</span>
+            My learning
+          </a>
+          <a class="" href="practice.html">
+            <span>♫</span>
+            Practice lab
+          </a>
+          <a class="" href="agenda.html">
+            <span>▦</span>
+            Agenda
+          </a>
+          <a class="" href="rewards.html">
+            <span>◇</span>
+            Rewards
+          </a>
+          <a class="" href="coach.html">
+            <span>✦</span>
+            AI coach
+          </a>
+        </nav>
+        <hr />
+        <small>Account</small>
+        <a class="btn" href="profile.html">My profile</a>
+        <div class="push">
+          <section class="card">
+            <small>Weekly goal</small>
+            <strong>3 of 5 days</strong>
+            <progress max="100" value="60" aria-label="60 percent"></progress>
+            Make time to play.
+          </section>
+          <a class="btn" href="sign-in.html">↪ Switch / sign out</a>
+        </div>
+      </aside>
+      <header>
+        <span>Student / Explore</span>
+        <button class="menu" aria-label="Toggle navigation">☰</button>
+        <a class="logo" href="directory.html">
+          <i class="mark">
+            <i></i>
+            <i></i>
+            <i></i>
+            <i></i>
+          </i>
+          WATTAR
+          <sub lang="ar">وتّر</sub>
+        </a>
+        <a class="search" href="explore.html">
+          ⌕  Search courses
+          <b>⌘ K</b>
+        </a>
+        <button class="theme" data-theme-toggle aria-label="Switch theme"></button>
+        <a class="user" href="profile.html">
+          <em>LN</em>
+          Lina Nassar
+        </a>
+      </header>
+      <main>
+        <div class="heading between">
+          <div class="">
+            <small>The course catalog</small>
+            <h1>Explore courses</h1>
+            <p>Find your next sound. Start with two free lessons on every course.</p>
+          </div>
+        </div>
+        <div class="finder">
+          ⌕
+          <input
+            aria-label="Search courses"
+            placeholder="Search by instrument, course, or instructor"
+            value=""
+          />
+          <button class="primary" id="find">Search</button>
+        </div>
+        <div class="row">
+          <a class="btn primary" href="explore.html">All courses</a>
+          <a class="btn" href="explore-piano.html">Piano</a>
+          <button data-filter="Guitar">Guitar</button>
+          <button data-filter="Production">Production</button>
+          <button data-filter="Beginner">Beginner</button>
+        </div>
+        <div style="height: 32px"></div>
+        <small>Popular this week</small>
+        <div style="height: 9px"></div>
+        <div class="courses">
+          <a class="course Piano" href="course.html">
+            <div class="art Piano"><div class="pattern"></div></div>
+            <div class="caption">
+              <strong>Piano Foundations</strong>
+              <p>Maya Haddad · Beginner</p>
+              <small>★ 4.9 · 12 lessons</small>
+              <span class="btn">View course ↗</span>
+            </div>
+          </a>
+          <a class="course Guitar" href="guitar-course.html">
+            <div class="art Guitar"><div class="pattern"></div></div>
+            <div class="caption">
+              <strong>Acoustic Guitar Essentials</strong>
+              <p>Omar Saleh · Beginner</p>
+              <small>★ 4.8 · 18 lessons</small>
+              <span class="btn">View course ↗</span>
+            </div>
+          </a>
+          <a class="course Production" href="beatmaking-course.html">
+            <div class="art Production">
+              <div class="pattern">
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+              </div>
+            </div>
+            <div class="caption">
+              <strong>Beatmaking 101</strong>
+              <p>Noor Amin · Beginner</p>
+              <small>★ 4.9 · 14 lessons</small>
+              <span class="btn">View course ↗</span>
+            </div>
+          </a>
+          <a class="course Piano extra" href="piano-chords.html">
+            <div class="art Piano"><div class="pattern"></div></div>
+            <div class="caption">
+              <strong>Piano Chords &amp; Voicings</strong>
+              <p>Hana Karim · Intermediate</p>
+              <small>★ 4.8 · 9 lessons</small>
+              <span class="btn">View course ↗</span>
+            </div>
+          </a>
+        </div>
+        <div style="height: 36px"></div>
+        <section class="card purple">
+          <div class="between">
+            <div class="">
+              <small>Try before you enroll</small>
+              <h2>Start at the keys.</h2>
+              <p>Play your first five notes with Maya in an eight-minute preview.</p>
+            </div>
+            <a class="btn primary" href="free-lesson.html">Open free lesson ↗</a>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <a class="" href="studio-mobile.html">
+          <strong>⌂</strong>
+          Studio
+        </a>
+        <a class="current" href="mobile-explore.html">
+          <strong>◈</strong>
+          Explore
+        </a>
+        <a class="" href="mobile-practice.html">
+          <strong>♫</strong>
+          Practice
+        </a>
+        <a class="" href="mobile-agenda.html">
+          <strong>▦</strong>
+          Agenda
+        </a>
+      </footer>
+    </div>
+  </body>
+</html>

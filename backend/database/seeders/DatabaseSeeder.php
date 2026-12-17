@@ -11,6 +11,7 @@ use App\Models\Conversation;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Instructor;
+use App\Models\InstructorMeeting;
 use App\Models\InstructorReview;
 use App\Models\Lesson;
 use App\Models\LessonMaterial;
@@ -26,7 +27,6 @@ use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -36,36 +36,62 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@example.com'],
             [
                 'name' => 'Development Admin',
-                'password' => Hash::make('admin@12345'),
+                'password' => Hash::make('Admin@12345'),
                 'status' => 'active',
                 'preferred_locale' => 'ar',
             ]
         );
 
-        $categoryNames = [
-            'Piano', 'Guitar', 'Violin', 'Voice', 'Drums', 'Music Theory',
+        $categoryData = [
+            ['piano', 'Piano', 'بيانو', 'instrument'],
+            ['guitar', 'Guitar', 'قيتار', 'instrument'],
+            ['cello', 'Cello', 'تشيلو', 'instrument'],
+            ['melodica', 'Melodica', 'ميلوديكا', 'instrument'],
+            ['drums', 'Drums', 'طبول', 'instrument'],
+            ['riq', 'Riq', 'رق', 'instrument'],
+            ['flute', 'Flute', 'فلوت', 'instrument'],
+            ['violin', 'Violin', 'كمان', 'instrument'],
+            ['oud', 'Oud', 'عود', 'instrument'],
+            ['accordion', 'Accordion', 'أكورديون', 'instrument'],
+            ['qanun', 'Qanun', 'قانون', 'instrument'],
+            ['rababa', 'Rababa', 'ربابة', 'instrument'],
+            ['qirba', 'Qirba (Bagpipe)', 'قربة', 'instrument'],
+            ['tabla', 'Tabla', 'طبلة', 'instrument'],
+            ['daf', 'Daf', 'دف', 'instrument'],
+            ['nay', 'Nay', 'ناي', 'instrument'],
+            ['music-theory', 'Music Theory', 'النظرية الموسيقية', 'subject'],
         ];
-        $categories = collect($categoryNames)->map(function (string $name) {
+        $categories = collect($categoryData)->map(function (array $data) {
+            [$slug, $nameEn, $nameAr, $categoryType] = $data;
+
             return Category::query()->updateOrCreate(
-                ['slug' => Str::slug($name)],
+                ['slug' => $slug],
                 [
-                    'name' => $name,
-                    'description' => "Learn {$name} from experienced instructors.",
+                    'name' => $nameEn,
+                    'name_en' => $nameEn,
+                    'name_ar' => $nameAr,
+                    'description' => "Learn {$nameEn} from experienced instructors.",
+                    'description_en' => "Learn {$nameEn} from experienced instructors.",
+                    'description_ar' => "تعلّم {$nameAr} مع مدرّسين ذوي خبرة.",
                     'image' => null,
                     'status' => 'active',
+                    'category_type' => $categoryType,
                 ]
             );
         });
 
+        // Keep legacy Voice catalog data intact, but remove it from the active catalog.
+        Category::query()->where('slug', 'voice')->update(['status' => 'inactive']);
+
         $approvedInstructors = collect([
-            ['name' => 'Maya Rossi', 'email' => 'test1@gmail.com', 'bio' => 'Classical pianist and certified music educator.'],
-            ['name' => 'Daniel Lee', 'email' => 'test2@gmail.com', 'bio' => 'Guitarist, composer, and online instructor.'],
+            ['name' => 'Maya Rossi', 'email' => 'instructor1@example.com', 'bio' => 'Classical pianist and certified music educator.'],
+            ['name' => 'Daniel Lee', 'email' => 'instructor2@example.com', 'bio' => 'Guitarist, composer, and online instructor.'],
         ])->map(function (array $data) use ($admin) {
             return Instructor::query()->updateOrCreate(
                 ['email' => $data['email']],
                 [
                     'name' => $data['name'],
-                    'password' => Hash::make('test@12345'),
+                    'password' => Hash::make('Instructor@12345'),
                     'phone' => fake()->phoneNumber(),
                     'profile_image' => null,
                     'bio' => $data['bio'],
@@ -82,10 +108,10 @@ class DatabaseSeeder extends Seeder
         });
 
         $pendingInstructor = Instructor::query()->updateOrCreate(
-            ['email' => 'test3@gmail.com'],
+            ['email' => 'instructor3@example.com'],
             [
                 'name' => 'Samira Ahmed',
-                'password' => Hash::make('test@12345'),
+                'password' => Hash::make('Instructor@12345'),
                 'phone' => fake()->phoneNumber(),
                 'profile_image' => null,
                 'bio' => 'Pending voice instructor application.',
@@ -105,19 +131,19 @@ class DatabaseSeeder extends Seeder
                 $categories->random(fake()->numberBetween(1, 2))->pluck('id')->all()
             );
         });
-        $pendingInstructor->categories()->syncWithoutDetaching([$categories->firstWhere('slug', 'voice')->id]);
+        $pendingInstructor->categories()->syncWithoutDetaching([$categories->firstWhere('slug', 'nay')->id]);
 
         $users = collect([
-            'std1@gmail.com',
-            'std2@gmail.com',
-            'student3@flute.test',
-            'student4@flute.test',
-            'student5@flute.test',
+            'student1@example.com',
+            'student2@example.com',
+            'student3@example.com',
+            'student4@example.com',
+            'student5@example.com',
         ])->map(fn (string $email, int $index) => User::query()->updateOrCreate(
             ['email' => $email],
             [
                 'name' => 'Student '.($index + 1),
-                'password' => Hash::make('std@12345'),
+                'password' => Hash::make('Student@12345'),
                 'phone' => null,
                 'profile_image' => null,
                 'status' => 'active',
@@ -126,17 +152,24 @@ class DatabaseSeeder extends Seeder
             ]
         ));
 
+        $seededInterestSlugs = ['piano', 'oud', 'guitar', 'violin', 'nay'];
+        $users->values()->each(function (User $student, int $index) use ($categories, $seededInterestSlugs) {
+            $interest = $categories->firstWhere('slug', $seededInterestSlugs[$index]);
+            $student->preferredCategories()->syncWithoutDetaching([$interest->id]);
+        });
+
         $courseSpecs = [
-            ['Piano Foundations', 'Piano', 0, 'beginner', 'published'],
-            ['Piano Repertoire Workshop', 'Piano', 49.99, 'intermediate', 'published'],
-            ['Guitar for Beginners', 'Guitar', 0, 'beginner', 'published'],
-            ['Modern Guitar Techniques', 'Guitar', 79.99, 'advanced', 'published'],
-            ['Violin Essentials', 'Violin', 29.99, 'beginner', 'published'],
-            ['Music Theory Lab', 'Music Theory', 39.99, 'intermediate', 'draft'],
+            ['Piano Foundations', 'أساسيات البيانو', 'Piano', 0, 'beginner', 'published'],
+            ['Piano Repertoire Workshop', 'ورشة مقطوعات البيانو', 'Piano', 49.99, 'intermediate', 'published'],
+            ['Guitar for Beginners', 'القيتار للمبتدئين', 'Guitar', 0, 'beginner', 'published'],
+            ['Modern Guitar Techniques', 'تقنيات القيتار الحديثة', 'Guitar', 79.99, 'advanced', 'published'],
+            ['Violin Essentials', 'أساسيات الكمان', 'Violin', 29.99, 'beginner', 'published'],
+            ['Music Theory Lab', 'مختبر النظرية الموسيقية', 'Music Theory', 39.99, 'intermediate', 'draft'],
+            ['Oud for Beginners', 'العود للمبتدئين', 'Oud', 19.99, 'beginner', 'pending_review'],
         ];
 
         $courses = collect($courseSpecs)->map(function (array $spec, int $index) use ($approvedInstructors, $categories) {
-            $category = $categories->firstWhere('name', $spec[1]);
+            $category = $categories->firstWhere('name_en', $spec[2]);
             $instructor = $approvedInstructors[$index % $approvedInstructors->count()];
 
             return Course::query()->updateOrCreate(
@@ -144,25 +177,52 @@ class DatabaseSeeder extends Seeder
                 [
                     'category_id' => $category->id,
                     'description' => "A complete {$spec[0]} learning course.",
-                    'thumbnail' => null,
-                    'price' => $spec[2],
+                    'title_en' => $spec[0],
+                    'title_ar' => $spec[1],
+                    'description_en' => "A complete {$spec[0]} learning course.",
+                    'description_ar' => "دورة تعليمية متكاملة: {$spec[1]}.",
+                    'source_locale' => 'en',
+                    'translation_status' => 'approved',
+                    'is_featured' => $index < 2,
+                    'thumbnail' => match ($category->slug) {
+                        'guitar', 'oud' => 'https://images.unsplash.com/photo-1667752949481-dab4be251c95?auto=format&fit=crop&w=1200&q=80',
+                        'violin' => 'https://images.unsplash.com/photo-1651634036620-e8dba87b0b45?auto=format&fit=crop&w=1200&q=80',
+                        default => 'https://images.unsplash.com/photo-1555419664-9a34871410e3?auto=format&fit=crop&w=1200&q=80',
+                    },
+                    'price' => $spec[3],
                     'currency' => 'USD',
-                    'level' => $spec[3],
-                    'status' => $spec[4],
+                    'level' => $spec[4],
+                    'status' => $spec[5],
+                    'submitted_at' => $spec[5] === 'pending_review' ? now()->subHour() : null,
                 ]
             );
         });
 
         $courses->each(function (Course $course) {
+            $course->loadMissing('category');
             for ($order = 1; $order <= 3; $order++) {
                 $lesson = Lesson::query()->updateOrCreate(
                     ['course_id' => $course->id, 'order' => $order],
                     [
                         'title' => "{$course->title} - Lesson {$order}",
+                        'title_en' => "{$course->title} - Lesson {$order}",
+                        'title_ar' => "{$course->title_ar} - الدرس {$order}",
                         'description' => "Core lesson {$order} for {$course->title}.",
+                        'description_en' => "Core lesson {$order} for {$course->title}.",
+                        'description_ar' => "الدرس {$order} من دورة {$course->title_ar}.",
                         'content' => "Lesson {$order} learning content and step-by-step exercises.",
+                        'content_en' => "Lesson {$order} learning content and step-by-step exercises.",
+                        'content_ar' => "محتوى الدرس {$order} مع تمارين تدريجية.",
+                        'video_url' => match ($course->category->slug) {
+                            'guitar', 'oud' => 'https://www.youtube.com/watch?v=-X84GG06g-c',
+                            'violin' => 'https://www.youtube.com/watch?v=TbfOxE3Y_H8',
+                            default => 'https://www.youtube.com/watch?v=CJKfLi5YZLQ',
+                        },
+                        'learning_objectives_en' => ["Understand topic {$order}", "Complete practice exercise {$order}"],
+                        'learning_objectives_ar' => ["فهم موضوع الدرس {$order}", "إكمال التدريب العملي {$order}"],
                         'duration' => 900 + ($order * 300),
                         'learning_objectives' => ["Understand topic {$order}", "Complete practice exercise {$order}"],
+                        'translation_status' => 'approved',
                         'status' => 'published',
                     ]
                 );
@@ -218,12 +278,31 @@ class DatabaseSeeder extends Seeder
         $freeCourse = $courses->firstWhere('price', 0);
         $paidActiveCourse = $courses->where('price', '>', 0)->first();
         $paidCompletedCourse = $courses->where('price', '>', 0)->skip(1)->first();
-        $pendingCourse = $courses->skip(2)->first();
+        $pendingCourse = $courses->firstWhere('title', 'Violin Essentials');
 
         $freeEnrollment = $this->createEnrollment($users[0], $freeCourse, 'active');
         $paidEnrollment = $this->createEnrollment($users[1], $paidActiveCourse, 'active');
         $completedEnrollment = $this->createEnrollment($users[2], $paidCompletedCourse, 'completed');
         $pendingEnrollment = $this->createEnrollment($users[3], $pendingCourse, 'pending');
+
+        InstructorMeeting::query()->updateOrCreate(
+            ['instructor_id' => $approvedInstructors[0]->id, 'student_id' => $users[0]->id, 'title' => 'Piano lesson'],
+            [
+                'scheduled_at' => now()->addDays(2)->setTime(16, 0),
+                'duration_minutes' => 30,
+                'meeting_url' => 'https://meet.jit.si/watter-demo-piano-lesson',
+                'status' => 'scheduled',
+            ]
+        );
+        InstructorMeeting::query()->updateOrCreate(
+            ['instructor_id' => $approvedInstructors[1]->id, 'student_id' => $users[1]->id, 'title' => 'Guitar coaching'],
+            [
+                'scheduled_at' => now()->addDays(3)->setTime(13, 30),
+                'duration_minutes' => 45,
+                'meeting_url' => 'https://meet.jit.si/watter-demo-guitar-coaching',
+                'status' => 'scheduled',
+            ]
+        );
 
         LessonProgress::query()->updateOrCreate(
             ['enrollment_id' => $freeEnrollment->id, 'lesson_id' => $freeCourse->lessons()->first()->id],
@@ -239,9 +318,23 @@ class DatabaseSeeder extends Seeder
         }
 
         Payment::query()->updateOrCreate(
-            ['enrollment_id' => $paidEnrollment->id, 'transaction_id' => 'TX-DEMO-PAID-001'],
+            ['transaction_id' => 'TX-DEMO-PAID-002'],
+            [
+                'amount' => $completedEnrollment->price_at_enrollment,
+                'enrollment_id' => $completedEnrollment->id,
+                'currency' => 'USD',
+                'payment_method' => 'card',
+                'gateway_reference' => 'GW-DEMO-PAID-002',
+                'status' => 'completed',
+                'paid_at' => now()->subDays(6),
+            ]
+        );
+
+        Payment::query()->updateOrCreate(
+            ['transaction_id' => 'TX-DEMO-PAID-001'],
             [
                 'amount' => $paidEnrollment->price_at_enrollment,
+                'enrollment_id' => $paidEnrollment->id,
                 'currency' => 'USD',
                 'payment_method' => 'card',
                 'gateway_reference' => 'GW-DEMO-PAID-001',
@@ -251,9 +344,10 @@ class DatabaseSeeder extends Seeder
         );
 
         Payment::query()->updateOrCreate(
-            ['enrollment_id' => $pendingEnrollment->id, 'transaction_id' => 'TX-DEMO-PENDING-001'],
+            ['transaction_id' => 'TX-DEMO-PENDING-001'],
             [
                 'amount' => $pendingEnrollment->price_at_enrollment,
+                'enrollment_id' => $pendingEnrollment->id,
                 'currency' => 'USD',
                 'payment_method' => 'card',
                 'gateway_reference' => 'GW-DEMO-PENDING-001',
@@ -263,9 +357,10 @@ class DatabaseSeeder extends Seeder
         );
 
         Payment::query()->updateOrCreate(
-            ['enrollment_id' => $pendingEnrollment->id, 'transaction_id' => 'TX-DEMO-FAILED-001'],
+            ['transaction_id' => 'TX-DEMO-FAILED-001'],
             [
                 'amount' => $pendingEnrollment->price_at_enrollment,
+                'enrollment_id' => $pendingEnrollment->id,
                 'currency' => 'USD',
                 'payment_method' => 'card',
                 'gateway_reference' => 'GW-DEMO-FAILED-001',
@@ -275,20 +370,23 @@ class DatabaseSeeder extends Seeder
         );
 
         foreach ([$paidEnrollment, $completedEnrollment] as $enrollment) {
-            if (! $enrollment->commission()->exists() && (float) $enrollment->price_at_enrollment > 0) {
+            $hasVerifiedPayment = $enrollment->payments()->where('status', 'completed')->exists();
+            if ($hasVerifiedPayment && (float) $enrollment->price_at_enrollment > 0) {
                 $gross = (float) $enrollment->price_at_enrollment;
                 $commissionAmount = round($gross * 0.15, 2);
                 $instructorAmount = round($gross - $commissionAmount, 2);
-                Commission::query()->create([
-                    'enrollment_id' => $enrollment->id,
-                    'instructor_id' => $enrollment->course->instructor_id,
-                    'gross_amount' => $gross,
-                    'commission_rate' => 15,
-                    'commission_amount' => $commissionAmount,
-                    'instructor_amount' => $instructorAmount,
-                    'currency' => 'USD',
-                    'status' => 'paid',
-                ]);
+                Commission::query()->updateOrCreate(
+                    ['enrollment_id' => $enrollment->id],
+                    [
+                        'instructor_id' => $enrollment->course->instructor_id,
+                        'gross_amount' => $gross,
+                        'commission_rate' => 15,
+                        'commission_amount' => $commissionAmount,
+                        'instructor_amount' => $instructorAmount,
+                        'currency' => 'USD',
+                        'status' => 'paid',
+                    ]
+                );
             }
         }
 

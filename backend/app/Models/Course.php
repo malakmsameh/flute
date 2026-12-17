@@ -14,12 +14,39 @@ class Course extends Model
 
     protected $fillable = [
         'instructor_id', 'category_id', 'title', 'description', 'thumbnail',
-        'price', 'currency', 'level', 'status',
+        'price', 'currency', 'level', 'status', 'title_ar', 'title_en',
+        'description_ar', 'description_en', 'source_locale', 'translation_status',
+        'is_featured', 'submitted_at', 'reviewed_at', 'reviewed_by_admin_id', 'admin_feedback',
     ];
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:2'];
+        return [
+            'price' => 'decimal:2',
+            'is_featured' => 'boolean',
+            'submitted_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+        ];
+    }
+
+    public function localizedTitle(?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
+            return $this->{'title_'.$this->source_locale} ?: $this->title;
+        }
+
+        return $this->{'title_'.$locale} ?: $this->title;
+    }
+
+    public function localizedDescription(?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
+            return $this->{'description_'.$this->source_locale} ?: $this->description;
+        }
+
+        return $this->{'description_'.$locale} ?: $this->description;
     }
 
     public function instructor(): BelongsTo
@@ -30,6 +57,11 @@ class Course extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function reviewedByAdmin(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'reviewed_by_admin_id');
     }
 
     public function lessons(): HasMany

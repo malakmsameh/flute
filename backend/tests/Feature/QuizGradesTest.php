@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Admin;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Instructor;
@@ -62,7 +63,11 @@ class QuizGradesTest extends TestCase
     private function signIn($user): void
     {
         $this->app['auth']->forgetGuards();
-        $this->actingAs($user, $user instanceof Instructor ? 'instructor' : 'web');
+        $this->actingAs($user, match (true) {
+            $user instanceof Admin => 'admin',
+            $user instanceof Instructor => 'instructor',
+            default => 'web',
+        });
     }
 
     private function start(): string
@@ -248,5 +253,58 @@ class QuizGradesTest extends TestCase
         $this->postJson($path.'/submit')->assertConflict();
         $this->postJson($this->url.'/attempts')->assertConflict();
         $this->assertDatabaseHas('quiz_attempts', ['status' => 'expired', 'score' => null, 'submitted_at' => null]);
+    }
+
+    public function test_instructor_pagination_admin_permissions_and_question_order(): void
+    {
+        $path = '/api/v1/lessons/'.$this->lesson->id.'/quizzes';
+        $this->getJson($path)->assertUnauthorized();
+        $this->signIn($this->owner);
+        $draft = $this->postJson($path, ['title' => 'Draft', 'passing_score' => 50, 'total_marks' => 2])
+            ->assertCreated()->json('data.id');
+        $this->getJson($path.'?per_page=1&page=2')->assertOk()->assertJsonPath('data.0.id', $draft)
+            ->assertJsonPath('current_page', 2)->assertJsonPath('last_page', 2)->assertJsonPath('total', 2);
+        $this->getJson($path.'?per_page=0')->assertUnprocessable();
+        $this->signIn(Instructor::factory()->approved()->create());
+        $this->getJson($path)->assertForbidden();
+        $this->signIn($this->student);
+        $this->getJson($path)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->quiz->id);
+        $this->postJson($path)->assertForbidden();
+
+        $this->signIn(Admin::factory()->create());
+        $this->getJson($path)->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson($this->url.'/grades')->assertOk()->assertJsonPath('total', 0);
+        $url = '/api/v1/quizzes/'.$draft.'/questions';
+        $first = $this->postJson($url, ['question_text' => 'First', 'question_type' => 'true_false', 'order' => 1])
+            ->assertCreated()->json('data.id');
+        $second = $this->postJson($url, ['question_text' => 'Second', 'question_type' => 'true_false', 'order' => 2])
+            ->assertCreated()->json('data.id');
+        $this->postJson('/api/v1/questions/'.$first.'/reorder', ['order' => 2])->assertUnprocessable();
+        $this->postJson('/api/v1/questions/'.$first.'/reorder', ['order' => 3])->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonPath('data.0.id', $second)->assertJsonPath('data.1.id', $first);
+        $this->signIn(Admin::factory()->create(['status' => 'inactive']));
+        $this->getJson($this->url.'/grades')->assertForbidden();
+    }
+
+    public function test_unlimited_attempts_and_restoring_saved_answers(): void
+    {
+        $this->quiz->update(['max_attempts' => null, 'time_limit' => null]);
+        $path = $this->start();
+        $this->putJson($path.'/answers', ['answers' => [$this->correct[0]]])->assertOk();
+        $this->travel(60)->minutes();
+        $this->postJson($this->url.'/attempts')->assertOk()->assertJsonPath('data.attempt.attempt_number', 1)
+            ->assertJsonPath('data.attempt.expires_at', null);
+        $this->getJson($path)->assertOk()->assertJsonCount(1, 'data.answers')
+            ->assertJsonPath('data.answers.0.selected_option_id', $this->correct[0]['selected_option_id']);
+        foreach (range(1, 4) as $number) {
+            if ($number > 1) {
+                $path = $this->start();
+            }
+            $this->putJson($path.'/answers', ['answers' => $this->correct])->assertOk();
+            $this->postJson($path.'/submit')->assertOk()->assertJsonPath('data.attempt.attempt_number', $number)
+                ->assertJsonPath('data.passed', true);
+        }
+        $this->getJson('/api/v1/quiz-attempts?quiz_id='.$this->quiz->id.'&per_page=2&page=2')
+            ->assertOk()->assertJsonPath('total', 4)->assertJsonPath('current_page', 2)->assertJsonCount(2, 'data');
     }
 }

@@ -22,7 +22,10 @@ class LessonController extends Controller
             $query->where('status', $request->string('status')->toString());
         }
 
-        return ApiResponse::paginated($query->paginate((int) $request->integer('per_page', 15)));
+        $paginator = $query->paginate((int) $request->integer('per_page', 10));
+        $paginator->getCollection()->transform(fn (Lesson $lesson) => $this->localizeLesson($lesson));
+
+        return ApiResponse::paginated($paginator);
     }
 
     public function store(Request $request, Course $course): JsonResponse
@@ -32,28 +35,47 @@ class LessonController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'content' => ['nullable', 'string'],
+            'video_url' => ['required', 'url', 'max:2048', 'regex~^https?://(www\\.)?(youtube\\.com|youtu\\.be)/~i'],
             'order' => ['required', 'integer', 'min:1'],
             'duration' => ['sometimes', 'integer', 'min:0'],
             'learning_objectives' => ['nullable', 'array'],
+            'content_locale' => ['sometimes', 'in:ar,en'],
+            'title_ar' => ['nullable', 'string', 'max:255'],
+            'title_en' => ['nullable', 'string', 'max:255'],
+            'description_ar' => ['nullable', 'string'],
+            'description_en' => ['nullable', 'string'],
+            'content_ar' => ['nullable', 'string'],
+            'content_en' => ['nullable', 'string'],
+            'learning_objectives_ar' => ['nullable', 'array'],
+            'learning_objectives_en' => ['nullable', 'array'],
+            'translation_status' => ['sometimes', 'in:not_requested,pending_review,approved,rejected'],
             'status' => ['sometimes', 'in:draft,published,archived'],
         ]);
         abort_if($course->lessons()->where('order', $validated['order'])->exists(), 422, 'A lesson already uses this order.');
+        $sourceLocale = $validated['content_locale'] ?? $course->source_locale;
+        unset($validated['content_locale']);
+        $validated['source_locale'] = $sourceLocale;
+        $validated['title_'.$sourceLocale] = $validated['title'];
+        $validated['description_'.$sourceLocale] = $validated['description'] ?? null;
+        $validated['content_'.$sourceLocale] = $validated['content'] ?? null;
+        $validated['learning_objectives_'.$sourceLocale] = $validated['learning_objectives'] ?? null;
         $lesson = $course->lessons()->create($validated);
 
-        return ApiResponse::success($lesson, 'Lesson created successfully.', 201);
+        return ApiResponse::success($this->localizeLesson($lesson), 'Lesson created successfully.', 201);
     }
 
     public function show(Lesson $lesson): JsonResponse
     {
         $this->authorizeCourseRead($lesson->course);
+        abort_if(AccountContext::type() === 'student' && $lesson->status !== 'published', 404, 'Resource not found.');
 
-        if (AccountContext::type() === 'student') {
-            abort_unless($lesson->status === 'published', 404);
+        $lesson->load(['materials', 'quizzes' => function ($query) {
+            if (AccountContext::type() === 'student') {
+                $query->where('status', 'published');
+            }
+        }]);
 
-            return ApiResponse::success($lesson->load(['materials', 'quizzes' => fn ($q) => $q->where('status', 'published')]));
-        }
-
-        return ApiResponse::success($lesson->load(['materials', 'quizzes']));
+        return ApiResponse::success($this->localizeLesson($lesson));
     }
 
     public function update(Request $request, Lesson $lesson): JsonResponse
@@ -63,17 +85,49 @@ class LessonController extends Controller
             'title' => ['sometimes', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'content' => ['nullable', 'string'],
+            'video_url' => ['sometimes', 'required', 'url', 'max:2048', 'regex~^https?://(www\\.)?(youtube\\.com|youtu\\.be)/~i'],
             'order' => ['sometimes', 'integer', 'min:1'],
             'duration' => ['sometimes', 'integer', 'min:0'],
             'learning_objectives' => ['nullable', 'array'],
+            'content_locale' => ['sometimes', 'in:ar,en'],
+            'title_ar' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'title_en' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'description_ar' => ['sometimes', 'nullable', 'string'],
+            'description_en' => ['sometimes', 'nullable', 'string'],
+            'content_ar' => ['sometimes', 'nullable', 'string'],
+            'content_en' => ['sometimes', 'nullable', 'string'],
+            'learning_objectives_ar' => ['sometimes', 'nullable', 'array'],
+            'learning_objectives_en' => ['sometimes', 'nullable', 'array'],
+            'translation_status' => ['sometimes', 'in:not_requested,pending_review,approved,rejected'],
             'status' => ['sometimes', 'in:draft,published,archived'],
         ]);
         if (isset($validated['order'])) {
             abort_if($lesson->course->lessons()->where('order', $validated['order'])->whereKeyNot($lesson->id)->exists(), 422, 'A lesson already uses this order.');
         }
+        $contentLocale = $validated['content_locale'] ?? $lesson->source_locale;
+        unset($validated['content_locale']);
+        foreach (['title', 'description', 'content', 'learning_objectives'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $validated[$field.'_'.$contentLocale] = $validated[$field];
+                if ($contentLocale !== $lesson->source_locale) {
+                    unset($validated[$field]);
+                }
+            }
+        }
+        if ($contentLocale === $lesson->source_locale
+            && array_intersect(['title', 'description', 'content', 'learning_objectives'], array_keys($validated)) !== []
+            && ! isset($validated['translation_status'])) {
+            $validated['translation_status'] = 'not_requested';
+        }
+        if (($validated['translation_status'] ?? null) === 'approved') {
+            $translated = array_merge($lesson->getAttributes(), $validated);
+            foreach (['title_ar', 'title_en', 'content_ar', 'content_en'] as $field) {
+                abort_if(blank($translated[$field] ?? null), 422, 'Approve lesson translation only after both lesson titles and contents are available.');
+            }
+        }
         $lesson->update($validated);
 
-        return ApiResponse::success($lesson->fresh(), 'Lesson updated successfully.');
+        return ApiResponse::success($this->localizeLesson($lesson->fresh()), 'Lesson updated successfully.');
     }
 
     public function destroy(Lesson $lesson): JsonResponse
@@ -126,5 +180,19 @@ class LessonController extends Controller
         }
 
         abort(404, 'Resource not found.');
+    }
+
+    private function localizeLesson(Lesson $lesson): Lesson
+    {
+        $lesson->setAttribute('title', $lesson->localizedTitle());
+        $lesson->setAttribute('description', $lesson->localizedDescription());
+        $lesson->setAttribute('content', $lesson->localizedContent());
+        $objectives = $lesson->{'learning_objectives_'.app()->getLocale()};
+        if (($lesson->translation_status === 'approved' || app()->getLocale() === $lesson->source_locale)
+            && is_array($objectives) && $objectives !== []) {
+            $lesson->setAttribute('learning_objectives', $objectives);
+        }
+
+        return $lesson;
     }
 }

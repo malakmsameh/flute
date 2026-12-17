@@ -80,4 +80,9 @@ class User extends Authenticatable implements HasLocalePreference
             ->withPivot(['earned_at'])
             ->withTimestamps();
     }
+
+    public function preferredCategories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'student_category_preferences')->withTimestamps();
+    }
 }
