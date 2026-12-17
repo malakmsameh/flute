@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
+import Pagination from '../../components/Pagination'
 
 const blankOptions = ['', '', '', '']
 
-export default function QuizManager({ lesson, onClose }) {
+export default function QuizManager({ lesson, onClose, showCloseButton = true }) {
   const { t } = useTranslation()
   const [quizzes, setQuizzes] = useState([])
+  const [quizPage, setQuizPage] = useState(1)
+  const [quizPages, setQuizPages] = useState({ current_page: 1, last_page: 1, total: 0 })
   const [selectedQuiz, setSelectedQuiz] = useState(null)
   const [questions, setQuestions] = useState([])
   const [quizForm, setQuizForm] = useState({ title: '', description: '', passing_score: 70, total_marks: 10, time_limit: 15 })
@@ -17,14 +20,15 @@ export default function QuizManager({ lesson, onClose }) {
 
   const loadQuizzes = useCallback(async () => {
     try {
-      const result = await apiRequest(`/api/v1/lessons/${lesson.id}/quizzes`)
+      const result = await apiRequest(`/api/v1/lessons/${lesson.id}/quizzes?per_page=10&page=${quizPage}`)
       setQuizzes(apiData(result) || [])
+      setQuizPages({ current_page: result.current_page || 1, last_page: result.last_page || 1, total: result.total || 0 })
     } catch (requestError) {
       setError(requestError.message)
     } finally {
       setLoading(false)
     }
-  }, [lesson.id])
+  }, [lesson.id, quizPage])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadQuizzes() }, 0)
@@ -50,6 +54,7 @@ export default function QuizManager({ lesson, onClose }) {
     try {
       const created = apiData(await apiRequest(`/api/v1/lessons/${lesson.id}/quizzes`, { method: 'POST', body: { ...quizForm, passing_score: Number(quizForm.passing_score), total_marks: Number(quizForm.total_marks), time_limit: Number(quizForm.time_limit), status: 'draft' } }))
       setQuizzes((current) => [...current, created])
+      setQuizPages((current) => ({ ...current, total: current.total + 1, last_page: Math.max(1, Math.ceil((current.total + 1) / 10)) }))
       await openQuiz(created)
     } catch (requestError) {
       setError(requestError.message)
@@ -79,6 +84,7 @@ export default function QuizManager({ lesson, onClose }) {
     try {
       await apiRequest(`/api/v1/quizzes/${selectedQuiz.id}`, { method: 'DELETE' })
       setQuizzes((current) => current.filter((quiz) => quiz.id !== selectedQuiz.id))
+      setQuizPages((current) => ({ ...current, total: Math.max(0, current.total - 1), last_page: Math.max(1, Math.ceil((current.total - 1) / 10)) }))
       setSelectedQuiz(null)
     } catch (requestError) {
       setError(requestError.message)
@@ -184,10 +190,11 @@ export default function QuizManager({ lesson, onClose }) {
 
   return (
     <div className="quiz-manager">
-      <div className="form-heading"><div><p className="eyebrow">{lesson.title}</p><h3>{t('quizManagement')}</h3></div><button type="button" className="icon-button" onClick={onClose} aria-label={t('close')}>×</button></div>
+      <div className="form-heading"><div><p className="eyebrow">{lesson.title}</p><h3>{t('quizManagement')}</h3></div>{showCloseButton && <button type="button" className="icon-button" onClick={onClose} aria-label={t('close')}>×</button>}</div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!selectedQuiz ? <>
         {loading ? <p className="muted-note">{t('loadingQuizzes')}</p> : quizzes.length === 0 ? <p className="muted-note">{t('noQuizzesYet')}</p> : <div className="quiz-list">{quizzes.map((quiz) => <button className="quiz-list-item" key={quiz.id} type="button" onClick={() => void openQuiz(quiz)}><span><strong>{quiz.title}</strong><small>{t(`status_${quiz.status}`, { defaultValue: quiz.status })} · {quiz.questions_count ?? '—'} {t('questions')}</small></span><span aria-hidden="true">›</span></button>)}</div>}
+        <Pagination currentPage={quizPages.current_page} lastPage={quizPages.last_page} total={quizPages.total} onPageChange={setQuizPage} />
         <form className="compact-form" onSubmit={createQuiz}><h4>{t('createQuiz')}</h4><label className="field"><span>{t('quizTitle')}</span><input required value={quizForm.title} onChange={(event) => setQuizForm((form) => ({ ...form, title: event.target.value }))} /></label><label className="field"><span>{t('description')}</span><textarea rows="2" value={quizForm.description} onChange={(event) => setQuizForm((form) => ({ ...form, description: event.target.value }))} /></label><div className="form-grid form-grid-compact"><label className="field"><span>{t('passingScore')}</span><input type="number" min="0" value={quizForm.passing_score} onChange={(event) => setQuizForm((form) => ({ ...form, passing_score: event.target.value }))} /></label><label className="field"><span>{t('totalMarks')}</span><input type="number" min="1" value={quizForm.total_marks} onChange={(event) => setQuizForm((form) => ({ ...form, total_marks: event.target.value }))} /></label></div><button className="button button-primary" disabled={saving}>{t('createQuiz')}</button></form>
       </> : <>
         <button className="text-button" type="button" onClick={() => setSelectedQuiz(null)}>← {t('allQuizzes')}</button>

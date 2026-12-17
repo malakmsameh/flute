@@ -1,4 +1,4 @@
-# Flute API v1 Endpoints
+# Watter API v1 Endpoints
 
 Base URL: `/api/v1`
 

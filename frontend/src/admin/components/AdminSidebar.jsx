@@ -2,13 +2,13 @@ import { useTranslation } from 'react-i18next'
 
 const links = [
   { label: 'adminDashboard', icon: '⌂', href: '/admin', active: true },
-  { label: 'adminCourses', icon: '♫', href: '/admin/courses' },
-  { label: 'adminInstructors', icon: '♙', href: '/admin/instructors' },
-  { label: 'adminStudents', icon: '♧', href: '/admin/students' },
-  { label: 'adminCategories', icon: '◈', href: '/admin/categories' },
-  { label: 'adminPayments', icon: '◉', href: '/admin/payments' },
-  { label: 'courseReviews', icon: '♫', href: '/admin#course-reviews' },
-  { label: 'instructorApplications', icon: '♙', href: '/admin#instructor-reviews' },
+  { label: 'adminUsers', icon: '♙', href: '/admin/users' },
+  { label: 'instructorApplications', icon: '✓', href: '/admin/approvals' },
+  { label: 'adminCourses', icon: '◈', href: '/admin/courses' },
+  { label: 'adminPayments', icon: '$', href: '/admin/payments' },
+  { label: 'Rewards', icon: '◇', href: '/admin/rewards' },
+  { label: 'Reports', icon: '▥', href: '/admin/reports' },
+  { label: 'Moderation', icon: '⚑', href: '/admin/moderation' },
 ]
 
 export default function AdminSidebar() {

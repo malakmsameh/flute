@@ -37,6 +37,7 @@ class CourseController extends Controller
         $query = Course::query()
             ->with(['instructor:id,name,profile_image', 'category:id,name,name_ar,name_en,slug,category_type'])
             ->withCount('lessons')
+            ->withCount('enrollments')
             ->withAvg('reviews', 'rating');
         $account = AccountContext::account();
         $accountType = AccountContext::type();
@@ -107,7 +108,7 @@ class CourseController extends Controller
             default => $query->orderBy('created_at', $direction)->orderBy('id', $direction),
         };
 
-        $paginator = $query->paginate($filters['per_page'] ?? 15);
+        $paginator = $query->paginate($filters['per_page'] ?? 10);
         $paginator->getCollection()->transform(fn (Course $course) => $this->localizeCourse($course));
 
         return ApiResponse::paginated($paginator);

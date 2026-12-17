@@ -1,31 +1,24 @@
 import { useTranslation } from 'react-i18next'
+import SignOutButton from '../../auth/SignOutButton'
 
 const links = [
   { label: 'dashboard', icon: '⌂', href: '/instructor' },
-  { label: 'myCourses', icon: '♫', href: '#my-courses' },
-  { label: 'createCourse', icon: '+', href: '#course-form' },
+  { label: 'students', icon: '♙', href: '/instructor/students' },
+  { label: 'myCourses', icon: '◈', href: '/instructor/courses' },
+  { label: 'lessons', icon: '▤', href: '/instructor/lessons' },
+  { label: 'quizzes', icon: '◇', href: '/instructor/quizzes' },
+  { label: 'agenda', icon: '▦', href: '/instructor/agenda' },
 ]
 
-export default function InstructorSidebar() {
+export default function InstructorSidebar({ account }) {
   const { t } = useTranslation()
-  return (
-    <aside className="dashboard-sidebar">
-      <a className="dashboard-brand" href="/" aria-label={t('brandHome')}>
-        <span className="dashboard-brand-mark">♫</span><span>{t('brand')}</span>
-      </a>
-      <p className="sidebar-caption">{t('workspace')}</p>
-      <nav className="sidebar-links" aria-label={t('mainNavigation')}>
-        {links.map((link, index) => (
-          <a className={`sidebar-link${index === 0 ? ' active' : ''}`} key={link.label} href={link.href}>
-            <span className="sidebar-icon" aria-hidden="true">{link.icon}</span>{t(link.label)}
-          </a>
-        ))}
-      </nav>
-      <div className="sidebar-bottom">
-        <a className="sidebar-link" href="/instructor/login"><span className="sidebar-icon" aria-hidden="true">↪</span>{t('instructorSignIn')}</a>
-        <a className="sidebar-link" href="/admin"><span className="sidebar-icon" aria-hidden="true">⌘</span>{t('adminDashboard')}</a>
-        <a className="sidebar-help" href="/">{t('backToHome')} <span aria-hidden="true">↗</span></a>
-      </div>
-    </aside>
-  )
+  const pathname = window.location.pathname.replace(/\/$/, '') || '/instructor'
+  return <aside className="workspace-sidebar instructor-sidebar">
+    <a className="workspace-brand" href="/" aria-label={t('brandHome')}><span className="workspace-wave-mark" aria-hidden="true"><i /><i /><i /><i /></span><span>{t('brand')}</span></a>
+    <p>{t('instructorWorkspace')}</p>
+    <nav aria-label={t('mainNavigation')}>
+      {links.map((link) => <a className={pathname === link.href ? 'active' : ''} href={link.href} key={link.href}><span aria-hidden="true">{link.icon}</span>{t(link.label)}</a>)}
+    </nav>
+    <div className="workspace-account"><small>{t('signedInAs')}</small><strong>{account?.name || t('instructorDashboard')}</strong><p>{t('approvedInstructor')}</p><SignOutButton role="instructor" /></div>
+  </aside>
 }

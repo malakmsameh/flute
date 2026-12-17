@@ -22,7 +22,7 @@ class LessonController extends Controller
             $query->where('status', $request->string('status')->toString());
         }
 
-        $paginator = $query->paginate((int) $request->integer('per_page', 15));
+        $paginator = $query->paginate((int) $request->integer('per_page', 10));
         $paginator->getCollection()->transform(fn (Lesson $lesson) => $this->localizeLesson($lesson));
 
         return ApiResponse::paginated($paginator);
