@@ -11,10 +11,14 @@ use Illuminate\Http\Request;
 
 class ConversationController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $account = AccountContext::account();
         abort_if($account === null, 401, 'Unauthenticated.');
+        $filters = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
         $query = Conversation::query()->with(['user:id,name,profile_image', 'instructor:id,name,profile_image']);
         if (AccountContext::type() === 'student') {
             $query->where('user_id', $account->id);
@@ -24,7 +28,7 @@ class ConversationController extends Controller
             abort(403, 'Administrators cannot participate in conversations.');
         }
 
-        return ApiResponse::success($query->latest()->get());
+        return ApiResponse::paginated($query->latest()->paginate($filters['per_page'] ?? 10));
     }
 
     public function store(Request $request): JsonResponse
@@ -47,12 +51,16 @@ class ConversationController extends Controller
         return ApiResponse::success($conversation->load(['user:id,name,profile_image', 'instructor:id,name,profile_image']));
     }
 
-    public function messages(Conversation $conversation): JsonResponse
+    public function messages(Conversation $conversation, Request $request): JsonResponse
     {
         $this->authorizeParticipant($conversation);
+        $filters = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
         $conversation->messages()->where('sender_type', '!=', get_class(AccountContext::account()))->update(['is_read' => true]);
 
-        return ApiResponse::success($conversation->messages()->latest()->get());
+        return ApiResponse::paginated($conversation->messages()->latest()->paginate($filters['per_page'] ?? 10));
     }
 
     public function sendMessage(Request $request, Conversation $conversation): JsonResponse

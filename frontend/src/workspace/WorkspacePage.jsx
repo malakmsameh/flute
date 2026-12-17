@@ -5,6 +5,8 @@ import SignOutButton from '../auth/SignOutButton'
 import InstructorSidebar from '../instructor/components/InstructorSidebar'
 import InstructorHeaderTools from '../instructor/components/InstructorHeaderTools'
 import { InstructorSettingsBar, InstructorThemeToggle } from '../instructor/components/InstructorSettingsBar'
+import InstructorAgenda from '../instructor/components/InstructorAgenda'
+import Pagination from '../components/Pagination'
 import './workspace.css'
 
 const adminPages = {
@@ -52,42 +54,6 @@ function Chart({ title, values, labels, period = 'Recent activity' }) {
   return <section className="workspace-card workspace-chart"><small>{period}</small><h2>{title}</h2><div className="workspace-bars">{values.map((value, index) => <div key={labels[index]}><i style={{ height: `${value}px` }} /><small>{labels[index]}</small></div>)}</div></section>
 }
 
-function dateKey(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-function InstructorAgenda({ lessons, slots, onSlotChange, isArabic }) {
-  const [month, setMonth] = useState(() => {
-    const today = new Date()
-    return new Date(today.getFullYear(), today.getMonth(), 1)
-  })
-  const [selectedDate, setSelectedDate] = useState(() => dateKey(new Date()))
-  const locale = isArabic ? 'ar' : 'en'
-  const firstWeekday = (month.getDay() + 6) % 7
-  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
-  const dates = [...Array(firstWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, index) => index + 1)]
-  while (dates.length % 7) dates.push(null)
-  const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2024, 0, 1 + index)))
-  const scheduled = lessons.filter((lesson) => slots[lesson.id]?.date === selectedDate)
-  const monthTitle = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(month)
-  const dayTitle = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${selectedDate}T12:00:00`))
-  const phrase = (en, ar) => isArabic ? ar : en
-
-  return <div className="workspace-agenda-layout">
-    <section className="workspace-card agenda-calendar-card">
-      <div className="agenda-month-header"><h2>{monthTitle}</h2><div><button className="agenda-month-button" type="button" onClick={() => { const next = new Date(month.getFullYear(), month.getMonth() - 1, 1); setMonth(next); setSelectedDate(dateKey(next)) }} aria-label={phrase('Previous month', 'الشهر السابق')}>‹</button><button className="agenda-month-button" type="button" onClick={() => { const next = new Date(month.getFullYear(), month.getMonth() + 1, 1); setMonth(next); setSelectedDate(dateKey(next)) }} aria-label={phrase('Next month', 'الشهر التالي')}>›</button></div></div>
-      <div className="agenda-calendar-grid">{weekdays.map((day, index) => <span className="agenda-weekday" key={`${day}-${index}`}>{day}</span>)}{dates.map((day, index) => {
-        if (!day) return <span className="agenda-calendar-blank" key={`blank-${index}`} />
-        const date = dateKey(new Date(month.getFullYear(), month.getMonth(), day))
-        const dayLessons = lessons.filter((lesson) => slots[lesson.id]?.date === date)
-        return <button className={`agenda-day${selectedDate === date ? ' selected' : ''}${dayLessons.length ? ' has-lessons' : ''}`} key={date} type="button" onClick={() => setSelectedDate(date)} aria-pressed={selectedDate === date} aria-label={`${day}${dayLessons.length ? `, ${dayLessons.length} ${phrase('lessons', 'دروس')}` : ''}`}><span>{day}</span>{dayLessons.length > 0 && <i aria-hidden="true">{dayLessons.length}</i>}</button>
-      })}</div>
-    </section>
-    <section className="workspace-card agenda-day-card"><small>{phrase('Selected day', 'اليوم المحدد')}</small><h2>{dayTitle}</h2>{scheduled.length === 0 ? <div className="agenda-empty-day"><span aria-hidden="true">▦</span><p>{phrase('Nothing scheduled for this day yet.', 'لا توجد دروس مجدولة لهذا اليوم.')}</p></div> : <div className="agenda-day-lessons">{scheduled.sort((a, b) => (slots[a.id]?.time || '').localeCompare(slots[b.id]?.time || '')).map((lesson) => <article key={lesson.id}><time>{slots[lesson.id]?.time || phrase('Time not set', 'لم يُحدد الوقت')}</time><div><strong>{lesson.title}</strong><small>{lesson.courseTitle}</small></div></article>)}</div>}<a className="workspace-button" href="/instructor/lessons">{phrase('Manage lessons', 'إدارة الدروس')}</a></section>
-    <section className="workspace-card agenda-planner-card"><div className="section-heading"><div><small>{phrase('Plan lessons', 'خطط للدروس')}</small><h2>{phrase('Course lesson schedule', 'جدول دروس الدورات')}</h2></div><span>{lessons.length} {phrase('lessons', 'دروس')}</span></div>{lessons.length === 0 ? <p>{phrase('Add a lesson to one of your courses and it will be available to schedule here.', 'أضف درساً إلى إحدى دوراتك ليظهر هنا وتتمكن من تحديد موعده.')}</p> : <div className="agenda-list">{lessons.map((lesson) => { const slot = slots[lesson.id] || {}; return <article className="agenda-item" key={lesson.id}><div className="agenda-lesson"><strong>{lesson.title}</strong><small>{lesson.courseTitle} · {phrase('Lesson', 'درس')} {lesson.order}</small></div><label><span>{phrase('Date', 'التاريخ')}</span><input type="date" value={slot.date || ''} onChange={(event) => onSlotChange(lesson.id, 'date', event.target.value)} /></label><label><span>{phrase('Time', 'الوقت')}</span><input type="time" value={slot.time || ''} onChange={(event) => onSlotChange(lesson.id, 'time', event.target.value)} /></label></article> })}</div>}</section>
-  </div>
-}
-
 export default function WorkspacePage({ role, page }) {
   const { t, i18n: activeI18n } = useTranslation()
   const isAdmin = role === 'admin'
@@ -96,12 +62,16 @@ export default function WorkspacePage({ role, page }) {
   const [authorized, setAuthorized] = useState(page === 'pending')
   const [account, setAccount] = useState(null)
   const [studentEnrollments, setStudentEnrollments] = useState([])
+  const [studentPage, setStudentPage] = useState(1)
+  const [studentPages, setStudentPages] = useState({ current_page: 1, last_page: 1, total: 0 })
   const [studentLoading, setStudentLoading] = useState(page === 'students')
   const [studentError, setStudentError] = useState('')
-  const [agendaLessons, setAgendaLessons] = useState([])
-  const [agendaLoading, setAgendaLoading] = useState(page === 'agenda')
-  const [agendaError, setAgendaError] = useState('')
-  const [agendaSlots, setAgendaSlots] = useState({})
+  const [overview, setOverview] = useState(null)
+  const [overviewCourses, setOverviewCourses] = useState([])
+  const [overviewCoursePage, setOverviewCoursePage] = useState(1)
+  const [overviewCoursePages, setOverviewCoursePages] = useState({ current_page: 1, last_page: 1, total: 0 })
+  const [overviewLoading, setOverviewLoading] = useState(page === 'overview' && role === 'instructor')
+  const [overviewError, setOverviewError] = useState('')
   useEffect(() => {
     if (page === 'pending') return undefined
     let active = true
@@ -126,47 +96,30 @@ export default function WorkspacePage({ role, page }) {
   useEffect(() => {
     if (isAdmin || page !== 'students' || !authorized) return undefined
     let active = true
-    apiRequest('/api/v1/enrollments?per_page=100').then((result) => {
+    apiRequest(`/api/v1/enrollments?per_page=10&page=${studentPage}`).then((result) => {
       if (active) setStudentEnrollments(apiData(result) || [])
+      if (active) setStudentPages({ current_page: result.current_page || 1, last_page: result.last_page || 1, total: result.total || 0 })
     }).catch((requestError) => {
       if (active) setStudentError(requestError.message)
     }).finally(() => { if (active) setStudentLoading(false) })
     return () => { active = false }
-  }, [authorized, isAdmin, page])
+  }, [authorized, isAdmin, page, studentPage])
   useEffect(() => {
-    if (isAdmin || page !== 'agenda' || !authorized || !account?.id) return undefined
+    if (isAdmin || page !== 'overview' || !authorized) return undefined
     let active = true
-    async function loadAgenda() {
-      try {
-        const courseResult = await apiRequest('/api/v1/courses?per_page=100&sort=date&direction=desc')
-        const courses = apiData(courseResult) || []
-        const lessonResults = await Promise.all(courses.map(async (course) => {
-          const result = await apiRequest(`/api/v1/courses/${course.id}/lessons?per_page=100`)
-          return (apiData(result) || []).map((lesson) => ({ ...lesson, courseTitle: course.title }))
-        }))
-        let savedSlots = {}
-        try {
-          const saved = window.localStorage.getItem(`watter.agenda.${account?.id}`)
-          savedSlots = saved ? JSON.parse(saved) : {}
-        } catch { /* Start with an empty plan if local storage is unavailable. */ }
-        if (active) {
-          setAgendaLessons(lessonResults.flat().sort((left, right) => Number(left.order) - Number(right.order)))
-          setAgendaSlots(savedSlots)
-        }
-      } catch (requestError) {
-        if (active) setAgendaError(requestError.message)
-      } finally {
-        if (active) setAgendaLoading(false)
-      }
-    }
-    void loadAgenda()
+    Promise.all([
+      apiRequest('/api/v1/instructor/dashboard-summary'),
+      apiRequest(`/api/v1/courses?per_page=10&page=${overviewCoursePage}&sort=date&direction=desc`),
+    ]).then(([summaryResult, courseResult]) => {
+      if (!active) return
+      setOverview(apiData(summaryResult))
+      setOverviewCourses(apiData(courseResult) || [])
+      setOverviewCoursePages({ current_page: courseResult.current_page || 1, last_page: courseResult.last_page || 1, total: courseResult.total || 0 })
+    }).catch((requestError) => {
+      if (active) setOverviewError(requestError.message)
+    }).finally(() => { if (active) setOverviewLoading(false) })
     return () => { active = false }
-  }, [account, authorized, isAdmin, page])
-  function updateAgendaSlot(lessonId, field, value) {
-    const next = { ...agendaSlots, [lessonId]: { ...agendaSlots[lessonId], [field]: value } }
-    setAgendaSlots(next)
-    try { window.localStorage.setItem(`watter.agenda.${account.id}`, JSON.stringify(next)) } catch { /* Keep the schedule for this view. */ }
-  }
+  }, [authorized, isAdmin, overviewCoursePage, page])
   const content = (isAdmin ? adminPages : instructorPages)[page] || (isAdmin ? adminPages.overview : instructorPages.overview)
   const nav = isAdmin ? adminNav : instructorNav
   const instructorContent = {
@@ -180,7 +133,7 @@ export default function WorkspacePage({ role, page }) {
     heading: phrase('Student enrollments', 'تسجيلات الطلاب'), columns: [phrase('Student', 'الطالب'), phrase('Course', 'الدورة'), phrase('Enrolled', 'تاريخ التسجيل'), phrase('Status', 'الحالة')],
     rows: studentEnrollments.map((enrollment) => [enrollment.user?.name || '—', enrollment.course?.title || '—', enrollment.enrolled_at ? new Intl.DateTimeFormat(isArabic ? 'ar' : 'en', { dateStyle: 'medium' }).format(new Date(enrollment.enrolled_at)) : '—', t(`status_${enrollment.status}`, { defaultValue: enrollment.status })]),
   } : datasets[page]
-  const dateLabel = new Intl.DateTimeFormat(isArabic ? 'ar' : 'en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(2026, 11, 17))
+  const dateLabel = new Intl.DateTimeFormat(isArabic ? 'ar' : 'en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())
   if (!authorized) return <main className="workspace-loading" role="status">Loading workspace…</main>
   return <div className={`workspace-shell${isAdmin ? '' : ' instructor-layout'}`}>
       {isAdmin ? <aside className="workspace-sidebar">
@@ -191,7 +144,7 @@ export default function WorkspacePage({ role, page }) {
       </aside> : <InstructorSidebar account={account} />}
     <main className="workspace-main">
       {!isAdmin && <InstructorSettingsBar />}
-      <header className="workspace-topbar"><span>{isAdmin ? 'Admin' : t('instructorWorkspace')} / {isAdmin ? content.crumb : t(page === 'overview' ? 'dashboard' : page)}</span><a className="workspace-brand compact" href="/"><span className="workspace-wave-mark"><i /><i /><i /><i /></span> {isAdmin ? 'WATTAR' : t('brand')}</a><span>{dateLabel}</span>{!isAdmin && <><InstructorHeaderTools controlsOnly /><InstructorThemeToggle /><SignOutButton role="instructor" /></>}<a className="workspace-mode" href={isAdmin ? '/instructor' : '/admin'}>{isAdmin ? 'Instructor view ↗' : `${t('adminDashboard')} ↗`}</a></header>
+      <header className="workspace-topbar"><span>{isAdmin ? 'Admin' : t('instructorWorkspace')} / {isAdmin ? content.crumb : t(page === 'overview' ? 'dashboard' : page)}</span><a className="workspace-brand compact" href="/"><span className="workspace-wave-mark"><i /><i /><i /><i /></span> {isAdmin ? 'WATTAR' : t('brand')}</a><span>{dateLabel}</span>{!isAdmin && <><a className="workspace-button primary schedule-meeting-shortcut" href="/instructor/agenda">{t('createOnlineMeeting')}</a><InstructorHeaderTools controlsOnly /><InstructorThemeToggle /><SignOutButton role="instructor" /></>}<a className="workspace-mode" href={isAdmin ? '/instructor' : '/admin'}>{isAdmin ? 'Instructor view ↗' : `${t('adminDashboard')} ↗`}</a></header>
       <div className="workspace-content">
         <div className="workspace-heading"><div><small>{isAdmin ? content.crumb : t(page === 'overview' ? 'dashboard' : page)} / {isAdmin ? 'Admin' : t('instructorWorkspace')}</small><h1>{!isAdmin && instructorContent ? instructorContent[0] : content.title}</h1><p>{!isAdmin && instructorContent ? instructorContent[1] : content.subtitle}</p></div>{page === 'overview' && <a className="workspace-button primary" href={isAdmin ? '/admin/approvals' : '/instructor/courses'}>{isAdmin ? 'Review approvals →' : t('editCourse')}</a>}</div>
         {page === 'overview' && isAdmin && <>
@@ -200,12 +153,19 @@ export default function WorkspacePage({ role, page }) {
           <DataTable data={{ heading: 'Recent transactions', columns: ['Order','Course','Amount','Method','Status'], rows: [['WT-1048','Piano Foundations','$39.00','Stripe','Paid'],['WT-1047','Beatmaking 101','$42.00','PayPal','Paid']] }} />
         </>}
         {page === 'overview' && !isAdmin && <>
-          <Stats items={[[phrase('Active learners','المتعلمون النشطون'),'284',phrase('↑ 18% vs. last month','↑ 18٪ مقارنة بالشهر الماضي')],[phrase('Course completion','إكمال الدورات'),'71%',phrase('↑ 6 percentage points','↑ 6 نقاط مئوية')],[phrase('Average rating','متوسط التقييم'),'4.9',phrase('86 verified reviews','86 تقييماً موثقاً')],[phrase('Your lessons','دروسك'),'—',phrase('Review your teaching agenda','راجع جدولك التعليمي')]]} />
-          <div className="workspace-columns"><Chart period={phrase('Last 7 days','آخر 7 أيام')} title={phrase('Course enrollments','التسجيل في الدورات')} values={[39,66,52,74,87,70,111]} labels={isArabic ? ['الجمعة','السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'] : ['Fri','Sat','Sun','Mon','Tue','Wed','Thu']} /><section className="workspace-card"><small>{phrase('Teaching agenda','الجدول التعليمي')}</small><h2>{phrase('Plan your next lessons','خطط لدروسك القادمة')}</h2><p>{phrase('Review lesson videos, materials and quizzes across your courses.','راجع فيديوهات الدروس وموادها واختباراتها في دوراتك.')}</p><a className="workspace-button primary" href="/instructor/agenda">{phrase('Open agenda','افتح الجدول')}</a></section></div>
-          <DataTable data={{ heading: phrase('Your courses','دوراتك'), columns: [phrase('Course','الدورة'),phrase('Enrolled','المسجلون'),phrase('Completion','الإكمال'),phrase('Status','الحالة')], rows: [[phrase('Piano Foundations','أساسيات البيانو'),'186','74%',phrase('Published','منشورة')],[phrase('Sight-reading for Beginners','قراءة النوتة للمبتدئين'),'98','65%',phrase('Published','منشورة')]] }} />
+          {overviewError && <p className="error-panel" role="alert">{overviewError}</p>}
+          <Stats items={[
+            [phrase('Active learners','المتعلمون النشطون'), overviewLoading ? '—' : (overview?.active_learners ?? 0), phrase('Enrolled in your courses','المسجلون في دوراتك')],
+            [phrase('Course completion','إكمال الدورات'), overviewLoading ? '—' : `${overview?.course_completion ?? 0}%`, phrase('Completed lesson progress','تقدم الدروس المكتمل')],
+            [phrase('Average rating','متوسط التقييم'), overviewLoading ? '—' : (overview?.average_rating ?? '—'), phrase('Based on learner reviews','حسب تقييمات المتعلمين')],
+            [phrase('Upcoming meetings','الاجتماعات القادمة'), overviewLoading ? '—' : (overview?.upcoming_meetings ?? 0), phrase('Scheduled online sessions','الجلسات عبر الإنترنت')],
+          ]} />
+          <div className="workspace-columns"><Chart period={phrase('Last 7 days','آخر 7 أيام')} title={phrase('Course enrollments','التسجيل في الدورات')} values={(overview?.enrollments_last_7_days || []).map((day) => Math.max(12, Math.round((day.count / Math.max(1, ...overview.enrollments_last_7_days.map((item) => item.count))) * 110)))} labels={(overview?.enrollments_last_7_days || []).map((day) => new Intl.DateTimeFormat(isArabic ? 'ar' : 'en', { weekday: 'short' }).format(new Date(`${day.date}T12:00:00`)))} /><section className="workspace-card"><small>{phrase('Teaching agenda','الجدول التعليمي')}</small><h2>{phrase('Meet with your students','اجتمع بطلابك')}</h2><p>{phrase('Create an online meeting and keep upcoming lessons organized.','أنشئ اجتماعاً عبر الإنترنت ونظّم دروسك القادمة.')}</p><a className="workspace-button primary" href="/instructor/agenda">{phrase('Open agenda','افتح الجدول')}</a></section></div>
+          {overviewLoading && overviewCourses.length === 0 ? <div className="workspace-card" role="status">{t('loadingCourses')}</div> : <DataTable data={{ heading: phrase('Your courses','دوراتك'), columns: [phrase('Course','الدورة'),phrase('Learners','المتعلمون'),phrase('Lessons','الدروس'),phrase('Status','الحالة')], rows: overviewCourses.map((course) => [course.title, course.enrollments_count ?? 0, course.lessons_count ?? 0, t(`status_${course.status}`, { defaultValue: course.status })]) }} emptyMessage={t('noCoursesYet')} />}
+          <Pagination currentPage={overviewCoursePages.current_page} lastPage={overviewCoursePages.last_page} total={overviewCoursePages.total} onPageChange={setOverviewCoursePage} />
         </>}
-        {table && <>{studentError && <div className="error-panel" role="alert">{studentError} <a href="/instructor/students">{t('tryAgain')}</a></div>}{studentLoading ? <div className="workspace-card" role="status">{t('loadingStudents')}</div> : <DataTable data={table} emptyMessage={page === 'students' ? phrase('No student enrollments yet.', 'لا توجد تسجيلات طلاب بعد.') : t('noRecords')} />}</>}
-        {!isAdmin && page === 'agenda' && <><div className="workspace-heading"><div><small>{t('agenda')} / {t('instructorWorkspace')}</small><h1>{phrase('Your teaching agenda', 'جدولك التعليمي')}</h1><p>{phrase('Schedule lessons and keep your teaching week organized.', 'حدد مواعيد دروسك ونظّم أسبوعك التعليمي.')}</p></div></div>{agendaError && <p className="error-panel" role="alert">{agendaError}</p>}{agendaLoading ? <div className="workspace-card" role="status">{phrase('Loading your teaching agenda…', 'جارٍ تحميل جدولك التعليمي…')}</div> : <InstructorAgenda lessons={agendaLessons} slots={agendaSlots} onSlotChange={updateAgendaSlot} isArabic={isArabic} />}</>}
+        {table && <>{studentError && <div className="error-panel" role="alert">{studentError} <a href="/instructor/students">{t('tryAgain')}</a></div>}{studentLoading ? <div className="workspace-card" role="status">{t('loadingStudents')}</div> : <DataTable data={table} emptyMessage={page === 'students' ? phrase('No student enrollments yet.', 'لا توجد تسجيلات طلاب بعد.') : t('noRecords')} />}<Pagination currentPage={studentPages.current_page} lastPage={studentPages.last_page} total={studentPages.total} onPageChange={setStudentPage} /></>}
+        {!isAdmin && page === 'agenda' && <InstructorAgenda />}
         {page === 'analytics' && <><Stats items={[[phrase('New enrollments','تسجيلات جديدة'),'84','↑ 12%'],[phrase('Active learners','المتعلمون النشطون'),'284','↑ 18%'],[phrase('Pass rate','نسبة النجاح'),'86%',phrase('↑ 4 pts','↑ 4 نقاط')],[phrase('Watch hours','ساعات المشاهدة'),'312','↑ 27 h']]} /><Chart title={phrase('Enrollments over time','التسجيلات بمرور الوقت')} values={[45,72,59,91,118]} labels={['Nov 19','Nov 26','Dec 03','Dec 10','Dec 17']} /></>}
         {page === 'pending' && <section className="workspace-card workspace-pending"><small>{phrase('Pending review · APP-0248','قيد المراجعة · APP-0248')}</small><h2>{phrase('Nadia Faris','نادية فارس')}</h2><p>{phrase('Classical piano · submitted Dec 17, 2026','بيانو كلاسيكي · أُرسل في 17 ديسمبر 2026')}</p><a className="workspace-button primary" href="/instructor/login">{t('signIn')}</a></section>}
       </div>

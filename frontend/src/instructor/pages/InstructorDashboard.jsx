@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
 import CourseForm from '../components/CourseForm'
@@ -7,6 +7,7 @@ import CourseManagement from '../components/CourseManagement'
 import InstructorHeaderTools from '../components/InstructorHeaderTools'
 import { InstructorSettingsBar, InstructorThemeToggle } from '../components/InstructorSettingsBar'
 import SignOutButton from '../../auth/SignOutButton'
+import Pagination from '../../components/Pagination'
 
 function statusLabel(status, t) {
   return t(`status_${status}`, { defaultValue: status })
@@ -15,46 +16,44 @@ function statusLabel(status, t) {
 export default function InstructorDashboard({ mode = 'courses' }) {
   const { t } = useTranslation()
   const [courses, setCourses] = useState([])
+  const [summary, setSummary] = useState(null)
+  const [coursesPage, setCoursesPage] = useState(1)
+  const [coursePages, setCoursePages] = useState({ current_page: 1, last_page: 1, total: 0 })
   const [account, setAccount] = useState(null)
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showCourseForm, setShowCourseForm] = useState(false)
   const [managedCourse, setManagedCourse] = useState(null)
+  const [inlineCourse, setInlineCourse] = useState(null)
   const [notice, setNotice] = useState('')
-  const autoOpenedCourse = useRef(false)
 
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(async (requestedPage = coursesPage) => {
     try {
       const session = apiData(await apiRequest('/api/v1/session'))
       if (session.role !== 'instructor') throw new Error(t('instructorAccessRequired'))
       if (session.approval_status !== 'approved' || session.status !== 'active') throw new Error(t('instructorApprovalRequired'))
       setAccount(session)
-      const [courseResult, categoryResult] = await Promise.all([
-        apiRequest('/api/v1/courses?per_page=50&sort=date&direction=desc'),
+      const [courseResult, categoryResult, summaryResult] = await Promise.all([
+        apiRequest(`/api/v1/courses?per_page=10&page=${requestedPage}&sort=date&direction=desc`),
         apiRequest('/api/v1/categories?per_page=100&status=active'),
+        apiRequest('/api/v1/instructor/dashboard-summary'),
       ])
       setCourses(apiData(courseResult) || [])
+      setCoursePages({ current_page: courseResult.current_page || 1, last_page: courseResult.last_page || 1, total: courseResult.total || 0 })
+      setSummary(apiData(summaryResult))
       setCategories(apiData(categoryResult) || [])
     } catch (requestError) {
       setError(requestError.message)
     } finally {
       setLoading(false)
     }
-  }, [t])
+  }, [coursesPage, t])
 
   useEffect(() => {
-    const initialLoad = window.setTimeout(() => { void loadDashboard() }, 0)
+    const initialLoad = window.setTimeout(() => { void loadDashboard(coursesPage) }, 0)
     return () => window.clearTimeout(initialLoad)
-  }, [loadDashboard])
-
-  useEffect(() => {
-    if (!['lessons', 'quizzes'].includes(mode) || loading || courses.length === 0 || managedCourse || autoOpenedCourse.current) return undefined
-    autoOpenedCourse.current = true
-    const initialCourse = mode === 'quizzes' ? courses.find((course) => Number(course.lessons_count) > 0) || courses[0] : courses[0]
-    const timer = window.setTimeout(() => setManagedCourse(initialCourse), 0)
-    return () => window.clearTimeout(timer)
-  }, [mode, loading, courses, managedCourse])
+  }, [coursesPage, loadDashboard])
 
   useEffect(() => {
     if (!managedCourse) return undefined
@@ -68,19 +67,20 @@ export default function InstructorDashboard({ mode = 'courses' }) {
   function refreshDashboard() {
     setLoading(true)
     setError('')
-    void loadDashboard()
+    void loadDashboard(coursesPage)
   }
 
   const counts = useMemo(() => ({
-    all: courses.length,
-    published: courses.filter((course) => course.status === 'published').length,
-    drafts: courses.filter((course) => course.status === 'draft').length,
-  }), [courses])
+    all: summary?.courses?.total ?? coursePages.total,
+    published: summary?.courses?.published ?? 0,
+    drafts: summary?.courses?.drafts ?? 0,
+  }), [coursePages.total, summary])
 
   function createdCourse(course) {
     setCourses((current) => [{ ...course, lessons_count: 0 }, ...current])
     setShowCourseForm(false)
     setNotice(t('courseCreatedNotice'))
+    setSummary((current) => current ? { ...current, courses: { ...current.courses, total: current.courses.total + 1, drafts: current.courses.drafts + 1 } } : current)
   }
 
   function updateCourse(course) {
@@ -92,6 +92,7 @@ export default function InstructorDashboard({ mode = 'courses' }) {
     try {
       await apiRequest(`/api/v1/courses/${course.id}`, { method: 'DELETE' })
       setCourses((current) => current.filter((item) => item.id !== course.id))
+      setSummary((current) => current ? { ...current, courses: { ...current.courses, total: Math.max(0, current.courses.total - 1), drafts: Math.max(0, current.courses.drafts - Number(course.status === 'draft')), published: Math.max(0, current.courses.published - Number(course.status === 'published')) } } : current)
       setNotice(t('courseDeletedNotice'))
     } catch (requestError) {
       setError(requestError.message)
@@ -105,7 +106,7 @@ export default function InstructorDashboard({ mode = 'courses' }) {
         <InstructorSettingsBar />
         <header className="workspace-topbar dashboard-topbar">
           <div className="breadcrumb"><span>{t('workspace')}</span><span aria-hidden="true">/</span><strong>{t('instructorDashboard')}</strong></div>
-          <div className="topbar-actions"><a className="role-switch" href="/admin">{t('adminDashboard')} <span aria-hidden="true">↗</span></a><InstructorHeaderTools controlsOnly /><InstructorThemeToggle /><SignOutButton role="instructor" /><span className="avatar avatar-instructor">د</span></div>
+          <div className="topbar-actions"><a className="button button-primary schedule-meeting-shortcut" href="/instructor/agenda">{t('createOnlineMeeting')}</a><a className="role-switch" href="/admin">{t('adminDashboard')} <span aria-hidden="true">↗</span></a><InstructorHeaderTools controlsOnly /><InstructorThemeToggle /><SignOutButton role="instructor" /><span className="avatar avatar-instructor">د</span></div>
         </header>
 
         <div className="workspace-content dashboard-content">
@@ -142,16 +143,18 @@ export default function InstructorDashboard({ mode = 'courses' }) {
                       <div className="course-meta"><span>{t(`level_${course.level}`, { defaultValue: course.level })}</span><span>{Number(course.price) === 0 ? t('free') : `${course.price} ${course.currency}`}</span></div>
                       <h3>{course.title}</h3>
                       <p className="course-description">{course.description}</p>
-                      <div className="course-card-footer"><span className="course-lessons">♬ {course.lessons_count ?? '—'} {t('lessons')}</span><button className="button button-soft" type="button" onClick={() => setManagedCourse(course)}>{t('manageCourse')}</button></div>
-                      <div className="course-card-actions"><button className="text-button" type="button" onClick={() => setManagedCourse(course)}>{t('editCourse')}</button><button className="text-button danger-text" type="button" onClick={() => void removeCourse(course)}>{t('deleteCourse')}</button></div>
+                      <div className="course-card-footer"><span className="course-lessons">♬ {course.lessons_count ?? '—'} {t('lessons')}</span><button className="button button-soft" type="button" onClick={() => mode === 'courses' ? setManagedCourse(course) : setInlineCourse(course)}>{mode === 'lessons' ? t('viewLessons') : mode === 'quizzes' ? t('createQuiz') : t('manageCourse')}</button></div>
+                      {mode === 'courses' && <div className="course-card-actions"><button className="text-button" type="button" onClick={() => setManagedCourse(course)}>{t('editCourse')}</button><button className="text-button danger-text" type="button" onClick={() => void removeCourse(course)}>{t('deleteCourse')}</button></div>}
                     </div>
                   </article>
                 ))}
               </div>
             )}
+            <Pagination currentPage={coursePages.current_page} lastPage={coursePages.last_page} total={coursePages.total} onPageChange={setCoursesPage} />
           </section>
 
-          {managedCourse && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setManagedCourse(null) }}><div className="modal-panel wide-modal" role="dialog" aria-modal="true" aria-label={t('courseManagement')}><CourseManagement course={managedCourse} categories={categories} initialSection={mode === 'quizzes' ? 'quizzes' : 'lessons'} onClose={() => setManagedCourse(null)} onCourseUpdated={updateCourse} onCourseDeleted={(id) => setCourses((current) => current.filter((course) => course.id !== id))} /></div></div>}
+          {inlineCourse && mode !== 'courses' && <section className="section-block instructor-inline-course"><div className="section-heading"><h2>{inlineCourse.title}</h2><button className="button button-outline" type="button" onClick={() => setInlineCourse(null)}>{t('backToCourses')}</button></div><CourseManagement course={inlineCourse} categories={categories} initialSection={mode === 'quizzes' ? 'quizzes' : 'lessons'} embedded onClose={() => setInlineCourse(null)} onCourseUpdated={updateCourse} onCourseDeleted={(id) => setCourses((current) => current.filter((course) => course.id !== id))} /></section>}
+          {managedCourse && mode === 'courses' && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setManagedCourse(null) }}><div className="modal-panel wide-modal" role="dialog" aria-modal="true" aria-label={t('courseManagement')}><CourseManagement course={managedCourse} categories={categories} onClose={() => setManagedCourse(null)} onCourseUpdated={updateCourse} onCourseDeleted={(id) => setCourses((current) => current.filter((course) => course.id !== id))} /></div></div>}
         </div>
       </main>
     </div>

@@ -11,6 +11,8 @@ use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\InstructorCategoryController;
+use App\Http\Controllers\InstructorDashboardController;
+use App\Http\Controllers\InstructorMeetingController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonMaterialController;
 use App\Http\Controllers\LocalePreferenceController;
@@ -50,6 +52,11 @@ Route::middleware('web')->prefix('v1')->group(function () {
 
     // Account management
     Route::get('session', [AccountController::class, 'session']);
+    Route::get('instructor/dashboard-summary', [InstructorDashboardController::class, 'show']);
+    Route::get('meetings', [InstructorMeetingController::class, 'index']);
+    Route::get('meetings/students', [InstructorMeetingController::class, 'students']);
+    Route::post('meetings', [InstructorMeetingController::class, 'store']);
+    Route::post('meetings/{meeting}/cancel', [InstructorMeetingController::class, 'cancel']);
     Route::get('students', [AccountController::class, 'users']);
     Route::get('students/{user}', [AccountController::class, 'showUser']);
     Route::patch('students/{user}', [AccountController::class, 'updateUser']);
