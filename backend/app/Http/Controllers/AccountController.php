@@ -12,6 +12,22 @@ use Illuminate\Http\Request;
 
 class AccountController extends Controller
 {
+    public function session(): JsonResponse
+    {
+        $account = AccountContext::requireAccount();
+        $data = [
+            'id' => $account->id,
+            'name' => $account->name,
+            'role' => AccountContext::type(),
+        ];
+        if ($account instanceof Instructor) {
+            $data['approval_status'] = $account->approval_status;
+            $data['status'] = $account->status;
+        }
+
+        return ApiResponse::success($data, 'Current account retrieved successfully.');
+    }
+
     public function users(Request $request): JsonResponse
     {
         abort_unless(AccountContext::type() === 'admin', 403, 'Only administrators can view accounts.');

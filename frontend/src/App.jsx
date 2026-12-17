@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n, { isLocale, readLocale, saveLocale } from './i18n'
+import InstructorDashboard from './instructor/pages/InstructorDashboard'
+import AdminDashboard from './admin/pages/AdminDashboard'
 import './App.css'
+import './dashboard.css'
 
 function csrfToken() {
   const token = document.cookie
@@ -13,6 +16,19 @@ function csrfToken() {
 }
 
 function App() {
+  const locale = i18n.resolvedLanguage || readLocale()
+  useEffect(() => {
+    document.documentElement.lang = locale
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+  }, [locale])
+
+  const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/instructor') return <InstructorDashboard />
+  if (path === '/admin') return <AdminDashboard />
+  return <LandingPage />
+}
+
+function LandingPage() {
   const { t } = useTranslation()
   const locale = i18n.resolvedLanguage || 'ar'
   const [syncError, setSyncError] = useState(false)
@@ -104,6 +120,8 @@ function App() {
         <nav className="main-nav" aria-label={t('mainNavigation')}>
           <a href="#courses">{t('coursesNav')}</a>
           <a href="#how-it-works">{t('howItWorksNav')}</a>
+          <a href="/instructor">{t('instructorDashboard')}</a>
+          <a href="/admin">{t('adminDashboard')}</a>
         </nav>
         <button
           className="language-switch"
