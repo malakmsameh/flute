@@ -26,7 +26,7 @@ Route::middleware('web')->prefix('preferences')->group(function () {
     Route::put('/locale', [LocalePreferenceController::class, 'update']);
 });
 
-Route::prefix('v1')->group(function () {
+Route::middleware('web')->prefix('v1')->group(function () {
     // Public marketplace and account categories
     Route::apiResource('categories', CategoryController::class);
     Route::get('courses', [CourseController::class, 'index']);
@@ -39,6 +39,7 @@ Route::prefix('v1')->group(function () {
     Route::get('badges/{badge}', [BadgeController::class, 'show']);
 
     // Account management
+    Route::get('session', [AccountController::class, 'session']);
     Route::get('students', [AccountController::class, 'users']);
     Route::get('students/{user}', [AccountController::class, 'showUser']);
     Route::patch('students/{user}', [AccountController::class, 'updateUser']);

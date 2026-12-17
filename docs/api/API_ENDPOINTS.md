@@ -10,7 +10,7 @@ All endpoints return JSON. Successful mutations use:
 
 Paginated endpoints include `data`, `current_page`, `last_page`, `per_page`, and `total`.
 The existing session guards are preserved: `web` for students, `instructor` for instructors, and `admin` for administrators.
-Send `Accept: application/json`. Upload endpoints require `multipart/form-data`; all other request bodies use JSON.
+Send `Accept: application/json`. The versioned API uses the existing session guards and web session middleware; browser mutations must include the `X-XSRF-TOKEN` cookie value in the `X-XSRF-TOKEN` header. Upload endpoints require `multipart/form-data`; all other request bodies use JSON.
 
 ## Authentication and locale
 
@@ -18,6 +18,7 @@ Send `Accept: application/json`. Upload endpoints require `multipart/form-data`;
 |---|---|---|---|---|---|---|
 | GET | `/api/preferences/locale` | Get locale preference | Optional | No body | `{"locale":"ar","authenticated":false}` | 401 |
 | PUT | `/api/preferences/locale` | Set locale preference | Optional | `{"locale":"ar\|en"}` | Locale response | 422 |
+| GET | `/api/v1/session` | Get the current account role and dashboard access state | Any authenticated account | No body | Account ID, name, role, and instructor approval state when applicable | 401 |
 
 ## Categories and instructor categories
 
@@ -54,10 +55,10 @@ Frontend-read-only fields: IDs, passwords, approved_by_admin_id, approved_at, an
 
 | Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/courses` | Search/paginate published courses | Public for students; owner/admin can see drafts | `search,category_id,instructor_id,level,min_price,max_price,sort,date|price|popularity,direction,per_page,page` | Paginated courses | 422 |
+| GET | `/api/v1/courses` | Search/paginate courses | Public sees published courses; instructors see only their own; admins can see all | `search,category_id,instructor_id,level,status,min_price,max_price,sort,date|price|popularity,direction,per_page,page` | Paginated courses | 422 |
 | POST | `/api/v1/courses` | Create course | Approved active instructor | `category_id,title,description,thumbnail,price,currency,level,status(draft/published/archived)` | 201 course | 403,422 |
 | GET | `/api/v1/courses/{course}` | Course details | Public when published; owner/admin otherwise | Path ID | Course | 404 |
-| PUT/PATCH | `/api/v1/courses/{course}` | Update owned course | Owner instructor or admin | Editable course fields | Updated course | 403,404,422 |
+| PUT/PATCH | `/api/v1/courses/{course}` | Update owned course or review as admin | Owner instructor or admin | Editable course fields; admins may set `status` to `rejected` | Updated course | 403,404,422 |
 | DELETE | `/api/v1/courses/{course}` | Delete course without enrollments | Owner instructor or admin | Path ID | Success | 403,409 |
 | POST | `/api/v1/courses/{course}/publish` | Publish course | Approved active owner or admin | Path ID | Updated course | 403 |
 | POST | `/api/v1/courses/{course}/unpublish` | Return course to draft | Owner or admin | Path ID | Updated course | 403 |

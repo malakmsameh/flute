@@ -13,7 +13,8 @@ class CourseController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Course::query()->with(['instructor:id,name,profile_image', 'category:id,name,slug']);
+        $query = Course::query()->with(['instructor:id,name,profile_image', 'category:id,name,slug'])->withCount('lessons');
+        $account = AccountContext::account();
 
         if ($search = $request->string('search')->toString()) {
             $query->where('title', 'like', "%{$search}%");
@@ -34,8 +35,15 @@ class CourseController extends Controller
             $query->where('price', '<=', $request->float('max_price'));
         }
 
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
+
         $accountType = AccountContext::type();
-        if ($accountType === null || $accountType === 'student') {
+        if ($accountType === 'instructor') {
+            abort_unless($account->approval_status === 'approved' && $account->status === 'active', 403, 'Instructor account must be approved and active.');
+            $query->where('instructor_id', $account->id);
+        } elseif ($accountType === null || $accountType === 'student') {
             $query->where('status', 'published');
         }
 
@@ -96,8 +104,11 @@ class CourseController extends Controller
             'price' => ['sometimes', 'numeric', 'min:0'],
             'currency' => ['sometimes', 'string', 'size:3'],
             'level' => ['sometimes', 'in:beginner,intermediate,advanced'],
-            'status' => ['sometimes', 'in:draft,published,archived'],
+            'status' => ['sometimes', 'in:draft,published,archived,rejected'],
         ]);
+        if (($validated['status'] ?? null) === 'rejected') {
+            abort_unless(AccountContext::type() === 'admin', 403, 'Only administrators can reject courses.');
+        }
         if (($validated['status'] ?? null) === 'published' && AccountContext::type() === 'instructor') {
             abort_unless($account->approval_status === 'approved' && $account->status === 'active', 403, 'Instructor account must be approved and active.');
         }
