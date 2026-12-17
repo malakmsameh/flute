@@ -16,7 +16,9 @@ class LessonController extends Controller
     {
         $this->authorizeCourseRead($course);
         $query = $course->lessons()->withCount('materials')->orderBy('order');
-        if ($request->filled('status')) {
+        if (AccountContext::type() === 'student') {
+            $query->where('status', 'published');
+        } elseif ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
         }
 
@@ -45,6 +47,12 @@ class LessonController extends Controller
     {
         $this->authorizeCourseRead($lesson->course);
 
+        if (AccountContext::type() === 'student') {
+            abort_unless($lesson->status === 'published', 404);
+
+            return ApiResponse::success($lesson->load(['materials', 'quizzes' => fn ($q) => $q->where('status', 'published')]));
+        }
+
         return ApiResponse::success($lesson->load(['materials', 'quizzes']));
     }
 
@@ -71,6 +79,7 @@ class LessonController extends Controller
     public function destroy(Lesson $lesson): JsonResponse
     {
         $this->authorizeCourseManage($lesson->course);
+        abort_if($lesson->quizzes()->has('attempts')->exists(), 409, __('quiz.locked'));
         $lesson->delete();
 
         return ApiResponse::success(null, 'Lesson deleted successfully.');
@@ -105,7 +114,7 @@ class LessonController extends Controller
             return;
         }
 
-        if ($accountType === 'student' && $course->status === 'published') {
+        if ($accountType === 'student' && $account->status === 'active' && $course->status === 'published') {
             $enrolled = Enrollment::where('user_id', $account->id)
                 ->where('course_id', $course->id)
                 ->whereIn('status', ['active', 'completed'])

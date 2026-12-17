@@ -108,6 +108,7 @@ Route::prefix('v1')->group(function () {
 
     // Quiz attempts
     Route::post('quizzes/{quiz}/attempts', [QuizAttemptController::class, 'start']);
+    Route::get('quizzes/{quiz}/grades', [QuizAttemptController::class, 'grades']);
     Route::get('quiz-attempts', [QuizAttemptController::class, 'studentAttempts']);
     Route::get('quiz-attempts/{attempt}', [QuizAttemptController::class, 'show']);
     Route::put('quiz-attempts/{attempt}/answers', [QuizAttemptController::class, 'saveAnswers']);
