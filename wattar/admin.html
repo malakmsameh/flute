@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WATTAR · Admin</title>
+    <script src="ar.js"></script>
+    <script src="ui.js"></script>
+    <script src="learner.js"></script>
+    <script src="experience.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="experience.css" />
+    <link rel="stylesheet" href="learner.css" />
+  </head>
+  <body>
+    <div class="Admin">
+      <aside>
+        <a class="logo" href="directory.html">
+          <i class="mark">
+            <i></i>
+            <i></i>
+            <i></i>
+            <i></i>
+          </i>
+          WATTAR
+          <sub lang="ar">وتّر</sub>
+        </a>
+        <small>Admin workspace</small>
+        <nav>
+          <a class="active" href="admin.html">
+            <span>⌂</span>
+            Overview
+          </a>
+          <a class="" href="admin-users.html">
+            <span>♙</span>
+            Users
+          </a>
+          <a class="" href="approval.html">
+            <span>✓</span>
+            Approvals
+          </a>
+          <a class="" href="admin-courses.html">
+            <span>◈</span>
+            Courses
+          </a>
+          <a class="" href="admin-payments.html">
+            <span>$</span>
+            Payments
+          </a>
+          <a class="" href="admin-rewards.html">
+            <span>◇</span>
+            Rewards
+          </a>
+          <a class="" href="admin-reports.html">
+            <span>▥</span>
+            Reports
+          </a>
+          <a class="" href="moderation.html">
+            <span>⚑</span>
+            Moderation
+          </a>
+        </nav>
+        <div class="push">
+          <section class="card">
+            <small>Signed in as</small>
+            <strong>Rami Mansour</strong>
+            <p>Platform admin</p>
+            <a class="btn" href="sign-in.html">Switch / sign out</a>
+          </section>
+        </div>
+      </aside>
+      <header>
+        <span>Admin / Overview</span>
+        <button class="menu" aria-label="Toggle navigation">☰</button>
+        <a class="logo" href="directory.html">
+          <i class="mark">
+            <i></i>
+            <i></i>
+            <i></i>
+            <i></i>
+          </i>
+          WATTAR
+          <sub lang="ar">وتّر</sub>
+        </a>
+        <small>Thursday, December 17, 2026</small>
+        <button class="theme" data-theme-toggle aria-label="Switch theme"></button>
+      </header>
+      <main>
+        <div class="heading between">
+          <div class="">
+            <small>Overview / Admin</small>
+            <h1>Platform overview.</h1>
+            <p>Monitor learning activity, instructor approvals, payments, and safety.</p>
+          </div>
+          <a class="btn primary" href="approval.html">Review approvals →</a>
+        </div>
+        <div class="stats">
+          <section class="card">
+            <small>Active users</small>
+            <div class="big">4,821</div>
+            <b>↑ 9% vs. last month</b>
+          </section>
+          <section class="card">
+            <small>Instructor applications</small>
+            <div class="big">7</div>
+            <b>3 submitted this week</b>
+          </section>
+          <section class="card">
+            <small>Net sales</small>
+            <div class="big">$12,480</div>
+            <b>↑ 12% vs. last month</b>
+          </section>
+          <section class="card">
+            <small>Open flags</small>
+            <div class="big">4</div>
+            <b>2 need attention today</b>
+          </section>
+        </div>
+        <div class="split dashboard">
+          <div class="">
+            <section class="card">
+              <small>Past 6 weeks</small>
+              <h2>Net course revenue</h2>
+              <div class="chart">
+                <div>
+                  <i style="height: 37px"></i>
+                  <small>Nov 12</small>
+                </div>
+                <div>
+                  <i style="height: 63px"></i>
+                  <small>Nov 19</small>
+                </div>
+                <div>
+                  <i style="height: 58px"></i>
+                  <small>Nov 26</small>
+                </div>
+                <div>
+                  <i style="height: 88px"></i>
+                  <small>Dec 03</small>
+                </div>
+                <div>
+                  <i style="height: 78px"></i>
+                  <small>Dec 10</small>
+                </div>
+                <div>
+                  <i style="height: 116px"></i>
+                  <small>Dec 17</small>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="">
+            <section class="card">
+              <small>Operations queue</small>
+              <h2>Needs review</h2>
+              <p>Nadia Faris · instructor application</p>
+              <div style="height: 12px"></div>
+              <a class="btn" href="approval.html">Review application ↗</a>
+              <div style="height: 10px"></div>
+              <p>4 flagged course reviews</p>
+              <div style="height: 12px"></div>
+              <a class="btn" href="moderation.html">Open moderation</a>
+            </section>
+          </div>
+        </div>
+        <div style="height: 22px"></div>
+        <section class="card data">
+          <h3>Recent transactions</h3>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Course</th>
+                  <th>Amount</th>
+                  <th>Method</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>WT-1048</td>
+                  <td>Piano Foundations</td>
+                  <td>$39.00</td>
+                  <td>Stripe</td>
+                  <td><span class="chip">Paid</span></td>
+                </tr>
+                <tr>
+                  <td>WT-1047</td>
+                  <td>Beatmaking 101</td>
+                  <td>$42.00</td>
+                  <td>PayPal</td>
+                  <td><span class="chip">Paid</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
