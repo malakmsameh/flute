@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WATTAR · Instructor students</title>
+    <script src="ar.js"></script>
+    <script src="ui.js"></script>
+    <script src="learner.js"></script>
+    <script src="experience.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="experience.css" />
+    <link rel="stylesheet" href="learner.css" />
+  </head>
+  <body>
+    <div class="Instructor">
+      <aside>
+        <a class="logo" href="directory.html">
+          <i class="mark">
+            <i></i>
+            <i></i>
+            <i></i>
+            <i></i>
+          </i>
+          WATTAR
+          <sub lang="ar">وتّر</sub>
+        </a>
+        <small>Instructor workspace</small>
+        <nav>
+          <a class="" href="instructor.html">
+            <span>⌂</span>
+            Overview
+          </a>
+          <a class="" href="course-editor.html">
+            <span>◈</span>
+            Courses
+          </a>
+          <a class="" href="lesson-editor.html">
+            <span>▤</span>
+            Lessons
+          </a>
+          <a class="" href="quiz-editor.html">
+            <span>◇</span>
+            Quizzes
+          </a>
+          <a class="active" href="instructor-students.html">
+            <span>♙</span>
+            Students
+          </a>
+          <a class="" href="instructor-events.html">
+            <span>▦</span>
+            Events
+          </a>
+          <a class="" href="instructor-analytics.html">
+            <span>↗</span>
+            Analytics
+          </a>
+        </nav>
+        <div class="push">
+          <section class="card">
+            <small>Signed in as</small>
+            <strong>Maya Haddad</strong>
+            <p>Approved instructor</p>
+            <a class="btn" href="sign-in.html">Switch / sign out</a>
+          </section>
+        </div>
+      </aside>
+      <header>
+        <span>Instructor / Students</span>
+        <button class="menu" aria-label="Toggle navigation">☰</button>
+        <a class="logo" href="directory.html">
+          <i class="mark">
+            <i></i>
+            <i></i>
+            <i></i>
+            <i></i>
+          </i>
+          WATTAR
+          <sub lang="ar">وتّر</sub>
+        </a>
+        <small>Thursday, December 17, 2026</small>
+        <button class="theme" data-theme-toggle aria-label="Switch theme"></button>
+      </header>
+      <main>
+        <div class="heading between">
+          <div class="">
+            <small>Students / Instructor</small>
+            <h1>Your students</h1>
+            <p>Track participation and learning progress across your courses.</p>
+          </div>
+        </div>
+        <section class="card data">
+          <h3>Your students</h3>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Learner</th>
+                  <th>Course</th>
+                  <th>Progress</th>
+                  <th>Latest grade</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Lina Nassar</td>
+                  <td>Piano Foundations</td>
+                  <td>36%</td>
+                  <td>100%</td>
+                  <td><span class="chip">Active</span></td>
+                </tr>
+                <tr>
+                  <td>Samira Khalil</td>
+                  <td>Piano Foundations</td>
+                  <td>85%</td>
+                  <td>93%</td>
+                  <td><span class="chip">Active</span></td>
+                </tr>
+                <tr>
+                  <td>Adam Malik</td>
+                  <td>Sight-reading</td>
+                  <td>42%</td>
+                  <td>82%</td>
+                  <td><span class="chip violet">Paused</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <div style="height: 40px"></div>
+        <a class="btn primary" href="instructor-analytics.html">Open course analytics</a>
+      </main>
+    </div>
+  </body>
+</html>

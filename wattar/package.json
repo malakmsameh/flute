@@ -1,0 +1,10 @@
+{
+  "name": "wattar",
+  "private": true,
+  "scripts": {
+    "build": "node templates.cjs"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}

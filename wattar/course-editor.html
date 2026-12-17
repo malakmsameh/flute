@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WATTAR · Course editor</title>
+    <script src="ar.js"></script>
+    <script src="ui.js"></script>
+    <script src="learner.js"></script>
+    <script src="experience.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="experience.css" />
+    <link rel="stylesheet" href="learner.css" />
+  </head>
+  <body>
+    <div class="Instructor">
+      <aside>
+        <a class="logo" href="directory.html">
+          <i class="mark">
+            <i></i>
+            <i></i>
+            <i></i>
+            <i></i>
+          </i>
+          WATTAR
+          <sub lang="ar">وتّر</sub>
+        </a>
+        <small>Instructor workspace</small>
+        <nav>
+          <a class="" href="instructor.html">
+            <span>⌂</span>
+            Overview
+          </a>
+          <a class="active" href="course-editor.html">
+            <span>◈</span>
+            Courses
+          </a>
+          <a class="" href="lesson-editor.html">
+            <span>▤</span>
+            Lessons
+          </a>
+          <a class="" href="quiz-editor.html">
+            <span>◇</span>
+            Quizzes
+          </a>
+          <a class="" href="instructor-students.html">
+            <span>♙</span>
+            Students
+          </a>
+          <a class="" href="instructor-events.html">
+            <span>▦</span>
+            Events
+          </a>
+          <a class="" href="instructor-analytics.html">
+            <span>↗</span>
+            Analytics
+          </a>
+        </nav>
+        <div class="push">
+          <section class="card">
+            <small>Signed in as</small>
+            <strong>Maya Haddad</strong>
+            <p>Approved instructor</p>
+            <a class="btn" href="sign-in.html">Switch / sign out</a>
+          </section>
+        </div>
+      </aside>
+      <header>
+        <span>Instructor / Courses</span>
+        <button class="menu" aria-label="Toggle navigation">☰</button>
+        <a class="logo" href="directory.html">
+          <i class="mark">
+            <i></i>
+            <i></i>
+            <i></i>
+            <i></i>
+          </i>
+          WATTAR
+          <sub lang="ar">وتّر</sub>
+        </a>
+        <small>Thursday, December 17, 2026</small>
+        <button class="theme" data-theme-toggle aria-label="Switch theme"></button>
+      </header>
+      <main>
+        <div class="heading between">
+          <div class="">
+            <small>Courses / Instructor</small>
+            <h1>Piano Foundations</h1>
+            <p>Manage course content, free previews, and premium lessons.</p>
+          </div>
+          <a class="btn primary" href="course-saved.html">Save draft</a>
+        </div>
+        <div class="split">
+          <div class="">
+            <section class="card data">
+              <h3>Curriculum</h3>
+              <div class="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Lesson</th>
+                      <th>Length</th>
+                      <th>Access</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Meet the keys</td>
+                      <td>8 min</td>
+                      <td><span class="chip">Free</span></td>
+                      <td><a class="btn" href="lesson-editor.html">Edit</a></td>
+                    </tr>
+                    <tr>
+                      <td>Your first five notes</td>
+                      <td>11 min</td>
+                      <td><span class="chip">Free</span></td>
+                      <td><a class="btn" href="lesson-editor.html">Edit</a></td>
+                    </tr>
+                    <tr>
+                      <td>Left-hand independence</td>
+                      <td>14 min</td>
+                      <td><span class="chip violet">Premium</span></td>
+                      <td><a class="btn" href="lesson-editor.html">Edit</a></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <a class="btn" href="lesson-editor.html">Add lesson</a>
+            </section>
+          </div>
+          <div class="">
+            <section class="card info">
+              <small>Published course</small>
+              <h2>Course details</h2>
+              <p>Beginner / Piano / $39.00</p>
+              <div style="height: 20px"></div>
+              <a class="btn" href="course.html">Preview student course</a>
+            </section>
+            <div style="height: 24px"></div>
+            <section class="card info">
+              <small>Assessment</small>
+              <h2>Rhythm &amp; timing</h2>
+              <p>3 questions / 70% passing score</p>
+              <div style="height: 20px"></div>
+              <a class="btn" href="quiz-editor.html">Open quiz editor</a>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
