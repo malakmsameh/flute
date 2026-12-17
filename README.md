@@ -1,11 +1,11 @@
-# Flute
+# Watter (وتر)
 
-Flute is a Laravel and React foundation for a music-learning marketplace. The current work establishes the domain database, account guards, seed data, and Arabic/English interface localization.
+Watter is a Laravel and React foundation for a music-learning marketplace. The current work establishes the domain database, account guards, seed data, and Arabic/English interface localization.
 
 ## Design
 
-- [Open the Flute Figma project](https://stitch.google.com/projects/3871846714944316413)
-- [Open the Flute Trello board](https://trello.com/b/6b22cce9404cf19a7d990680)
+- [Open the Watter Figma project](https://stitch.google.com/projects/3871846714944316413)
+- [Open the Watter Trello board](https://trello.com/b/6b22cce9404cf19a7d990680)
 
 ## Current features
 
@@ -296,7 +296,7 @@ Seeded passwords are stored as Laravel hashes. The seeder also creates additiona
 The public app restores the account’s saved locale on load and when the window regains focus. If a future authentication flow logs a user in without a page reload, notify the app after authentication:
 
 ```js
-window.dispatchEvent(new Event('flute:authenticated'))
+window.dispatchEvent(new Event('watter:authenticated'))
 ```
 
 The existing authentication flow should continue to use its active `web`, `instructor`, or `admin` guard. The locale endpoint derives the account from that authenticated guard; it does not accept an account ID from the client.

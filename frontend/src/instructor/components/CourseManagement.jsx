@@ -7,7 +7,7 @@ import MaterialManager from './MaterialManager'
 import QuizManager from './QuizManager'
 import StudentManager from './StudentManager'
 
-export default function CourseManagement({ course: initialCourse, categories, onClose, onCourseUpdated, onCourseDeleted }) {
+export default function CourseManagement({ course: initialCourse, categories, onClose, onCourseUpdated, onCourseDeleted, initialSection = 'lessons' }) {
   const { t } = useTranslation()
   const [course, setCourse] = useState(initialCourse)
   const [lessons, setLessons] = useState([])
@@ -22,13 +22,15 @@ export default function CourseManagement({ course: initialCourse, categories, on
   const loadLessons = useCallback(async () => {
     try {
       const result = await apiRequest(`/api/v1/courses/${course.id}/lessons?per_page=100`)
-      setLessons(apiData(result) || [])
+      const loadedLessons = apiData(result) || []
+      setLessons(loadedLessons)
+      if (initialSection === 'quizzes' && loadedLessons.length > 0) setQuizLesson(loadedLessons[0])
     } catch (requestError) {
       setError(requestError.message)
     } finally {
       setLoading(false)
     }
-  }, [course.id])
+  }, [course.id, initialSection])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadLessons() }, 0)
@@ -93,7 +95,7 @@ export default function CourseManagement({ course: initialCourse, categories, on
         {loading ? <div className="loading-panel">{t('loadingLessons')}</div> : lessons.length === 0 ? <div className="empty-panel compact-empty"><h3>{t('noLessonsYet')}</h3><p>{t('noLessonsDescription')}</p></div> : <div className="lesson-list">{lessons.map((lesson) => <article className="lesson-item" key={lesson.id}><div className="lesson-item-main"><span className="lesson-order">{lesson.order}</span><div><strong>{lesson.title}</strong><span>{lesson.video_url ? <a href={lesson.video_url} target="_blank" rel="noreferrer">{t('openYoutubeVideo')} ↗</a> : t('youtubeVideoMissing')}</span></div><span className={`status-pill status-${lesson.status}`}>{t(`status_${lesson.status}`, { defaultValue: lesson.status })}</span></div><div className="lesson-item-actions"><button className="button button-soft" type="button" onClick={() => setEditingLesson(lesson)}>{t('edit')}</button><button className="button button-outline" type="button" onClick={() => setExpandedMaterials(expandedMaterials === lesson.id ? null : lesson.id)}>{t('lessonMaterials')}</button><button className="button button-outline" type="button" onClick={() => setQuizLesson(lesson)}>{t('quizzes')}</button><button className="button button-reject" type="button" onClick={() => void deleteLesson(lesson)}>{t('delete')}</button></div>{expandedMaterials === lesson.id && <MaterialManager lesson={lesson} />}</article>)}</div>}
       </>}
       {editingLesson && <div className="modal-backdrop nested-modal" role="presentation"><div className="modal-panel"><LessonForm course={course} nextOrder={lessons.length + 1} initialValue={editingLesson.create ? undefined : editingLesson} onCancel={() => setEditingLesson(null)} onCreated={(saved) => saveLesson(saved, Boolean(editingLesson.create))} /></div></div>}
-      {quizLesson && <div className="modal-backdrop nested-modal" role="presentation"><div className="modal-panel quiz-modal"><QuizManager lesson={quizLesson} onClose={() => setQuizLesson(null)} /></div></div>}
+      {quizLesson && <div className="modal-backdrop nested-modal" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuizLesson(null) }}><div className="modal-panel quiz-modal" role="dialog" aria-modal="true" aria-label={t('quizManagement')}><QuizManager lesson={quizLesson} onClose={() => setQuizLesson(null)} /></div></div>}
     </div>
   )
 }
