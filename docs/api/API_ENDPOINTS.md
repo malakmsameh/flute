@@ -28,8 +28,8 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 
 | Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/categories` | List/search categories | Public | `search,status,sort,per_page,page` | Paginated categories | 422 |
-| POST | `/api/v1/categories` | Create category | Admin | `name`, optional `slug,description,image,status` | 201 category | 403,422 |
+| GET | `/api/v1/categories` | List/search active categories; admins may filter status | Public/Admin | `search,category_type,status,sort,per_page` | Paginated localized categories (`name_ar`,`name_en`) | 422 |
+| POST | `/api/v1/categories` | Create category | Admin | `name`, optional `name_ar,name_en,category_type,slug,description,image,status` | 201 category | 403,422 |
 | GET | `/api/v1/categories/{category}` | Category details | Public | Path ID | Category with counts | 404 |
 | PUT/PATCH | `/api/v1/categories/{category}` | Update category | Admin | `name,slug,description,image,status` | Updated category | 403,404,422 |
 | DELETE | `/api/v1/categories/{category}` | Delete unused category | Admin | Path ID | 200 success | 403,409,404 |
@@ -59,15 +59,29 @@ Frontend-read-only fields: IDs, passwords, approved_by_admin_id, approved_at, an
 
 | Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/courses` | Search/paginate courses | Public sees published courses; instructors see only their own; admins can see all | `search,category_id,instructor_id,level,status,min_price,max_price,sort,date|price|popularity,direction,per_page,page` | Paginated courses | 422 |
-| POST | `/api/v1/courses` | Create course | Approved active instructor | `category_id,title,description,thumbnail,price,currency,level,status(draft/published/archived)` | 201 course | 403,422 |
-| GET | `/api/v1/courses/{course}` | Course details | Public when published; owner/admin otherwise | Path ID | Course | 404 |
-| PUT/PATCH | `/api/v1/courses/{course}` | Update owned course or review as admin | Owner instructor or admin | Editable course fields; admins may set `status` to `rejected` | Updated course | 403,404,422 |
+| GET | `/api/v1/courses` | Search/paginate courses | Public sees published courses; instructors see only their own; admins can see all | `search,category_id` (one category) or repeated `category_ids[]` (multiple categories), `category_type,instructor_id,level,status,min_price,max_price,featured,sort(date/price/title/popularity/featured),direction,per_page` | Paginated localized courses with ratings and counts | 422 |
+| GET | `/api/v1/courses/featured` | List featured courses | Public sees published courses | Same filters as catalog | Paginated featured courses | 422 |
+| GET | `/api/v1/courses/popular` | List courses by active/completed enrollment count | Public sees published courses | Same filters as catalog | Paginated popular courses | 422 |
+| GET | `/api/v1/courses/recommended` | Student recommendations, excluding courses already enrolled in; preferred instrument categories rank first, then popularity | Student | `per_page` | Paginated localized courses | 403,422 |
+| GET | `/api/v1/students/me/category-preferences` | Read saved instrument interests | Student | None | Category array | 403 |
+| PUT | `/api/v1/students/me/category-preferences` | Replace saved instrument interests (empty array clears preferences) | Student | `{"category_ids":[1,2]}` | Category array | 403,422 |
+| POST | `/api/v1/courses` | Create course draft | Approved active instructor | `category_id,title,description,content_locale,price,currency,level`, optional thumbnail URL | 201 draft course | 403,422 |
+| POST | `/api/v1/courses/ai/plan` | Generate an unpersisted course outline and lesson suggestions | Approved active instructor | `title,description,category_id,level,language`, optional `lesson_count,learning_goals` | Suggested plan; instructor review required | 403,422,502,503 |
+| POST | `/api/v1/courses/{course}/ai/translate` | Suggest a course title and description translation; does not save it | Owner of unpublished course | `target_locale:ar\|en` | Translation suggestion; instructor review required | 403,422,502,503 |
+| POST | `/api/v1/lessons/{lesson}/ai/translate` | Suggest lesson translation; does not save it | Owner of unpublished course | `target_locale:ar\|en` | Translation suggestion; instructor review required | 403,422,502,503 |
+
+AI assistance uses an OpenAI-compatible chat completions endpoint configured with `AI_API_KEY`, `AI_ENDPOINT`, and `AI_MODEL` in the backend environment. Without provider credentials these endpoints return 503. AI output is a suggestion only; the client should let the instructor review/edit it and then save through the existing course or lesson update endpoint.
+| GET | `/api/v1/courses/{course}` | Course details and published lesson outline without protected lesson content | Public when published; owner/admin otherwise | Path ID | Course | 404 |
+| PUT/PATCH | `/api/v1/courses/{course}` | Update course metadata/translations | Owner instructor or admin | Metadata, `content_locale`, translated fields, translation review status; admins may manage `is_featured` | Updated course | 403,404,409,422 |
+| POST | `/api/v1/courses/{course}/submit` | Submit a draft for admin review | Approved active owner instructor | Path ID; course requires at least one lesson | `pending_review` course | 403,409,422 |
+| POST | `/api/v1/courses/{course}/review` | Approve/publish or reject a submitted course | Admin | `decision:approve\|reject`, required `feedback` when rejecting | Reviewed course with admin/timestamp | 403,409,422 |
+| POST | `/api/v1/courses/{course}/thumbnail` | Upload course thumbnail | Owner instructor or admin | Multipart image `thumbnail`; JPG/PNG/WebP, max 5 MB | Stored public thumbnail URL | 403,422 |
 | DELETE | `/api/v1/courses/{course}` | Delete course without enrollments | Owner instructor or admin | Path ID | Success | 403,409 |
-| POST | `/api/v1/courses/{course}/publish` | Publish course | Approved active owner or admin | Path ID | Updated course | 403 |
+| POST | `/api/v1/courses/{course}/publish` | Admin approval/publish shortcut for a submitted course | Admin | Path ID | Updated course | 403,409 |
 | POST | `/api/v1/courses/{course}/unpublish` | Return course to draft | Owner or admin | Path ID | Updated course | 403 |
-| GET | `/api/v1/courses/{course}/lessons` | List lessons | Public published course; owner/admin otherwise | `status,per_page,page` | Paginated lessons | 404 |
-| POST | `/api/v1/courses/{course}/lessons` | Create lesson with a YouTube video | Owner instructor or admin | `title,video_url,description,content,order,duration,learning_objectives,status` | 201 lesson | 403,422 |
+| POST | `/api/v1/courses/{course}/archive` | Archive while preserving course history | Owner or admin | Path ID | Updated course | 403,409 |
+| GET | `/api/v1/courses/{course}/lessons` | List lessons | Enrolled student; course owner/admin otherwise | `status,per_page,page` | Students receive published lessons only; owner/admin may filter status | 404 |
+| POST | `/api/v1/courses/{course}/lessons` | Create lesson with a YouTube video and source locale | Owner instructor or admin | `title,video_url,description,content,content_locale,order,duration,learning_objectives,status`, optional translation fields | 201 lesson | 403,422 |
 | POST | `/api/v1/courses/{course}/students` | Add an existing active student to a course | Course owner instructor or admin | `{"email":"student@example.com"}` | 201 enrollment | 403,409,422 |
 | GET | `/api/v1/lessons/{lesson}` | Lesson details | Enforced by course status/ownership | Path ID | Lesson, materials, quizzes | 404 |
 | PUT/PATCH | `/api/v1/lessons/{lesson}` | Update lesson | Owner or admin | Editable lesson fields | Updated lesson | 403,422 |

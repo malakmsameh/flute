@@ -13,6 +13,7 @@ Watter is a Laravel and React foundation for a music-learning marketplace. The c
 
 - Separate student, instructor, and admin account tables and authentication guards.
 - Course marketplace schema for categories, instructors, courses, lessons, and lesson materials.
+- Bilingual course and lesson content, instrument/subject categories, featured and popular course catalog endpoints, thumbnail uploads, and an instructor-to-admin course review lifecycle.
 - Learning records for enrollments, lesson progress, lesson-based quizzes, questions, options, attempts, and answers.
 - Financial records for payment attempts and 15% enrollment commissions.
 - Course and instructor reviews, private conversation/message records, notifications, badges, and certificates.
@@ -78,13 +79,19 @@ The full request and response reference is in [API_ENDPOINTS.md](docs/api/API_EN
 ### Courses
 
 - `GET /api/v1/courses`
+- `GET /api/v1/courses/featured`
+- `GET /api/v1/courses/popular`
 - `POST /api/v1/courses`
 - `GET /api/v1/courses/{course}`
 - `PUT /api/v1/courses/{course}`
 - `PATCH /api/v1/courses/{course}`
 - `DELETE /api/v1/courses/{course}`
 - `POST /api/v1/courses/{course}/publish`
+- `POST /api/v1/courses/{course}/submit`
+- `POST /api/v1/courses/{course}/review`
+- `POST /api/v1/courses/{course}/thumbnail`
 - `POST /api/v1/courses/{course}/unpublish`
+- `POST /api/v1/courses/{course}/archive`
 
 ### Lessons and materials
 
@@ -248,6 +255,7 @@ Set the database connection details in `backend/.env`, then run:
 ```bash
 php artisan migrate
 php artisan db:seed
+php artisan storage:link
 php artisan serve --port=8001
 ```
 
@@ -285,9 +293,9 @@ These credentials are for local development and testing only. **Never use them i
 
 | Account | Email | Password | Guard |
 |---|---|---|---|
-| Admin | `admin@example.com` | `admin@12345` | `admin` |
-| Instructor | `test1@gmail.com`, `test2@gmail.com`, `test3@gmail.com` | `test@12345` | `instructor` |
-| Student | `std1@gmail.com`, `std2@gmail.com` | `std@12345` | `web` |
+| Admin | `admin@example.com` | `Admin@12345` | `admin` |
+| Instructor | `instructor1@example.com` through `instructor3@example.com` | `Instructor@12345` | `instructor` |
+| Student | `student1@example.com` through `student5@example.com` | `Student@12345` | `web` |
 
 Seeded passwords are stored as Laravel hashes. The seeder also creates additional student fixture records to support the sample dataset.
 

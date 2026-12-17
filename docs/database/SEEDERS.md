@@ -10,10 +10,10 @@ php artisan db:seed
 The repeatable seeder creates:
 
 - one development admin
-- six categories
+- seventeen active categories: sixteen instruments and Music Theory
 - two approved instructors and one pending instructor
 - five students
-- six courses with published/draft states
+- seven courses with published, draft, and pending-review states
 - lessons, materials and published lesson quizzes
 - active, completed and pending enrollments
 - lesson progress
@@ -31,15 +31,17 @@ These credentials are for local development and testing only. Never use them in 
 
 - Admin:
   - Email: `admin@example.com`
-  - Password: `admin@12345`
+  - Password: `Admin@12345`
 - Instructors (authenticate with the `instructor` guard):
-  - `test1@gmail.com`
-  - `test2@gmail.com`
-  - `test3@gmail.com`
-  - Password for all: `test@12345`
-- Students (authenticate with the `web` guard):
-  - `std1@gmail.com`
-  - `std2@gmail.com`
-  - Password for both: `std@12345`
+  - `instructor1@example.com`
+  - `instructor2@example.com`
+  - `instructor3@example.com`
+  - Password for all: `Instructor@12345`
+- Students (authenticate with the `web` guard): `student1@example.com` through `student5@example.com`
+  - Password for all: `Student@12345`
 
-The seeder also keeps three additional student fixture accounts so the sample dataset has at least five students. All account passwords are stored as Laravel hashes.
+All account passwords are stored as Laravel hashes. These accounts are development-only; never use them in production.
+
+Instrument categories seeded from the team list: Guitar, Cello, Piano, Melodica, Drums, Riq, Flute, Violin, Oud, Accordion, Qanun, Rababa, Qirba (Bagpipe), Tabla, Daf, and Nay. Music Theory is seeded separately as a subject category. Each has Arabic and English display names.
+
+Each development student is assigned one seeded instrument interest through `student_category_preferences`, so the recommendations endpoint returns personalized results immediately in the development database. Students can replace or clear interests through `PUT /api/v1/students/me/category-preferences`.
