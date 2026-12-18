@@ -35,7 +35,7 @@ class LessonController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'content' => ['nullable', 'string'],
-            'video_url' => ['required', 'url', 'max:2048', 'regex~^https?://(www\\.)?(youtube\\.com|youtu\\.be)/~i'],
+            'video_url' => ['required_if:status,published', 'nullable', 'url', 'max:2048', 'regex:~^https?://(www\\.)?(youtube\\.com|youtu\\.be)/~i'],
             'order' => ['required', 'integer', 'min:1'],
             'duration' => ['sometimes', 'integer', 'min:0'],
             'learning_objectives' => ['nullable', 'array'],
@@ -85,7 +85,7 @@ class LessonController extends Controller
             'title' => ['sometimes', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'content' => ['nullable', 'string'],
-            'video_url' => ['sometimes', 'required', 'url', 'max:2048', 'regex~^https?://(www\\.)?(youtube\\.com|youtu\\.be)/~i'],
+            'video_url' => ['sometimes', 'nullable', 'url', 'max:2048', 'regex:~^https?://(www\\.)?(youtube\\.com|youtu\\.be)/~i'],
             'order' => ['sometimes', 'integer', 'min:1'],
             'duration' => ['sometimes', 'integer', 'min:0'],
             'learning_objectives' => ['nullable', 'array'],
@@ -101,6 +101,9 @@ class LessonController extends Controller
             'translation_status' => ['sometimes', 'in:not_requested,pending_review,approved,rejected'],
             'status' => ['sometimes', 'in:draft,published,archived'],
         ]);
+        $nextStatus = $validated['status'] ?? $lesson->status;
+        $nextVideo = array_key_exists('video_url', $validated) ? $validated['video_url'] : $lesson->video_url;
+        abort_if($nextStatus === 'published' && blank($nextVideo), 422, 'Add a YouTube URL before marking this lesson ready.');
         if (isset($validated['order'])) {
             abort_if($lesson->course->lessons()->where('order', $validated['order'])->whereKeyNot($lesson->id)->exists(), 422, 'A lesson already uses this order.');
         }

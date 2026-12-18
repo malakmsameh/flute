@@ -27,8 +27,10 @@ class CourseController extends Controller
             'level' => ['sometimes', 'in:beginner,intermediate,advanced'],
             'min_price' => ['sometimes', 'numeric', 'min:0'],
             'max_price' => ['sometimes', 'numeric', 'min:0'],
+            'currency' => ['sometimes', 'string', 'size:3'],
             'status' => ['sometimes', 'in:'.implode(',', self::STATUSES)],
             'featured' => ['sometimes', 'boolean'],
+            'public_only' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'in:date,price,title,popularity,featured'],
             'direction' => ['sometimes', 'in:asc,desc'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -79,11 +81,16 @@ class CourseController extends Controller
         if (isset($filters['max_price'])) {
             $query->where('price', '<=', $filters['max_price']);
         }
+        if (isset($filters['currency'])) {
+            $query->where('currency', strtoupper($filters['currency']));
+        }
         if (isset($filters['featured'])) {
             $query->where('is_featured', $filters['featured']);
         }
 
-        if ($accountType === 'instructor') {
+        if ($filters['public_only'] ?? false) {
+            $query->where('status', 'published');
+        } elseif ($accountType === 'instructor') {
             abort_unless($account->approval_status === 'approved' && $account->status === 'active', 403, 'Instructor account must be approved and active.');
             $query->where('instructor_id', $account->id);
             if (isset($filters['status'])) {
@@ -116,14 +123,14 @@ class CourseController extends Controller
 
     public function featured(Request $request): JsonResponse
     {
-        $request->merge(['featured' => true, 'sort' => 'featured']);
+        $request->merge(['featured' => true, 'sort' => 'featured', 'public_only' => true]);
 
         return $this->index($request);
     }
 
     public function popular(Request $request): JsonResponse
     {
-        $request->merge(['sort' => 'popularity']);
+        $request->merge(['sort' => 'popularity', 'public_only' => true]);
 
         return $this->index($request);
     }
@@ -212,6 +219,9 @@ class CourseController extends Controller
         }
         $contentLocale = $validated['content_locale'] ?? $course->source_locale;
         unset($validated['content_locale']);
+        $sourceChanged = $contentLocale === $course->source_locale
+            && ((isset($validated['title']) && $validated['title'] !== $course->title)
+                || (isset($validated['description']) && $validated['description'] !== $course->description));
         if (isset($validated['title'])) {
             $validated['title_'.$contentLocale] = $validated['title'];
             if ($contentLocale !== $course->source_locale) {
@@ -224,9 +234,7 @@ class CourseController extends Controller
                 unset($validated['description']);
             }
         }
-        if ($contentLocale === $course->source_locale
-            && (isset($validated['title']) || isset($validated['description']))
-            && ! isset($validated['translation_status'])) {
+        if ($sourceChanged && ! isset($validated['translation_status'])) {
             $validated['translation_status'] = 'not_requested';
         }
         if (($validated['translation_status'] ?? null) === 'approved') {
@@ -251,7 +259,7 @@ class CourseController extends Controller
         abort_unless($instructor instanceof Instructor && $instructor->id === $course->instructor_id, 403, 'You can only submit your own courses.');
         abort_unless($instructor->approval_status === 'approved' && $instructor->status === 'active', 403, 'Instructor account must be approved and active.');
         abort_unless(in_array($course->status, ['draft', 'rejected'], true), 409, 'Only draft or rejected courses can be submitted for review.');
-        abort_unless($course->lessons()->exists(), 422, 'Add at least one lesson before submitting this course.');
+        abort_unless($course->lessons()->where('status', 'published')->exists(), 422, 'Mark at least one lesson ready before submitting this course.');
 
         $course->update([
             'status' => 'pending_review',
@@ -272,6 +280,9 @@ class CourseController extends Controller
             'decision' => ['required', 'in:approve,reject'],
             'feedback' => ['required_if:decision,reject', 'nullable', 'string', 'max:2000'],
         ]);
+        if ($validated['decision'] === 'approve') {
+            abort_unless($course->lessons()->where('status', 'published')->exists(), 422, 'Mark at least one lesson ready before publishing this course.');
+        }
         $admin = AccountContext::account();
 
         $course->update([
@@ -298,6 +309,7 @@ class CourseController extends Controller
     {
         abort_unless(AccountContext::type() === 'admin', 403, 'Only administrators can approve and publish courses.');
         abort_unless($course->status === 'pending_review', 409, 'Only courses awaiting review can be published.');
+        abort_unless($course->lessons()->where('status', 'published')->exists(), 422, 'Mark at least one lesson ready before publishing this course.');
         $course->update([
             'status' => 'published',
             'reviewed_at' => now(),
