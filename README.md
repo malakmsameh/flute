@@ -1,11 +1,11 @@
-# Flute
+# Watter (وتر)
 
-Flute is a Laravel and React foundation for a music-learning marketplace. The current work establishes the domain database, account guards, seed data, and Arabic/English interface localization.
+Watter is a Laravel and React foundation for a music-learning marketplace. The current work establishes the domain database, account guards, seed data, and Arabic/English interface localization.
 
 ## Design
 
-- [Open the Flute Figma project](https://stitch.google.com/projects/3871846714944316413)
-- [Open the Flute Trello board](https://trello.com/b/6b22cce9404cf19a7d990680)
+- [Open the Watter Figma project](https://stitch.google.com/projects/3871846714944316413)
+- [Open the Watter Trello board](https://trello.com/b/6b22cce9404cf19a7d990680)
 
 ## Current features
 
@@ -13,6 +13,7 @@ Flute is a Laravel and React foundation for a music-learning marketplace. The cu
 
 - Separate student, instructor, and admin account tables and authentication guards.
 - Course marketplace schema for categories, instructors, courses, lessons, and lesson materials.
+- Bilingual course and lesson content, instrument/subject categories, featured and popular course catalog endpoints, thumbnail uploads, and an instructor-to-admin course review lifecycle.
 - Learning records for enrollments, lesson progress, lesson-based quizzes, questions, options, attempts, and answers.
 - Financial records for payment attempts and 15% enrollment commissions.
 - Course and instructor reviews, private conversation/message records, notifications, badges, and certificates.
@@ -29,8 +30,8 @@ Flute is a Laravel and React foundation for a music-learning marketplace. The cu
 
 ### Current implementation boundaries
 
-- The React app currently provides the localized public landing page and language preference behavior.
-- Authentication screens and flows, dashboards, course/LMS pages, chat UI, and admin pages are not implemented yet. The configured guards and database schema are foundations for those features, not complete user-facing functionality.
+- The React app includes separate instructor and admin sign-in pages, an instructor course workspace, and admin review/catalog/account pages. Instructor tools cover course and lesson management, YouTube lesson URLs, lesson material uploads, quizzes and answers, and course enrollment management.
+- Instructor and admin sign-in use their Laravel session guards. Student registration and password-reset screens, student learning pages, chat UI, and analytics remain outside the implemented screens.
 - AI course and quiz generation integrations are not implemented. Unconfirmed AI output is not persisted.
 - Business rules that require cross-record authorization or workflow checks must be enforced by future application services/controllers; see the database business rules documentation.
 
@@ -38,6 +39,7 @@ Flute is a Laravel and React foundation for a music-learning marketplace. The cu
 
 The Laravel REST API base URL is `/api/v1`. Locale preferences use `/api/preferences/locale`.
 Every endpoint returns JSON and uses the existing `web`, `instructor`, or `admin` session guard.
+Instructor/admin sign-in uses `POST /api/v1/auth/{instructor|admin}/login`; the dashboards load the authenticated role from `GET /api/v1/session`.
 
 The full request and response reference is in [API_ENDPOINTS.md](docs/api/API_ENDPOINTS.md).
 
@@ -77,13 +79,19 @@ The full request and response reference is in [API_ENDPOINTS.md](docs/api/API_EN
 ### Courses
 
 - `GET /api/v1/courses`
+- `GET /api/v1/courses/featured`
+- `GET /api/v1/courses/popular`
 - `POST /api/v1/courses`
 - `GET /api/v1/courses/{course}`
 - `PUT /api/v1/courses/{course}`
 - `PATCH /api/v1/courses/{course}`
 - `DELETE /api/v1/courses/{course}`
 - `POST /api/v1/courses/{course}/publish`
+- `POST /api/v1/courses/{course}/submit`
+- `POST /api/v1/courses/{course}/review`
+- `POST /api/v1/courses/{course}/thumbnail`
 - `POST /api/v1/courses/{course}/unpublish`
+- `POST /api/v1/courses/{course}/archive`
 
 ### Lessons and materials
 
@@ -213,7 +221,7 @@ The full request and response reference is in [API_ENDPOINTS.md](docs/api/API_EN
 - `backend/database/seeders/` creates repeatable development accounts and sample data.
 - `backend/tests/Feature/` tests API behavior.
 - `docs/api/API_ENDPOINTS.md` documents request bodies, responses, and errors.
-- `frontend/src/` is the separate React application and does not implement Axios yet.
+- `frontend/src/` is the separate React application and uses a shared fetch client for the Laravel API.
 
 ## Request flow
 
@@ -247,6 +255,7 @@ Set the database connection details in `backend/.env`, then run:
 ```bash
 php artisan migrate
 php artisan db:seed
+php artisan storage:link
 php artisan serve --port=8001
 ```
 
@@ -284,9 +293,9 @@ These credentials are for local development and testing only. **Never use them i
 
 | Account | Email | Password | Guard |
 |---|---|---|---|
-| Admin | `admin@example.com` | `admin@12345` | `admin` |
-| Instructor | `test1@gmail.com`, `test2@gmail.com`, `test3@gmail.com` | `test@12345` | `instructor` |
-| Student | `std1@gmail.com`, `std2@gmail.com` | `std@12345` | `web` |
+| Admin | `admin@example.com` | `Admin@12345` | `admin` |
+| Instructor | `instructor1@example.com` through `instructor3@example.com` | `Instructor@12345` | `instructor` |
+| Student | `student1@example.com` through `student5@example.com` | `Student@12345` | `web` |
 
 Seeded passwords are stored as Laravel hashes. The seeder also creates additional student fixture records to support the sample dataset.
 
@@ -295,7 +304,7 @@ Seeded passwords are stored as Laravel hashes. The seeder also creates additiona
 The public app restores the account’s saved locale on load and when the window regains focus. If a future authentication flow logs a user in without a page reload, notify the app after authentication:
 
 ```js
-window.dispatchEvent(new Event('flute:authenticated'))
+window.dispatchEvent(new Event('watter:authenticated'))
 ```
 
 The existing authentication flow should continue to use its active `web`, `instructor`, or `admin` guard. The locale endpoint derives the account from that authenticated guard; it does not accept an account ID from the client.

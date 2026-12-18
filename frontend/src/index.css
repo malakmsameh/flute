@@ -1,20 +1,20 @@
 :root {
   font-family: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
-  color: #242a25;
-  background: #f8f6f0;
+  color: #001f34;
+  background: #fff8f3;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --cream: #f8f6f0;
-  --ink: #242a25;
-  --muted: #6a716b;
-  --green: #2b5144;
-  --green-dark: #203d35;
-  --terracotta: #a45b3e;
-  --line: #e3e0d7;
-  --card: #fbfaf6;
-  --art-bg: #ddded2;
+  --cream: #fff8f3;
+  --ink: #001f34;
+  --muted: #667580;
+  --green: #001f34;
+  --green-dark: #00314f;
+  --terracotta: #8e4e00;
+  --line: #f0e5dc;
+  --card: #ffffff;
+  --art-bg: #f7e5d2;
 }
 
 * {
@@ -33,19 +33,22 @@ body {
 }
 
 button,
-a {
+a,
+input,
+select,
+textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #bd7958;
+  outline: 3px solid #8e4e00;
   outline-offset: 3px;
 }
 
 ::selection {
   color: white;
-  background: #2b5144;
+  background: #001f34;
 }
 
 [dir="rtl"] body {

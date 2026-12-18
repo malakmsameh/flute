@@ -82,10 +82,8 @@ class User extends Authenticatable implements HasLocalePreference
             ->withTimestamps();
     }
 
-//student preferrness
     public function preferredCategories(): BelongsToMany
-{
-    return $this->belongsToMany(Category::class, 'user_categories')
-        ->withTimestamps();
-}
+    {
+        return $this->belongsToMany(Category::class, 'student_category_preferences')->withTimestamps();
+    }
 }

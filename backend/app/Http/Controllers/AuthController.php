@@ -11,9 +11,90 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
+use App\Support\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
+  
+  
+      public function instructorLogin(Request $request): JsonResponse
+    {
+        return $this->sessionLogin($request, 'instructor');
+    }
+
+    public function adminLogin(Request $request): JsonResponse
+    {
+        return $this->sessionLogin($request, 'admin');
+    }
+
+    public function instructorLogout(Request $request): JsonResponse
+    {
+        return $this->sessionLogout($request, 'instructor');
+    }
+
+    public function adminLogout(Request $request): JsonResponse
+    {
+        return $this->sessionLogout($request, 'admin');
+    }
+
+    private function sessionLogin(Request $request, string $guard): JsonResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Auth::guard($guard)->attempt($credentials)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The email or password is incorrect.',
+                'errors' => [],
+            ], 422);
+        }
+
+        $account = Auth::guard($guard)->user();
+
+        $allowed = $account instanceof Admin
+            ? $account->status === 'active'
+            : (
+                $account instanceof Instructor
+                && $account->status === 'active'
+                && $account->approval_status === 'approved'
+            );
+
+        if (! $allowed) {
+            Auth::guard($guard)->logout();
+
+            return response()->json([
+                'success' => false,
+                'message' => $account instanceof Instructor
+                    ? 'Instructor access is available after approval and activation.'
+                    : 'This administrator account is inactive.',
+                'errors' => [],
+            ], 403);
+        }
+
+        $request->session()->regenerate();
+
+        return ApiResponse::success([
+            'id' => $account->id,
+            'name' => $account->name,
+            'role' => $guard,
+        ], 'Signed in successfully.');
+    }
+
+    private function sessionLogout(Request $request, string $guard): JsonResponse
+    {
+        Auth::guard($guard)->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return ApiResponse::success(null, 'Signed out successfully.');
+    }
+  
+  
     public function register(Request $request)
     {
         $data = $request->validate([
