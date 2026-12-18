@@ -3,16 +3,16 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { enrollInCourse, fetchCoursePage } from './coursePageSlice'
 import StudentCourseLayout from './StudentCourseLayout'
+import CourseReviewPanel from './CourseReviewPanel'
 import './discovery.css'
 
 export default function CourseDetailsPage({ courseId }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'ar'
   const dispatch = useDispatch()
-  const { course, reviews, student, enrollment, loading, enrolling, loadError, enrollError, notice } =
+  const { course, student, enrollment, loading, enrolling, loadError, enrollError, notice } =
     useSelector((state) => state.coursePage)
   const [localNotice, setLocalNotice] = useState('')
-  const rating = Number(course?.reviews_avg_rating || 0)
   const lessons = course?.lessons || []
 
   useEffect(() => {
@@ -90,21 +90,7 @@ export default function CourseDetailsPage({ courseId }) {
             ) : <p className="muted-note">{t('noLessonsYet')}</p>}
           </section>
 
-          <section className="detail-section">
-            <p className="eyebrow">{t('studentReviews')}</p>
-            <h2>★ {rating > 0 ? rating.toFixed(1) : t('noRatings')}</h2>
-            {reviews.length ? (
-              <div className="review-list">
-                {reviews.map((review) => (
-                  <article className="review-card" key={review.id}>
-                    <strong>{review.enrollment?.user?.name || t('student')}</strong>
-                    <span aria-label={t('ratingOutOfFive')}>{'★'.repeat(Number(review.rating))}</span>
-                    {review.comment && <p>{review.comment}</p>}
-                  </article>
-                ))}
-              </div>
-            ) : <p className="muted-note">{t('noCourseReviews')}</p>}
-          </section>
+          <CourseReviewPanel />
         </div>
 
         <aside className="course-detail-sidebar">

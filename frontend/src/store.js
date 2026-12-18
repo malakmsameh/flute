@@ -1,27 +1,31 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import { persistReducer, persistStore } from 'redux-persist'
 import storageSession from 'redux-persist/lib/storage/session'
+
 import authReducer from './auth/authSlice'
+import preferencesReducer from './auth/preferencesSlice'
 import coursesReducer from './courses/coursesSlice'
 import catalogReducer from './courses/catalogSlice'
 import homeReducer from './courses/homeSlice'
 import coursePageReducer from './courses/coursePageSlice'
-import preferencesReducer from './auth/preferencesSlice'
+import adminReducer from './admin/adminSlice'
+import instructorDashboardReducer from './instructor/instructorSlice'
 
 const authPersistConfig = {
   key: 'auth',
   storage: storageSession,
   whitelist: ['account', 'accountType', 'token', 'isAuthenticated'],
-
 }
 
 const rootReducer = combineReducers({
   auth: persistReducer(authPersistConfig, authReducer),
-    preferences: preferencesReducer,
+  preferences: preferencesReducer,
   courses: coursesReducer,
   catalog: catalogReducer,
   homeDiscovery: homeReducer,
   coursePage: coursePageReducer,
+  admin: adminReducer,
+  instructorDashboard: instructorDashboardReducer,
 })
 
 export const store = configureStore({

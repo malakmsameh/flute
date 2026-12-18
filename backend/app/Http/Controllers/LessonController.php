@@ -89,6 +89,12 @@ class LessonController extends Controller
         $lesson->navigation = $overview['lessons'];
         $lesson->can_manage = $overview['can_manage'];
 
+        $lesson->load(['quizzes' => function ($query) use ($lesson) {
+            if (! Learning::manages($lesson->course)) {
+                $query->where('status', 'published');
+            }
+        }]);
+
         return ApiResponse::success($this->localizeLesson($lesson));
     }
 
@@ -156,6 +162,7 @@ class LessonController extends Controller
     public function destroy(Lesson $lesson): JsonResponse
     {
         $this->authorizeCourseManage($lesson->course);
+        abort_if($lesson->quizzes()->has('attempts')->exists(), 409, __('quiz.locked'));
         $lesson->delete();
 
         return ApiResponse::success(null, 'Lesson deleted successfully.');

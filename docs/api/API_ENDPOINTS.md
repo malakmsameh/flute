@@ -19,6 +19,8 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 | GET | `/api/preferences/locale` | Get locale preference | Optional | No body | `{"locale":"ar","authenticated":false}` | 401 |
 | PUT | `/api/preferences/locale` | Set locale preference | Optional | `{"locale":"ar\|en"}` | Locale response | 422 |
 | GET | `/api/v1/session` | Get the current account role and dashboard access state | Any authenticated account | No body | Account ID, name, role, and instructor approval state when applicable | 401 |
+| POST | `/api/v1/auth/student/login` | Sign in an active student using the `web` session guard | Public (CSRF required) | `email,password` | Student session with `role: student` | 403,422,429 |
+| POST | `/api/v1/auth/student/logout` | Sign out student | Student | No body | Session invalidated | 401,403 |
 | POST | `/api/v1/auth/instructor/login` | Sign in an approved active instructor | Public | `email,password` | Instructor session | 403,422 |
 | POST | `/api/v1/auth/admin/login` | Sign in an active admin | Public | `email,password` | Admin session | 403,422 |
 | POST | `/api/v1/auth/instructor/logout` | Sign out instructor | Instructor | No body | Session invalidated | 200 |
@@ -119,37 +121,48 @@ Free courses become `active`; paid courses become `pending`. Clients cannot set 
 
 ## Quizzes and questions
 
-| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
-|---|---|---|---|---|---|---|
-| GET | `/api/v1/lessons/{lesson}/quizzes` | List lesson quizzes | Published for students; owner/admin draft access | Path lesson ID | Quiz array | 403 |
-| POST | `/api/v1/lessons/{lesson}/quizzes` | Create quiz | Course owner or admin | `title,description,passing_score,total_marks,time_limit,status` | 201 quiz | 403,422 |
-| GET | `/api/v1/quizzes/{quiz}` | Quiz details | Published; owner/admin draft access | Path ID | Quiz/questions/options | 404 |
-| PUT/PATCH | `/api/v1/quizzes/{quiz}` | Update quiz | Course owner or admin | Editable fields | Updated quiz | 403,422 |
-| DELETE | `/api/v1/quizzes/{quiz}` | Delete quiz without attempts | Course owner or admin | Path ID | Success | 403,409 |
-| POST | `/api/v1/quizzes/{quiz}/publish` | Publish quiz | Course owner or admin | Path ID | Updated quiz | 403 |
-| POST | `/api/v1/quizzes/{quiz}/archive` | Archive quiz | Course owner or admin | Path ID | Updated quiz | 403 |
-| GET | `/api/v1/quizzes/{quiz}/questions` | List questions | Published/owner rules | Path ID | Questions/options | 404 |
-| POST | `/api/v1/quizzes/{quiz}/questions` | Create question | Course owner or admin | `question_text,question_type,marks,explanation,order` | 201 question | 403,422 |
-| GET | `/api/v1/questions/{question}` | Question details | Student/owner/admin | Path ID | Question/options | 404 |
-| PUT/PATCH | `/api/v1/questions/{question}` | Update question | Course owner or admin | Editable fields | Updated question | 403,422 |
-| DELETE | `/api/v1/questions/{question}` | Delete question without answers | Course owner or admin | Path ID | 403,409 |
-| POST | `/api/v1/questions/{question}/reorder` | Reorder question | Course owner or admin | `{"order":2}` | Updated question | 403,422 |
-| GET | `/api/v1/questions/{question}/options` | List options | Authorized user | Path ID | Option array | 404 |
-| POST | `/api/v1/questions/{question}/options` | Create option | Course owner or admin | `{"option_text":"Option","is_correct":true}` | 201 option | 403,422 |
-| PUT/PATCH | `/api/v1/options/{option}` | Update option | Course owner or admin | `option_text,is_correct` | Updated option | 403,422 |
-| DELETE | `/api/v1/options/{option}` | Delete option | Course owner or admin | Path ID | Success | 403 |
+Quiz managers are active admins or active, approved instructors owning the lesson's course. Student reads require an active student, active/completed enrollment, and a published course, lesson and quiz. Quiz endpoints require authentication (401 for guests, 403 for denied roles/ownership/enrollment, 404 for missing/unavailable resources). Browser mutations require the existing session cookie and CSRF header.
 
-`is_correct` is omitted from student question payloads until submission/results.
+| Method | URL | Role | Body/query | Successful data | Additional errors |
+|---|---|---|---|---|---|
+| GET | `/api/v1/lessons/{lesson}/quizzes` | Manager or eligible student | Instructor: `per_page` (1–100, default 10), `page` (min 1) | Paginated quizzes for instructor; array for student/admin; `questions_count` included | 422 |
+| POST | `/api/v1/lessons/{lesson}/quizzes` | Manager | Quiz create fields below | 201 quiz | 422 |
+| GET | `/api/v1/quizzes/{quiz}` | Manager or eligible student | None | Quiz with ordered questions/options | |
+| PUT/PATCH | `/api/v1/quizzes/{quiz}` | Manager | Editable quiz fields below | Updated quiz | 409,422 |
+| DELETE | `/api/v1/quizzes/{quiz}` | Manager | None | `null` | 409 |
+| POST | `/api/v1/quizzes/{quiz}/publish` | Manager | None | Published quiz | 422 |
+| POST | `/api/v1/quizzes/{quiz}/archive` | Manager | None | Archived quiz | |
+| GET | `/api/v1/quizzes/{quiz}/questions` | Manager or eligible student | None | Ordered questions with options | |
+| POST | `/api/v1/quizzes/{quiz}/questions` | Manager | Question fields below | 201 question | 409,422 |
+| GET | `/api/v1/questions/{question}` | Manager or eligible student | None | Question with options | |
+| PUT/PATCH | `/api/v1/questions/{question}` | Manager | Editable question fields | Updated question with options | 409,422 |
+| DELETE | `/api/v1/questions/{question}` | Manager | None | `null` | 409 |
+| POST | `/api/v1/questions/{question}/reorder` | Manager | `{"order":2}` | Updated question | 409,422 |
+| GET | `/api/v1/questions/{question}/options` | Manager or eligible student | None | Option array | |
+| POST | `/api/v1/questions/{question}/options` | Manager | `{"option_text":"Option","is_correct":true}` | 201 option | 409,422 |
+| PUT/PATCH | `/api/v1/options/{option}` | Manager | `option_text,is_correct` | Updated option | 409,422 |
+| DELETE | `/api/v1/options/{option}` | Manager | None | `null` | 409 |
+
+Quiz create body: `title` (required string, max 255), `description` (nullable string), `passing_score` (required integer 0–100, percentage), `total_marks` (required integer ≥1), `time_limit` (nullable integer 1–525600, minutes), `max_attempts` (nullable integer 1–100000), `status` (optional `draft` or `archived`, defaults to draft). Manual creation sets `generated_by_ai` to false. On update these fields are optional and `published` is also permitted. Null limits mean unlimited. Once any attempt exists only status may be changed; quiz/lesson deletion and question/option mutations are blocked (409).
+
+Question body: required `question_text` (string), `question_type` (`multiple_choice`, `true_false`, `short_answer`), `order` (positive integer unique within quiz); optional `marks` (positive integer, default 1), `explanation` (nullable string). Update fields are optional. Reorder does not swap occupied positions. Option body: `option_text` (required string, max 1000 on create), `is_correct` (optional boolean, default false); update accepts either field. Questions/options are editable only in draft quizzes without attempts.
+
+Publication checks: at least one question; sum of marks equals total marks; exactly one correct option per question; normalized option texts distinct; ≥2 multiple-choice options, exactly 2 true/false options, exactly 1 short-answer key option. Invalid configurations return 422. Student questions contain only `id`, `quiz_id`, `question_text`, `question_type`, `order`, `marks`, `options`. Student option fields: `id`, `question_id`, `option_text`; short-answer options are empty. Correct flags and explanations are never included in student question payloads.
 
 ## Quiz attempts
 
-| Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
-|---|---|---|---|---|---|---|
-| POST | `/api/v1/quizzes/{quiz}/attempts` | Start attempt | Enrolled active/completed student | Path quiz ID | 201 attempt and questions | 403,409 |
-| GET | `/api/v1/quiz-attempts` | Student attempt history | Student | `per_page,page` | Paginated attempts | 403 |
-| GET | `/api/v1/quiz-attempts/{attempt}` | Attempt details/results | Attempt student, course instructor, or admin | Path ID | Attempt and answers | 403,404 |
-| PUT | `/api/v1/quiz-attempts/{attempt}/answers` | Save answers | Attempt student only | `{"answers":[{"question_id":1,"selected_option_id":2,"answer_text":null}]}` | Saved answers | 403,409,422 |
-| POST | `/api/v1/quiz-attempts/{attempt}/submit` | Submit/grade attempt | Attempt student only | No body | Score, passed status, feedback | 403,409 |
+| Method | URL | Role | Body/query | Successful data | Additional errors |
+|---|---|---|---|---|---|
+| POST | `/api/v1/quizzes/{quiz}/attempts` | Eligible student | None | 201 new or 200 resumed: `{attempt,questions}` | 409,422 |
+| GET | `/api/v1/quiz-attempts` | Active student | `quiz_id` (optional positive integer), `per_page` (1–100, default 15), `page` | Paginated accessible personal attempts | 422 |
+| GET | `/api/v1/quiz-attempts/{attempt}` | Attempt student or manager | None | `{attempt,answers}` | |
+| PUT | `/api/v1/quiz-attempts/{attempt}/answers` | Eligible attempt student | `{"answers":[{"question_id":1,"selected_option_id":2},{"question_id":3,"answer_text":"C Major"}]}` | Saved answers array | 409,422 |
+| POST | `/api/v1/quiz-attempts/{attempt}/submit` | Eligible attempt student | None | `{attempt,score,percentage,passed,answers}` | 409,422 |
+| GET | `/api/v1/quizzes/{quiz}/grades` | Manager | `per_page` (1–100, default 15), `page` | Paginated summaries plus `student:{id,name}` | 422 |
+
+Attempt summary fields: `id`, `quiz_id`, `user_id`, `attempt_number`, `score`, `total_marks`, `started_at`, `submitted_at`, `status`, `created_at`, `updated_at`, `quiz` (id, title, lesson_id, total_marks, passing_score, max_attempts, time_limit), `expires_at`, `percentage`, `passed`. Dates are serialized timestamps; `expires_at` is null for unlimited time; percentage and passed are null until graded. Current statuses: `in_progress`, `graded`, `expired` (legacy records may be `submitted`). Resume returns the same attempt and questions; use attempt detail to restore saved answers.
+
+Save answers accepts a nonempty list of distinct `question_id` values. Questions must belong to the attempt quiz. Choice questions require a matching `selected_option_id` and null/omitted `answer_text`; short answers require nonblank `answer_text` (max 1000) and null/omitted `selected_option_id`. Save upserts answers; invalid batches roll back. Saved answer data includes IDs, selected option, answer text, and safe question metadata. Only graded results additionally include `marks_awarded`, `is_correct`, `grading_feedback`, and the question explanation. Submission requires every question answered, grades server-side, and rejects duplicate/closed submissions with 409. Expired attempts consume the configured limit. Short-answer grading is case-insensitive and trim-normalized, without AI.
 
 ## Payments and commissions
 
@@ -169,9 +182,13 @@ No payment create, status update, or commission amount/rate endpoints are implem
 | Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/courses/{course}/reviews` | Course reviews | Public | `page,per_page` | Paginated course reviews | 404 |
+| GET | `/api/v1/courses/{course}/my-review` | Fetch the signed-in student's review for this course | Eligible student | No body | Review or `null` | 401,403 |
 | POST | `/api/v1/courses/{course}/reviews` | Create course review | Eligible student | `{"rating":5,"comment":"..."}` | 201 review | 403,422 |
 | PUT/PATCH | `/api/v1/reviews/{review}` | Update course review | Review owner or admin | `rating,comment` | Updated review | 403,422 |
 | DELETE | `/api/v1/reviews/{review}` | Delete course review | Review owner or admin | Path ID | Success | 403 |
+| POST | `/api/v1/reviews/{review}/report` | Report a course review | Signed-in student or instructor, excluding its author | `{"reason":"..."}` | 201 report | 403,409,422 |
+| GET | `/api/v1/admin/reported-reviews` | List pending review reports | Admin | `page,per_page` | Paginated reports | 403,422 |
+| POST | `/api/v1/reviews/{review}/moderate` | Dismiss a report or hide the review | Admin | `{"decision":"dismiss"}` or `{"decision":"hide"}` | Updated report | 403,409,422 |
 | GET | `/api/v1/courses/{course}/instructor-reviews` | Instructor reviews | Public | `page,per_page` | Paginated instructor reviews | 404 |
 | POST | `/api/v1/courses/{course}/instructor-reviews` | Create instructor review | Eligible student | `rating,comment` | 201 review | 403,422 |
 | PUT/PATCH | `/api/v1/instructor-reviews/{review}` | Update instructor review | Review owner or admin | `rating,comment` | Updated review | 403,422 |
