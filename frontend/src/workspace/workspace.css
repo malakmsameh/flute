@@ -170,6 +170,7 @@
 .workspace-shell .data-pagination .button { min-height:34px; border-color:var(--ws-line); color:var(--ws-ink); background:var(--ws-panel); }
 .workspace-shell .data-pagination .button:disabled { opacity:.45; }
 .workspace-shell.dashboard-app.instructor-course-shell .data-pagination .button { border-color:var(--ws-line); background:var(--ws-panel); color:var(--ws-ink); }
+.workspace-shell.admin-dashboard-shell .avatar-admin { background:var(--ws-rail); color:var(--ws-green); }
 .instructor-agenda-page { display:grid; gap:18px; }
 .agenda-page-heading { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:4px; }
 .agenda-page-heading h1 { margin:7px 0 8px; color:var(--ws-ink); font-family:Inter,Arial,sans-serif; font-size:clamp(30px,4vw,44px); letter-spacing:-.04em; }

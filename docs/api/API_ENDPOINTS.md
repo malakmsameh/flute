@@ -169,9 +169,13 @@ No payment create, status update, or commission amount/rate endpoints are implem
 | Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/courses/{course}/reviews` | Course reviews | Public | `page,per_page` | Paginated course reviews | 404 |
+| GET | `/api/v1/courses/{course}/my-review` | Fetch the signed-in student's review for this course | Eligible student | No body | Review or `null` | 401,403 |
 | POST | `/api/v1/courses/{course}/reviews` | Create course review | Eligible student | `{"rating":5,"comment":"..."}` | 201 review | 403,422 |
 | PUT/PATCH | `/api/v1/reviews/{review}` | Update course review | Review owner or admin | `rating,comment` | Updated review | 403,422 |
 | DELETE | `/api/v1/reviews/{review}` | Delete course review | Review owner or admin | Path ID | Success | 403 |
+| POST | `/api/v1/reviews/{review}/report` | Report a course review | Signed-in student or instructor, excluding its author | `{"reason":"..."}` | 201 report | 403,409,422 |
+| GET | `/api/v1/admin/reported-reviews` | List pending review reports | Admin | `page,per_page` | Paginated reports | 403,422 |
+| POST | `/api/v1/reviews/{review}/moderate` | Dismiss a report or hide the review | Admin | `{"decision":"dismiss"}` or `{"decision":"hide"}` | Updated report | 403,409,422 |
 | GET | `/api/v1/courses/{course}/instructor-reviews` | Instructor reviews | Public | `page,per_page` | Paginated instructor reviews | 404 |
 | POST | `/api/v1/courses/{course}/instructor-reviews` | Create instructor review | Eligible student | `rating,comment` | 201 review | 403,422 |
 | PUT/PATCH | `/api/v1/instructor-reviews/{review}` | Update instructor review | Review owner or admin | `rating,comment` | Updated review | 403,422 |

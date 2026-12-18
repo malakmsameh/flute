@@ -76,6 +76,7 @@ class Course extends Model
 
     public function reviews(): HasManyThrough
     {
-        return $this->hasManyThrough(Review::class, Enrollment::class, 'course_id', 'enrollment_id');
+        return $this->hasManyThrough(Review::class, Enrollment::class, 'course_id', 'enrollment_id')
+            ->where('reviews.is_hidden', false);
     }
 }

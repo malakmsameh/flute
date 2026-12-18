@@ -6,10 +6,12 @@ import AdminDashboard from './admin/pages/AdminDashboard'
 import InstructorLoginPage from './instructor/pages/InstructorLoginPage'
 import AdminLoginPage from './admin/pages/AdminLoginPage'
 import AdminResourcePage from './admin/pages/AdminResourcePage'
+import AdminApprovalsPage from './admin/pages/AdminApprovalsPage'
 import WorkspacePage from './workspace/WorkspacePage'
 import CourseCatalogPage from './courses/CourseCatalogPage'
 import CourseDetailsPage from './courses/CourseDetailsPage'
 import HomeDiscovery from './courses/HomeDiscovery'
+import InstructorSettingsPage from './instructor/pages/InstructorSettingsPage'
 import './App.css'
 import './dashboard.css'
 
@@ -39,11 +41,18 @@ function App() {
   if (path === '/instructor/courses') return <InstructorDashboard mode="courses" />
   if (path === '/instructor/lessons') return <InstructorDashboard mode="lessons" />
   if (path === '/instructor/quizzes') return <InstructorDashboard mode="quizzes" />
-  if (path === '/instructor' || path.startsWith('/instructor/')) return <WorkspacePage role="instructor" page={path.split('/')[2] || 'overview'} />
-  if (path === '/admin/approvals') return <AdminDashboard />
-  if (path === '/admin') return <WorkspacePage role="admin" page="overview" />
-  if (path === '/admin/users' || path === '/admin/rewards' || path === '/admin/reports' || path === '/admin/moderation') return <WorkspacePage role="admin" page={path.split('/')[2]} />
-  if (path.startsWith('/admin/')) return <AdminResourcePage resource={path.split('/')[2]} />
+  if (path === '/instructor/settings') return <InstructorSettingsPage />
+  if (path === '/instructor/analytics') return <InstructorDashboard mode="analytics" />
+  if (path === '/instructor') return <InstructorDashboard mode="overview" />
+  if (path === '/instructor/students' || path === '/instructor/agenda' || path === '/instructor/pending') {
+    return <WorkspacePage page={path.split('/')[2]} />
+  }
+  if (path === '/admin/approvals') return <AdminApprovalsPage />
+  if (path === '/admin') return <AdminDashboard />
+  if (path.startsWith('/admin/')) {
+    const resource = path.split('/')[2]
+    return <AdminResourcePage resource={resource === 'users' ? 'students' : resource} />
+  }
   return <LandingPage />
 }
 

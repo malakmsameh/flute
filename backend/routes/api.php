@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AiCourseAssistController;
 
 use App\Http\Controllers\BadgeController;
@@ -50,6 +51,7 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::get('courses/{course}/lessons', [LessonController::class, 'index']);
     Route::get('lessons/{lesson}', [LessonController::class, 'show']);
     Route::get('courses/{course}/reviews', [ReviewController::class, 'courseIndex']);
+    Route::get('courses/{course}/my-review', [ReviewController::class, 'courseMine']);
     Route::get('courses/{course}/instructor-reviews', [ReviewController::class, 'instructorIndex']);
     Route::get('badges', [BadgeController::class, 'index']);
     Route::get('badges/{badge}', [BadgeController::class, 'show']);
@@ -76,6 +78,8 @@ Route::middleware('web')->prefix('v1')->group(function () {
 
     // Account and instructor routes from main
     Route::get('session', [AccountController::class, 'session']);
+    Route::get('admin/dashboard-summary', [AdminDashboardController::class, 'show']);
+    Route::get('admin/reported-reviews', [ReviewController::class, 'reported']);
     Route::get('instructor/dashboard-summary', [InstructorDashboardController::class, 'show']);
     Route::get('meetings', [InstructorMeetingController::class, 'index']);
     Route::get('meetings/students', [InstructorMeetingController::class, 'students']);
@@ -189,6 +193,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('reviews/{review}', [ReviewController::class, 'courseUpdate']);
     Route::patch('reviews/{review}', [ReviewController::class, 'courseUpdate']);
     Route::delete('reviews/{review}', [ReviewController::class, 'courseDestroy']);
+    Route::post('reviews/{review}/report', [ReviewController::class, 'report']);
+    Route::post('reviews/{review}/moderate', [ReviewController::class, 'moderate']);
     Route::post('courses/{course}/instructor-reviews', [ReviewController::class, 'instructorStore']);
     Route::put('instructor-reviews/{review}', [ReviewController::class, 'instructorUpdate']);
     Route::patch('instructor-reviews/{review}', [ReviewController::class, 'instructorUpdate']);
@@ -245,7 +251,7 @@ Route::prefix('v1/auth')->group(function () {
 });
 
 // Protected routes for signed-in accounts
-Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
+Route::middleware(['web', 'auth:sanctum'])->prefix('v1')->group(function () {
     Route::get('profile', [ProfileController::class, 'show']);
     Route::patch('profile', [ProfileController::class, 'update']);
     
