@@ -9,7 +9,7 @@
 - Course and lesson source text is retained in its original language. Arabic and English content fields keep translations separate; translations are suggestions until the instructor marks them reviewed. The API returns the best available content for the request locale and falls back to the source text if a translation is missing.
 - AI-generated plans should remain in frontend state until instructor confirmation. Confirmed course and lesson data can then be saved as drafts. AI provider calls and automatic translation are owned by the AI feature implementation, not this database/API foundation.
 - Course enrollment and lesson access require an active enrollment. Completed enrollments may also receive read-only access.
-- New lessons require a YouTube URL; uploaded lesson files are stored privately and downloaded through course authorization.
+- Draft lessons can be saved without a video. Marking a lesson ready requires a YouTube URL. Uploaded lesson files are stored privately and downloaded through course authorization.
 
 ## Enrollment and payment
 - Free courses may be activated without a payment.

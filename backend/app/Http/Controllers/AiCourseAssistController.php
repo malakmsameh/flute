@@ -26,10 +26,11 @@ class AiCourseAssistController extends Controller
             'learning_goals' => ['sometimes', 'array', 'max:10'],
             'learning_goals.*' => ['string', 'max:300'],
         ]);
-        abort_if(! Category::query()->whereKey($input['category_id'])->where('status', 'active')->exists(), 422, 'Choose an active course category.');
+        $category = Category::query()->whereKey($input['category_id'])->where('status', 'active')->first();
+        abort_if($category === null, 422, 'Choose an active course category.');
         $plan = $ai->generateJson(
-            'Create a practical recorded music course plan for a self-paced learner. Return JSON with title, description, and lessons array. Each lesson must have title, summary, learning_objectives array, and practice_activity. Do not claim there are live classes.',
-            $input + ['lesson_count' => $input['lesson_count'] ?? 6]
+            'Create a practical recorded music course plan for a self-paced learner. Write in the requested language and use the category name and learning goals. Return JSON with title, description, and lessons array. Each lesson must have title, summary, learning_objectives array, and practice_activity. Do not claim there are live classes.',
+            $input + ['category_name' => $category->localizedName($input['language']), 'lesson_count' => $input['lesson_count'] ?? 3]
         );
         abort_unless(is_string($plan['title'] ?? null) && is_string($plan['description'] ?? null) && is_array($plan['lessons'] ?? null), 502, 'AI response did not match the course plan format.');
         foreach ($plan['lessons'] as $lesson) {

@@ -7,6 +7,9 @@ import InstructorLoginPage from './instructor/pages/InstructorLoginPage'
 import AdminLoginPage from './admin/pages/AdminLoginPage'
 import AdminResourcePage from './admin/pages/AdminResourcePage'
 import WorkspacePage from './workspace/WorkspacePage'
+import CourseCatalogPage from './courses/CourseCatalogPage'
+import CourseDetailsPage from './courses/CourseDetailsPage'
+import HomeDiscovery from './courses/HomeDiscovery'
 import './App.css'
 import './dashboard.css'
 
@@ -28,6 +31,9 @@ function App() {
   }, [locale])
 
   const path = window.location.pathname.replace(/\/$/, '')
+  const courseDetailsMatch = path.match(/^\/courses\/(\d+)$/)
+  if (courseDetailsMatch) return <CourseDetailsPage courseId={courseDetailsMatch[1]} />
+  if (path === '/courses' || path === '/explore') return <CourseCatalogPage />
   if (path === '/instructor/login') return <InstructorLoginPage />
   if (path === '/admin/login') return <AdminLoginPage />
   if (path === '/instructor/courses') return <InstructorDashboard mode="courses" />
@@ -131,7 +137,7 @@ function LandingPage() {
           <span>{t('brand')}</span>
         </a>
         <nav className="main-nav" aria-label={t('mainNavigation')}>
-          <a href="#courses">{t('coursesNav')}</a>
+          <a href="/courses">{t('coursesNav')}</a>
           <a href="#how-it-works">{t('howItWorksNav')}</a>
           <a href="/instructor">{t('instructorDashboard')}</a>
           <a href="/admin">{t('adminDashboard')}</a>
@@ -160,7 +166,7 @@ function LandingPage() {
           <p className="eyebrow">{t('eyebrow')}</p>
           <h1>{t('heroTitle')}</h1>
           <p className="hero-description">{t('heroDescription')}</p>
-          <a className="primary-link" href="#courses">{t('exploreCourses')}</a>
+          <a className="primary-link" href="/courses">{t('exploreCourses')}</a>
         </div>
         <div className="hero-art" aria-label={t('musicIllustration')} role="img">
           <span className="music-note note-one" aria-hidden="true">♫</span>
@@ -179,6 +185,8 @@ function LandingPage() {
         </div>
         <p className="section-description">{t('coursesDescription')}</p>
       </section>
+
+      <HomeDiscovery />
 
       <section className="feature-grid" id="how-it-works" aria-label={t('featuresLabel')}>
         {features.map((feature, index) => (
