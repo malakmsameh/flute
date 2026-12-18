@@ -72,6 +72,10 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::put('instructors/{instructor}/categories/{category}', [InstructorCategoryController::class, 'update']);
     Route::delete('instructors/{instructor}/categories/{category}', [InstructorCategoryController::class, 'destroy']);
 
+    Route::get('courses/{course}/learning', [LessonController::class, 'learning']);
+    Route::get('materials/{material}/file', [LessonMaterialController::class, 'file']);
+    Route::post('courses/{course}/learning/progress', [EnrollmentController::class, 'saveLessonProgress']);
+
     // Courses and lessons
     Route::post('courses', [CourseController::class, 'store']);
     Route::post('courses/ai/plan', [AiCourseAssistController::class, 'plan']);

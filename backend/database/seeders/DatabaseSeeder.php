@@ -168,6 +168,7 @@ class DatabaseSeeder extends Seeder
             ['Oud for Beginners', 'العود للمبتدئين', 'Oud', 19.99, 'beginner', 'pending_review'],
         ];
 
+        $courseSpecs[] = ['Drums for Beginners', 'الطبول للمبتدئين', 'Drums', 0, 'beginner', 'published'];
         $courses = collect($courseSpecs)->map(function (array $spec, int $index) use ($approvedInstructors, $categories) {
             $category = $categories->firstWhere('name_en', $spec[2]);
             $instructor = $approvedInstructors[$index % $approvedInstructors->count()];
@@ -211,6 +212,7 @@ class DatabaseSeeder extends Seeder
                         'description_en' => "Core lesson {$order} for {$course->title}.",
                         'description_ar' => "الدرس {$order} من دورة {$course->title_ar}.",
                         'content' => "Lesson {$order} learning content and step-by-step exercises.",
+                        'content_type' => str_starts_with($course->title, 'Piano') ? 'piano' : 'text',
                         'content_en' => "Lesson {$order} learning content and step-by-step exercises.",
                         'content_ar' => "محتوى الدرس {$order} مع تمارين تدريجية.",
                         'video_url' => match ($course->category->slug) {
@@ -224,15 +226,29 @@ class DatabaseSeeder extends Seeder
                         'learning_objectives' => ["Understand topic {$order}", "Complete practice exercise {$order}"],
                         'translation_status' => 'approved',
                         'status' => 'published',
+                        'group_notes' => GroupNotes::forLesson($course->title, $order),
+                        ...InstrumentLessons::fields($course->title, $order),
+                        ...($course->title === 'Piano Foundations' ? [
+                            ...PianoFoundations::LESSONS[$order],
+                            'content_type' => 'video',
+                            'practice_piano' => true,
+                        ] : []),
                     ]
                 );
+
+                if ($lesson->youtube_id) {
+                    $lesson->update([
+                        'title_en' => $lesson->title, 'description_en' => $lesson->description,
+                        'content_en' => $lesson->content, 'video_url' => 'https://www.youtube.com/watch?v='.$lesson->youtube_id,
+                    ]);
+                }
 
                 LessonMaterial::query()->updateOrCreate(
                     ['lesson_id' => $lesson->id, 'order' => 1],
                     [
                         'title' => "Lesson {$order} practice sheet",
-                        'material_type' => 'document',
-                        'disk' => 'public',
+                        'material_type' => 'pdf',
+                        'disk' => 'local',
                         'file_path' => "lesson-materials/course-{$course->id}-lesson-{$lesson->id}.pdf",
                         'original_filename' => "lesson-{$order}-practice.pdf",
                         'mime_type' => 'application/pdf',
@@ -274,6 +290,8 @@ class DatabaseSeeder extends Seeder
                 }
             }
         });
+
+        $courses->each(fn (Course $course) => FollowUpLessons::add($course));
 
         $freeCourse = $courses->firstWhere('price', 0);
         $paidActiveCourse = $courses->where('price', '>', 0)->first();
