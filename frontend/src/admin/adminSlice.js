@@ -20,6 +20,14 @@ async function requireAdmin() {
   return session
 }
 
+export const fetchAdminSession = createAsyncThunk('admin/fetchSession', async (_, { rejectWithValue }) => {
+  try {
+    return await requireAdmin()
+  } catch (error) {
+    return rejectRequest(rejectWithValue, error)
+  }
+})
+
 function rejectRequest(rejectWithValue, error) {
   return rejectWithValue(error.message || 'The request could not be completed.')
 }
@@ -155,6 +163,7 @@ export const moderateReportedReview = createAsyncThunk('admin/moderateReview', a
 const adminSlice = createSlice({
   name: 'admin',
   initialState: {
+    session: { account: null, loading: false, error: '' },
     overview: { data: null, loading: false, error: '' },
     approvals: { courses: [], instructors: [], loading: false, error: '' },
     courseCategories: [],
@@ -177,6 +186,19 @@ const adminSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchAdminSession.pending, (state) => {
+        state.session.loading = true
+        state.session.error = ''
+      })
+      .addCase(fetchAdminSession.fulfilled, (state, action) => {
+        state.session.loading = false
+        state.session.account = action.payload
+      })
+      .addCase(fetchAdminSession.rejected, (state, action) => {
+        state.session.loading = false
+        state.session.account = null
+        state.session.error = action.payload || action.error.message || 'Sign in with an administrator account to continue.'
+      })
       .addCase(fetchAdminOverview.pending, (state) => {
         state.overview.loading = true
         state.overview.error = ''

@@ -251,7 +251,7 @@ Route::prefix('v1/auth')->group(function () {
 });
 
 // Protected routes for signed-in accounts
-Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
+Route::middleware(['web', 'auth:sanctum'])->prefix('v1')->group(function () {
     Route::get('profile', [ProfileController::class, 'show']);
     Route::patch('profile', [ProfileController::class, 'update']);
     

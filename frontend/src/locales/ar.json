@@ -498,4 +498,6 @@
   "pendingInstructorTitle": "طلبك قيد المراجعة",
   "pendingInstructorMessage": "طلبك للانضمام كمدرّس بانتظار مراجعة الإدارة.",
   "applicationStatus": "حالة الطلب"
+,
+  "dashboardLoadError": "تعذر تحميل لوحة تحكم المدرّس."
 }

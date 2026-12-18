@@ -41,11 +41,20 @@ export default function InstructorDashboard({ mode = 'courses' }) {
       ])
       setCategories(apiData(categoryResult) || [])
     } catch (requestError) {
-      setError(requestError.message)
+      const message = typeof requestError === 'string' ? requestError : requestError?.message || t('dashboardLoadError')
+      if (message.toLowerCase().includes('unauthenticated') || message.toLowerCase().includes('sign in with an instructor')) {
+        window.location.replace('/instructor/login')
+        return
+      }
+      if (message.toLowerCase().includes('must be approved and active')) {
+        window.location.replace('/instructor/pending')
+        return
+      }
+      setError(message)
     } finally {
       setLoading(false)
     }
-  }, [coursesPage, dispatch])
+  }, [coursesPage, dispatch, t])
 
   useEffect(() => {
     const initialLoad = window.setTimeout(() => { void loadDashboard(coursesPage) }, 0)

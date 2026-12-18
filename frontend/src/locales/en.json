@@ -498,4 +498,6 @@
   "pendingInstructorTitle": "Your application is under review",
   "pendingInstructorMessage": "Your instructor application is waiting for an administrator to review it.",
   "applicationStatus": "Application status"
+,
+  "dashboardLoadError": "Unable to load the instructor dashboard."
 }

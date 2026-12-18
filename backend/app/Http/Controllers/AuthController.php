@@ -76,6 +76,12 @@ class AuthController extends Controller
             ], 403);
         }
 
+        foreach (['web', 'instructor', 'admin'] as $otherGuard) {
+            if ($otherGuard !== $guard) {
+                Auth::guard($otherGuard)->logout();
+            }
+        }
+
         $request->session()->regenerate();
 
         return ApiResponse::success([
