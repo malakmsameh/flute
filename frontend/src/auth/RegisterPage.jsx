@@ -1,10 +1,13 @@
 
 import './RegisterPage.css'
+import { useTranslation } from 'react-i18next'
 import { useDispatch, useSelector } from 'react-redux'
 import { registerStudent } from './authSlice'
 import { persistor } from '../store'
+import AuthNavigation from './AuthNavigation'
 
 export default function RegisterPage() {
+ const { t } = useTranslation()
  const dispatch = useDispatch()
 const { status, error } = useSelector((state) => state.auth)
 const isLoading = status === 'loading'
@@ -26,7 +29,8 @@ async function handleSubmit(event) {
 }
 
   return (
-   <div className="auth-register-page">
+   <div className="student-register-page">
+      <AuthNavigation />
       <section className="poster">
         <a className="logo" href="/" aria-label="WATTAR home">
           <i className="mark" aria-hidden="true">
@@ -57,18 +61,18 @@ async function handleSubmit(event) {
       <main className="register-main">
         <div className="heading between">
           <div>
-            <small>New account</small>
-            <h1>Start your music journey.</h1>
-            <p>Choose your role and create your WATTAR profile.</p>
+            <small>{t('newAccount')}</small>
+            <h1>{t('studentRegisterTitle')}</h1>
+            <p>{t('studentRegisterDescription')}</p>
           </div>
         </div>
 
         <div className="row">
           <a className="btn primary" href="/register">
-            Student
+            {t('student')}
           </a>
           <a className="btn" href="/register/instructor">
-            Instructor
+            {t('instructor')}
           </a>
         </div>
 
@@ -76,12 +80,12 @@ async function handleSubmit(event) {
           {error && <p role="alert">{error}</p>}
 
 {status === 'succeeded' && (
-  <p role="status">Account created. Onboarding is the next step.</p>
+  <p role="status">{t('studentAccountCreated')}</p>
 )}
           <input type="hidden" name="account_type" value="student" />
 
           <label>
-            <small>Display name</small>
+            <small>{t('displayName')}</small>
             <input
               autoComplete="name"
               name="name"
@@ -91,7 +95,7 @@ async function handleSubmit(event) {
           </label>
 
           <label>
-            <small>Email address</small>
+            <small>{t('email')}</small>
             <input
               autoComplete="email"
               name="email"
@@ -101,7 +105,7 @@ async function handleSubmit(event) {
           </label>
 
           <label>
-            <small>Password</small>
+            <small>{t('password')}</small>
             <input
               autoComplete="new-password"
               minLength={8}
@@ -112,7 +116,7 @@ async function handleSubmit(event) {
           </label>
 
           <label>
-            <small>Confirm password</small>
+            <small>{t('confirmPassword')}</small>
             <input
               autoComplete="new-password"
               minLength={8}
@@ -123,13 +127,13 @@ async function handleSubmit(event) {
           </label>
 
        <button className="btn primary" disabled={isLoading} type="submit">
-      {isLoading ? 'Creating account...' : 'Create student account →'}
+      {isLoading ? t('creatingAccount') : `${t('createStudentAccount')} →`}
       </button>
           
         </form>
 
         <a className="btn" href="/login">
-          Back to sign in
+          {t('backToSignIn')}
         </a>
       </main>
     </div>

@@ -6,7 +6,7 @@
   padding: 20px;
   background: #f3f4eb;
   color: #18211c;
-  direction: ltr;
+  direction: inherit;
   font-family: Arial, sans-serif;
 }
 
@@ -14,6 +14,11 @@
 .student-register-page *::before,
 .student-register-page *::after {
   box-sizing: border-box;
+}
+
+.student-register-page > .auth-top-navigation {
+  grid-column: 1 / -1;
+  margin: -20px -20px 0;
 }
 
 .student-register-page .poster {
@@ -103,7 +108,7 @@
 
 .student-register-page .register-main {
   width: min(100%, 480px);
-  padding: 92px 0 24px;
+  padding: 28px 0 24px;
 }
 
 .student-register-page .heading {
@@ -204,15 +209,21 @@
   }
 
   .student-register-page .slogan {
-    font-size: clamp(38px, 10vw, 58px);
+    max-width: 68%;
+    font-size: clamp(30px, 8vw, 48px);
   }
 
   .student-register-page .record {
-    width: 48%;
+    right: -7%;
+    bottom: -16%;
+    width: min(42%, 220px);
   }
 
   .student-register-page .register-main {
     margin-inline: auto;
     padding: 20px 8px 32px;
+  }
+  .student-register-page > .auth-top-navigation {
+    margin: -12px -12px 0;
   }
 }

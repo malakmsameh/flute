@@ -12,11 +12,20 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class CourseDiscoveryWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_course_changes_and_personal_recommendations_require_authentication(): void
+    {
+        $this->postJson('/api/v1/courses', [])->assertUnauthorized();
+        $this->getJson('/api/v1/courses/recommended')->assertUnauthorized();
+        $this->getJson('/api/v1/courses/1/my-review')->assertUnauthorized();
+        $this->postJson('/api/v1/courses/1/reviews', [])->assertUnauthorized();
+    }
 
     public function test_instructor_can_unpublish_archive_and_delete_a_course_without_enrollments(): void
     {
@@ -161,6 +170,7 @@ class CourseDiscoveryWorkflowTest extends TestCase
             ->assertJsonPath('data.status', 'pending_review');
 
         $admin = Admin::factory()->create();
+        Auth::forgetGuards();
         $this->actingAs($admin, 'admin')
             ->postJson("/api/v1/courses/{$course->id}/review", ['decision' => 'approve'])
             ->assertOk()

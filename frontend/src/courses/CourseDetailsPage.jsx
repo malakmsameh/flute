@@ -82,7 +82,7 @@ export default function CourseDetailsPage({ courseId }) {
                     <span className="curriculum-order">{String(index + 1).padStart(2, '0')}</span>
                     <div>
                       <strong>{lesson.title}</strong>
-                      <small>{lesson.duration ? `${lesson.duration} ${t('minutes')}` : t('selfPacedLesson')}</small>
+                    <small>{lesson.duration ? `${Math.round(Number(lesson.duration) / 60)} ${t('minutes')}` : t('selfPacedLesson')}</small>
                     </div>
                   </li>
                 ))}

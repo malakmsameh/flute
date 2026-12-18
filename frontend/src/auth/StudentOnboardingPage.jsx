@@ -5,6 +5,7 @@ import {
   saveStudentPreferences,
 } from './preferencesSlice'
 import './RegisterPage.css'
+import AuthNavigation from './AuthNavigation'
 
 const MAX_INSTRUMENTS = 6
 
@@ -62,7 +63,8 @@ export default function StudentOnboardingPage() {
   }
 
   return (
-    <div className="auth-register-page">
+    <div className="student-register-page">
+      <AuthNavigation />
       <section className="poster">
         <a className="logo" href="/" aria-label="WATTAR home">
           <i className="mark" aria-hidden="true">

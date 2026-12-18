@@ -1,13 +1,33 @@
 import './RegisterPage.css'
+import AuthNavigation from './AuthNavigation'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { apiRequest } from '../api/client'
 
 export default function InstructorRegisterPage() {
+  const { t } = useTranslation()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
   function handleSubmit(event) {
-    // Stop the browser from refreshing; we will connect the API next.
     event.preventDefault()
+    const fields = Object.fromEntries(new FormData(event.currentTarget).entries())
+    setLoading(true)
+    setError('')
+    setMessage('')
+
+    apiRequest('/api/v1/auth/register', {
+      method: 'POST',
+      body: { ...fields, account_type: 'instructor', experience_years: Number(fields.experience_years) },
+    }).then((result) => setMessage(result.message || t('instructorSubmittedNotice')))
+      .catch((requestError) => setError(requestError.message))
+      .finally(() => setLoading(false))
   }
 
   return (
-    <div className="auth-register-page">
+    <div className="student-register-page">
+      <AuthNavigation />
       <section className="poster">
         <a className="logo" href="/" aria-label="WATTAR home">
           <i className="mark" aria-hidden="true">
@@ -37,45 +57,47 @@ export default function InstructorRegisterPage() {
 
       <main className="register-main">
         <div className="heading">
-          <small>New account</small>
-          <h1>Teach on WATTAR.</h1>
-          <p>Apply to publish courses and lead live sessions.</p>
+            <small>{t('newAccount')}</small>
+            <h1>{t('instructorRegisterTitle')}</h1>
+            <p>{t('instructorRegisterDescription')}</p>
         </div>
 
         <div className="row">
           <a className="btn" href="/register">
-            Student
+            {t('student')}
           </a>
           <a className="btn primary" href="/register/instructor">
-            Instructor
+            {t('instructor')}
           </a>
         </div>
 
         <form onSubmit={handleSubmit}>
+          {error && <p className="auth-form-error" role="alert">{error}</p>}
+          {message && <p className="auth-form-success" role="status">{message}</p>}
           <input type="hidden" name="account_type" value="instructor" />
 
           <label>
-            <small>Display name</small>
+            <small>{t('displayName')}</small>
             <input autoComplete="name" name="name" required type="text" />
           </label>
 
           <label>
-            <small>Email address</small>
+            <small>{t('email')}</small>
             <input autoComplete="email" name="email" required type="email" />
           </label>
 
           <label>
-            <small>Phone number</small>
+            <small>{t('phone')}</small>
             <input autoComplete="tel" name="phone" type="tel" />
           </label>
 
           <label>
-            <small>Teaching specialty</small>
+            <small>{t('qualifications')}</small>
             <input name="qualifications" required type="text" />
           </label>
 
           <label>
-            <small>Years of teaching experience</small>
+            <small>{t('experienceYearsLabel')}</small>
             <input
               min="0"
               name="experience_years"
@@ -85,7 +107,7 @@ export default function InstructorRegisterPage() {
           </label>
 
           <label>
-            <small>Password</small>
+            <small>{t('password')}</small>
             <input
               autoComplete="new-password"
               minLength={8}
@@ -96,7 +118,7 @@ export default function InstructorRegisterPage() {
           </label>
 
           <label>
-            <small>Confirm password</small>
+            <small>{t('confirmPassword')}</small>
             <input
               autoComplete="new-password"
               minLength={8}
@@ -106,25 +128,15 @@ export default function InstructorRegisterPage() {
             />
           </label>
 
-          <label>
-            <small>Teaching certificate</small>
-            <input
-              accept=".pdf,.jpg,.jpeg,.png"
-              name="certificate"
-              required
-              type="file"
-            />
-          </label>
-
-          <button className="btn primary" type="submit">
-            Submit for approval →
+          <button className="btn primary" disabled={loading} type="submit">
+            {loading ? t('submittingApplication') : `${t('submitForReview')} →`}
           </button>
         </form>
 
-        <p>Your application will be reviewed by an administrator.</p>
+        <p>{t('instructorApprovalCopy')}</p>
 
         <a className="btn" href="/instructor/login">
-          Back to sign in
+          {t('backToSignIn')}
         </a>
       </main>
     </div>

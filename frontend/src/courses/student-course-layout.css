@@ -211,33 +211,47 @@
   color: var(--wattar-text);
 }
 
-.student-course-mobile-nav { display: none; }
+.student-mobile-menu-toggle,
+.student-mobile-menu { display: none; }
 
 @media (max-width: 850px) {
   .student-course-app { grid-template-columns: 1fr; }
   .student-course-rail { display: none; }
-  .student-course-header { padding-inline: 18px; }
-  .student-course-mobile-nav {
-    position: fixed;
-    z-index: 5;
-    inset: auto 0 0;
-    display: flex;
-    min-height: 60px;
-    justify-content: space-around;
-    border-top: 1px solid var(--wattar-line);
-    padding: 6px 12px max(6px, env(safe-area-inset-bottom));
+  .student-course-header { position: relative; padding-inline: 16px; }
+  .student-mobile-menu-toggle {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--wattar-line);
+    border-radius: 8px;
+    padding: 7px 10px;
     background: var(--wattar-panel);
+    color: var(--wattar-text);
+    cursor: pointer;
+    font: inherit;
   }
-  .student-course-mobile-nav a {
+  .student-mobile-menu-toggle > span { display: grid; gap: 4px; }
+  .student-mobile-menu-toggle i { display: block; width: 17px; height: 2px; border-radius: 2px; background: currentColor; }
+  .student-mobile-menu-toggle small { color: inherit; font-size: 12px; }
+  .student-mobile-menu {
+    position: absolute;
+    z-index: 10;
+    inset-block-start: 66px;
+    inset-inline-start: 16px;
     display: grid;
-    justify-items: center;
-    gap: 2px;
-    color: var(--wattar-muted);
-    font-size: 12px;
-    text-decoration: none;
+    min-width: 190px;
+    gap: 4px;
+    border: 1px solid var(--wattar-line);
+    border-radius: 10px;
+    padding: 8px;
+    background: var(--wattar-panel);
+    box-shadow: 0 12px 28px rgb(24 33 28 / 12%);
   }
-  .student-course-mobile-nav strong { color: var(--wattar-green); font-size: 18px; }
-  .student-course-content { padding-bottom: 90px; }
+  .student-mobile-menu a { border-radius: 7px; padding: 10px 12px; color: var(--wattar-text); text-decoration: none; }
+  .student-mobile-menu a:hover,
+  .student-mobile-menu a:focus-visible { background: var(--wattar-rail); color: var(--wattar-green); }
+  .student-course-content { padding-bottom: 48px; }
 }
 
 @media (max-width: 520px) {
