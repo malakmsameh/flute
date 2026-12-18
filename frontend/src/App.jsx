@@ -7,6 +7,7 @@ import InstructorLoginPage from './instructor/pages/InstructorLoginPage'
 import AdminLoginPage from './admin/pages/AdminLoginPage'
 import AdminResourcePage from './admin/pages/AdminResourcePage'
 import WorkspacePage from './workspace/WorkspacePage'
+import StudentApp, { StudentLogin } from './student/StudentApp'
 import './App.css'
 import './dashboard.css'
 
@@ -28,6 +29,8 @@ function App() {
   }, [locale])
 
   const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/student/login') return <StudentLogin />
+  if (path === '/student' || path.startsWith('/student/')) return <StudentApp path={path} />
   if (path === '/instructor/login') return <InstructorLoginPage />
   if (path === '/admin/login') return <AdminLoginPage />
   if (path === '/instructor/courses') return <InstructorDashboard mode="courses" />
@@ -135,6 +138,7 @@ function LandingPage() {
           <a href="#how-it-works">{t('howItWorksNav')}</a>
           <a href="/instructor">{t('instructorDashboard')}</a>
           <a href="/admin">{t('adminDashboard')}</a>
+          <a href="/student/login">{t('student.signIn')}</a>
           <a href="/instructor/login">{t('instructorSignIn')}</a>
           <a href="/admin/login">{t('adminSignIn')}</a>
         </nav>

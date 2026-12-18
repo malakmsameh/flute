@@ -2,6 +2,8 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import ar from './locales/ar.json'
 import en from './locales/en.json'
+import studentAr from './student/ar.json'
+import studentEn from './student/en.json'
 
 export const localeStorageKey = 'watter.preferred-locale'
 const legacyLocaleStorageKey = 'flute.preferred-locale'
@@ -30,8 +32,8 @@ export function saveLocale(locale) {
 
 void i18n.use(initReactI18next).init({
   resources: {
-    ar: { translation: ar },
-    en: { translation: en },
+    ar: { translation: { ...ar, student: studentAr } },
+    en: { translation: { ...en, student: studentEn } },
   },
   lng: readLocale(),
   fallbackLng: 'ar',
