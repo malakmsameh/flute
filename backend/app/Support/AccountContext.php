@@ -10,6 +10,14 @@ class AccountContext
 {
     public static function account(): User|Instructor|Admin|null
     {
+        // Sanctum puts the signed-in account on the current request.
+        $account = request()->user();
+
+        if ($account instanceof User || $account instanceof Instructor || $account instanceof Admin) {
+            return $account;
+        }
+
+        // Keep the old guards working for routes that still use sessions.
         return LocalePreference::account();
     }
 
@@ -25,6 +33,7 @@ class AccountContext
     public static function requireAccount(): User|Instructor|Admin
     {
         $account = self::account();
+
         abort_if($account === null, 401, 'Unauthenticated.');
 
         return $account;

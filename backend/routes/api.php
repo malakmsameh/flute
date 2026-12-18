@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AiCourseAssistController;
-use App\Http\Controllers\AuthController;
+
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CertificateController;
@@ -24,7 +24,11 @@ use App\Http\Controllers\QuestionOptionController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StudentPreferenceController;
 use Illuminate\Support\Facades\Route;
+
 
 Route::middleware('web')->prefix('preferences')->group(function () {
     Route::get('/locale', [LocalePreferenceController::class, 'show']);
@@ -50,27 +54,33 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::get('badges', [BadgeController::class, 'index']);
     Route::get('badges/{badge}', [BadgeController::class, 'show']);
 
-    // Account management
+    // Admin-only account management
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('students', [AccountController::class, 'users']);
+        Route::get('students/{user}', [AccountController::class, 'showUser']);
+        Route::patch('students/{user}', [AccountController::class, 'updateUser']);
+        Route::delete('students/{user}', [AccountController::class, 'destroyUser']);
+
+        Route::get('instructors', [AccountController::class, 'instructors']);
+        Route::get('instructors/{instructor}', [AccountController::class, 'showInstructor']);
+        Route::patch('instructors/{instructor}', [AccountController::class, 'updateInstructor']);
+        Route::delete('instructors/{instructor}', [AccountController::class, 'destroyInstructor']);
+
+        Route::get('admins', [AccountController::class, 'admins']);
+
+        Route::get('instructors/{instructor}/categories', [InstructorCategoryController::class, 'index']);
+        Route::post('instructors/{instructor}/categories', [InstructorCategoryController::class, 'store']);
+        Route::put('instructors/{instructor}/categories/{category}', [InstructorCategoryController::class, 'update']);
+        Route::delete('instructors/{instructor}/categories/{category}', [InstructorCategoryController::class, 'destroy']);
+    });
+
+    // Account and instructor routes from main
     Route::get('session', [AccountController::class, 'session']);
     Route::get('instructor/dashboard-summary', [InstructorDashboardController::class, 'show']);
     Route::get('meetings', [InstructorMeetingController::class, 'index']);
     Route::get('meetings/students', [InstructorMeetingController::class, 'students']);
     Route::post('meetings', [InstructorMeetingController::class, 'store']);
     Route::post('meetings/{meeting}/cancel', [InstructorMeetingController::class, 'cancel']);
-    Route::get('students', [AccountController::class, 'users']);
-    Route::get('students/{user}', [AccountController::class, 'showUser']);
-    Route::patch('students/{user}', [AccountController::class, 'updateUser']);
-    Route::delete('students/{user}', [AccountController::class, 'destroyUser']);
-    Route::get('instructors', [AccountController::class, 'instructors']);
-    Route::get('instructors/{instructor}', [AccountController::class, 'showInstructor']);
-    Route::patch('instructors/{instructor}', [AccountController::class, 'updateInstructor']);
-    Route::delete('instructors/{instructor}', [AccountController::class, 'destroyInstructor']);
-    Route::get('admins', [AccountController::class, 'admins']);
-
-    Route::get('instructors/{instructor}/categories', [InstructorCategoryController::class, 'index']);
-    Route::post('instructors/{instructor}/categories', [InstructorCategoryController::class, 'store']);
-    Route::put('instructors/{instructor}/categories/{category}', [InstructorCategoryController::class, 'update']);
-    Route::delete('instructors/{instructor}/categories/{category}', [InstructorCategoryController::class, 'destroy']);
 
     Route::get('courses/{course}/learning', [LessonController::class, 'learning']);
     Route::get('materials/{material}/file', [LessonMaterialController::class, 'file']);
@@ -109,14 +119,27 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::delete('materials/{material}', [LessonMaterialController::class, 'destroy']);
 
     // Enrollments and progress
-    Route::get('enrollments', [EnrollmentController::class, 'index']);
-    Route::post('enrollments', [EnrollmentController::class, 'store']);
-    Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
-    Route::post('enrollments/{enrollment}/cancel', [EnrollmentController::class, 'cancel']);
-    Route::get('students/{student}/enrollments', [EnrollmentController::class, 'studentIndex']);
-    Route::get('enrollments/{enrollment}/progress', [EnrollmentController::class, 'progress']);
-    Route::put('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
-    Route::post('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
+    // Route::get('enrollments', [EnrollmentController::class, 'index']);
+    // Route::post('enrollments', [EnrollmentController::class, 'store']);
+    // Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
+    // Route::post('enrollments/{enrollment}/cancel', [EnrollmentController::class, 'cancel']);
+    // Route::get('students/{student}/enrollments', [EnrollmentController::class, 'studentIndex']);
+    // Route::get('enrollments/{enrollment}/progress', [EnrollmentController::class, 'progress']);
+    // Route::put('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
+    // Route::post('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
+
+
+        // Enrollments and progress
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('enrollments', [EnrollmentController::class, 'index']);
+        Route::post('enrollments', [EnrollmentController::class, 'store']);
+        Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
+        Route::post('enrollments/{enrollment}/cancel', [EnrollmentController::class, 'cancel']);
+        Route::get('students/{student}/enrollments', [EnrollmentController::class, 'studentIndex']);
+        Route::get('enrollments/{enrollment}/progress', [EnrollmentController::class, 'progress']);
+        Route::put('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
+        Route::post('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
+    });
 
     // Quizzes and questions
     Route::get('lessons/{lesson}/quizzes', [QuizController::class, 'index']);
@@ -140,12 +163,18 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::put('options/{option}', [QuestionOptionController::class, 'update']);
     Route::delete('options/{option}', [QuestionOptionController::class, 'destroy']);
 
-    // Quiz attempts
+    
+// Quiz attempts require a signed-in account.
+Route::middleware('auth:sanctum')->group(function () {
     Route::post('quizzes/{quiz}/attempts', [QuizAttemptController::class, 'start']);
     Route::get('quiz-attempts', [QuizAttemptController::class, 'studentAttempts']);
     Route::get('quiz-attempts/{attempt}', [QuizAttemptController::class, 'show']);
     Route::put('quiz-attempts/{attempt}/answers', [QuizAttemptController::class, 'saveAnswers']);
     Route::post('quiz-attempts/{attempt}/submit', [QuizAttemptController::class, 'submit']);
+});
+
+
+   
 
     // Payments and commissions
     Route::get('payments', [PaymentController::class, 'index']);
@@ -194,4 +223,41 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::get('certificates/{certificate}', [CertificateController::class, 'show']);
     Route::get('instructors/{instructor}/certificates', [CertificateController::class, 'instructorIndex']);
     Route::post('certificates', [CertificateController::class, 'store']);
+});
+
+
+//auth
+
+Route::prefix('v1/auth')->group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+    Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('reset-password', [AuthController::class, 'resetPassword']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('me', [AuthController::class, 'me']);
+        Route::post('logout', [AuthController::class, 'logout']);
+    });
+
+  
+
+
+});
+
+// Protected routes for signed-in accounts
+Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
+    Route::get('profile', [ProfileController::class, 'show']);
+    Route::patch('profile', [ProfileController::class, 'update']);
+    
+//StudentPreference routes
+    Route::prefix('student')->group(function () {
+        Route::get('preferences', [StudentPreferenceController::class, 'show']);
+        Route::put('preferences', [StudentPreferenceController::class, 'update']);
+
+ //recomended courses
+    Route::get('recommended-courses', [
+        StudentPreferenceController::class,
+        'recommendedCourses',
+    ])->middleware('onboarding.complete');
+    });
 });
