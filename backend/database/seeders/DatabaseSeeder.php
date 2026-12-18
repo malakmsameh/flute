@@ -11,6 +11,7 @@ use App\Models\Conversation;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Instructor;
+use App\Models\InstructorMeeting;
 use App\Models\InstructorReview;
 use App\Models\Lesson;
 use App\Models\LessonMaterial;
@@ -183,7 +184,11 @@ class DatabaseSeeder extends Seeder
                     'source_locale' => 'en',
                     'translation_status' => 'approved',
                     'is_featured' => $index < 2,
-                    'thumbnail' => null,
+                    'thumbnail' => match ($category->slug) {
+                        'guitar', 'oud' => 'https://images.unsplash.com/photo-1667752949481-dab4be251c95?auto=format&fit=crop&w=1200&q=80',
+                        'violin' => 'https://images.unsplash.com/photo-1651634036620-e8dba87b0b45?auto=format&fit=crop&w=1200&q=80',
+                        default => 'https://images.unsplash.com/photo-1555419664-9a34871410e3?auto=format&fit=crop&w=1200&q=80',
+                    },
                     'price' => $spec[3],
                     'currency' => 'USD',
                     'level' => $spec[4],
@@ -194,6 +199,7 @@ class DatabaseSeeder extends Seeder
         });
 
         $courses->each(function (Course $course) {
+            $course->loadMissing('category');
             for ($order = 1; $order <= 3; $order++) {
                 $lesson = Lesson::query()->updateOrCreate(
                     ['course_id' => $course->id, 'order' => $order],
@@ -207,6 +213,11 @@ class DatabaseSeeder extends Seeder
                         'content' => "Lesson {$order} learning content and step-by-step exercises.",
                         'content_en' => "Lesson {$order} learning content and step-by-step exercises.",
                         'content_ar' => "محتوى الدرس {$order} مع تمارين تدريجية.",
+                        'video_url' => match ($course->category->slug) {
+                            'guitar', 'oud' => 'https://www.youtube.com/watch?v=-X84GG06g-c',
+                            'violin' => 'https://www.youtube.com/watch?v=TbfOxE3Y_H8',
+                            default => 'https://www.youtube.com/watch?v=CJKfLi5YZLQ',
+                        },
                         'learning_objectives_en' => ["Understand topic {$order}", "Complete practice exercise {$order}"],
                         'learning_objectives_ar' => ["فهم موضوع الدرس {$order}", "إكمال التدريب العملي {$order}"],
                         'duration' => 900 + ($order * 300),
@@ -273,6 +284,25 @@ class DatabaseSeeder extends Seeder
         $paidEnrollment = $this->createEnrollment($users[1], $paidActiveCourse, 'active');
         $completedEnrollment = $this->createEnrollment($users[2], $paidCompletedCourse, 'completed');
         $pendingEnrollment = $this->createEnrollment($users[3], $pendingCourse, 'pending');
+
+        InstructorMeeting::query()->updateOrCreate(
+            ['instructor_id' => $approvedInstructors[0]->id, 'student_id' => $users[0]->id, 'title' => 'Piano lesson'],
+            [
+                'scheduled_at' => now()->addDays(2)->setTime(16, 0),
+                'duration_minutes' => 30,
+                'meeting_url' => 'https://meet.jit.si/watter-demo-piano-lesson',
+                'status' => 'scheduled',
+            ]
+        );
+        InstructorMeeting::query()->updateOrCreate(
+            ['instructor_id' => $approvedInstructors[1]->id, 'student_id' => $users[1]->id, 'title' => 'Guitar coaching'],
+            [
+                'scheduled_at' => now()->addDays(3)->setTime(13, 30),
+                'duration_minutes' => 45,
+                'meeting_url' => 'https://meet.jit.si/watter-demo-guitar-coaching',
+                'status' => 'scheduled',
+            ]
+        );
 
         LessonProgress::query()->updateOrCreate(
             ['enrollment_id' => $freeEnrollment->id, 'lesson_id' => $freeCourse->lessons()->first()->id],

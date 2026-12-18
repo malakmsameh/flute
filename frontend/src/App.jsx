@@ -6,6 +6,7 @@ import AdminDashboard from './admin/pages/AdminDashboard'
 import InstructorLoginPage from './instructor/pages/InstructorLoginPage'
 import AdminLoginPage from './admin/pages/AdminLoginPage'
 import AdminResourcePage from './admin/pages/AdminResourcePage'
+import WorkspacePage from './workspace/WorkspacePage'
 import './App.css'
 import './dashboard.css'
 
@@ -19,7 +20,8 @@ function csrfToken() {
 }
 
 function App() {
-  const locale = i18n.resolvedLanguage || readLocale()
+  const { i18n: activeI18n } = useTranslation()
+  const locale = activeI18n.resolvedLanguage || readLocale()
   useEffect(() => {
     document.documentElement.lang = locale
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
@@ -28,8 +30,13 @@ function App() {
   const path = window.location.pathname.replace(/\/$/, '')
   if (path === '/instructor/login') return <InstructorLoginPage />
   if (path === '/admin/login') return <AdminLoginPage />
-  if (path === '/instructor') return <InstructorDashboard />
-  if (path === '/admin') return <AdminDashboard />
+  if (path === '/instructor/courses') return <InstructorDashboard mode="courses" />
+  if (path === '/instructor/lessons') return <InstructorDashboard mode="lessons" />
+  if (path === '/instructor/quizzes') return <InstructorDashboard mode="quizzes" />
+  if (path === '/instructor' || path.startsWith('/instructor/')) return <WorkspacePage role="instructor" page={path.split('/')[2] || 'overview'} />
+  if (path === '/admin/approvals') return <AdminDashboard />
+  if (path === '/admin') return <WorkspacePage role="admin" page="overview" />
+  if (path === '/admin/users' || path === '/admin/rewards' || path === '/admin/reports' || path === '/admin/moderation') return <WorkspacePage role="admin" page={path.split('/')[2]} />
   if (path.startsWith('/admin/')) return <AdminResourcePage resource={path.split('/')[2]} />
   return <LandingPage />
 }
@@ -77,12 +84,12 @@ function LandingPage() {
       void refreshAccountLocale()
     }, 0)
     window.addEventListener('focus', refreshAccountLocale)
-    window.addEventListener('flute:authenticated', refreshAccountLocale)
+    window.addEventListener('watter:authenticated', refreshAccountLocale)
 
     return () => {
       window.clearTimeout(initialSync)
       window.removeEventListener('focus', refreshAccountLocale)
-      window.removeEventListener('flute:authenticated', refreshAccountLocale)
+      window.removeEventListener('watter:authenticated', refreshAccountLocale)
     }
   }, [refreshAccountLocale])
 

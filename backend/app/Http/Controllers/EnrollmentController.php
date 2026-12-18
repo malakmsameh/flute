@@ -31,7 +31,7 @@ class EnrollmentController extends Controller
             $query->where('course_id', $request->integer('course_id'));
         }
 
-        return ApiResponse::paginated($query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 15)));
+        return ApiResponse::paginated($query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 10)));
     }
 
     public function studentIndex(User $student, Request $request): JsonResponse
@@ -43,7 +43,7 @@ class EnrollmentController extends Controller
             $query->where('status', $request->string('status')->toString());
         }
 
-        return ApiResponse::paginated($query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 15)));
+        return ApiResponse::paginated($query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 10)));
     }
 
     public function store(Request $request): JsonResponse

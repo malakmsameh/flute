@@ -5,18 +5,23 @@ namespace App\Http\Controllers;
 use App\Support\AccountContext;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class NotificationController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $account = AccountContext::requireAccount();
+        $filters = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
         $notifications = DB::table('notifications')
             ->where('notifiable_type', get_class($account))
             ->where('notifiable_id', $account->id)
             ->orderByDesc('created_at')
-            ->paginate(15);
+            ->paginate($filters['per_page'] ?? 10);
 
         return ApiResponse::paginated($notifications);
     }
