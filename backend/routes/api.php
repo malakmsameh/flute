@@ -228,10 +228,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('students/{student}/badges/{badge}', [BadgeController::class, 'removeAward']);
 
     // Certificates
-    Route::get('students/{student}/certificates', [CertificateController::class, 'studentIndex']);
-    Route::get('certificates/{certificate}', [CertificateController::class, 'show']);
-    Route::get('instructors/{instructor}/certificates', [CertificateController::class, 'instructorIndex']);
-    Route::post('certificates', [CertificateController::class, 'store']);
+    Route::get('certificates/verify/{certificateNumber}', [CertificateController::class, 'verify'])->middleware('throttle:60,1')->name('certificates.verify');
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('students/{student}/certificates', [CertificateController::class, 'studentIndex']);
+        Route::get('certificates/{certificate}/document', [CertificateController::class, 'document']);
+        Route::get('certificates/{certificate}', [CertificateController::class, 'show']);
+        Route::get('instructors/{instructor}/certificates', [CertificateController::class, 'instructorIndex']);
+        Route::post('certificates', [CertificateController::class, 'store']);
+    });
 });
 
 

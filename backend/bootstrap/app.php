@@ -21,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [SetRequestLocale::class]);
         $middleware->api(append: [SetRequestLocale::class]);
+        // A private API document opened in a browser must return 401, not a login-route error.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : route('login'));
         $middleware->alias(['onboarding.complete' => EnsureOnboardingComplete::class,
 ]);
     })

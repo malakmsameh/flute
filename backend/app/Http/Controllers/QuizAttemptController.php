@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Enrollment;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
@@ -170,7 +171,7 @@ class QuizAttemptController extends Controller
 
     public function submit(QuizAttempt $attempt): JsonResponse
     {
-        return $this->write($attempt, function ($current) {
+        $response = $this->write($attempt, function ($current) {
             $questions = $current->quiz->questions()->with('options')->get();
             $answers = $current->answers()->get()->keyBy('question_id');
             $score = 0;
@@ -197,5 +198,12 @@ class QuizAttemptController extends Controller
                 'answers' => $this->answers($current),
             ], 'Quiz attempt submitted successfully.');
         });
+
+        // Check course completion after the grade has been committed.
+        $enrollment = Enrollment::where('user_id', $attempt->user_id)
+            ->where('course_id', $attempt->quiz->lesson->course_id)->first();
+        $enrollment?->completeIfEligible();
+
+        return $response;
     }
 }
