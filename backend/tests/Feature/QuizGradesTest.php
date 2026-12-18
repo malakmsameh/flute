@@ -355,4 +355,34 @@ class QuizGradesTest extends TestCase
         $this->getJson('/api/v1/quiz-attempts?quiz_id='.$this->quiz->id.'&per_page=2&page=2')
             ->assertOk()->assertJsonPath('total', 4)->assertJsonPath('current_page', 2)->assertJsonCount(2, 'data');
     }
+
+    public function test_mixed_question_types_grade_updated_answers_and_weighted_marks(): void
+    {
+        $this->quiz->update(['status' => 'draft', 'total_marks' => 30]);
+        $questions = $this->quiz->questions()->orderBy('order')->get();
+        $questions[1]->update(['question_type' => 'true_false', 'marks' => 5]);
+        $questions[2]->update(['question_type' => 'short_answer', 'marks' => 15]);
+        $questions[2]->options()->delete();
+        $questions[2]->options()->create(['option_text' => 'C Major', 'is_correct' => true]);
+        $this->signIn($this->owner);
+        $this->postJson($this->url.'/publish')->assertOk();
+
+        $path = $this->start();
+        $this->putJson($path.'/answers', ['answers' => [$this->wrong[0]]])->assertOk();
+        $this->putJson($path.'/answers', ['answers' => [
+            $this->correct[0],
+            $this->wrong[1],
+            ['question_id' => $questions[2]->id, 'answer_text' => ' c MAJOR '],
+        ]])->assertOk();
+        $this->getJson($path)->assertOk()->assertJsonCount(3, 'data.answers');
+        $this->assertDatabaseCount('quiz_answers', 3);
+        $this->postJson($path.'/submit')->assertOk()
+            ->assertJsonPath('data.score', 25)
+            ->assertJsonPath('data.percentage', 83.33)
+            ->assertJsonPath('data.passed', true);
+        $this->signIn($this->owner);
+        $this->getJson($this->url.'/grades')->assertOk()
+            ->assertJsonPath('data.0.student.id', $this->student->id)
+            ->assertJsonPath('data.0.score', 25);
+    }
 }

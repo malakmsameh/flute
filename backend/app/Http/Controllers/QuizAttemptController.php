@@ -19,6 +19,7 @@ class QuizAttemptController extends Controller
         $student = QuizAccess::student();
 
         return DB::transaction(function () use ($quiz, $student) {
+            $this->lockSqliteRow('quizzes', $quiz->id);
             $quiz = Quiz::lockForUpdate()->findOrFail($quiz->id);
             QuizAccess::read($quiz);
             $quiz->checkReady();
@@ -118,12 +119,22 @@ class QuizAttemptController extends Controller
     private function write(QuizAttempt $attempt, callable $action): JsonResponse
     {
         return DB::transaction(function () use ($attempt, $action) {
+            $this->lockSqliteRow('quiz_attempts', $attempt->id);
             $current = QuizAttempt::lockForUpdate()->findOrFail($attempt->id);
             $this->authorizeStudent($current);
             $current->expireIfDue();
 
             return $current->status === 'in_progress' ? $action($current) : null;
         }, 3) ?? abort(409, __('quiz.closed'));
+    }
+
+    // SQLite ignores SELECT FOR UPDATE. Acquire its write lock before reading
+    // the attempt state, avoiding a deferred read-to-write transaction upgrade.
+    private function lockSqliteRow(string $table, int $id): void
+    {
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            DB::table($table)->where('id', $id)->update(['id' => DB::raw('id')]);
+        }
     }
 
     public function saveAnswers(Request $request, QuizAttempt $attempt): JsonResponse
