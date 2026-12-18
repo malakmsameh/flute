@@ -17,7 +17,7 @@ class AiContentService
         abort_if(blank($key) || blank($endpoint) || blank($model), 503, 'AI assistance is not configured. Set AI_API_KEY, AI_ENDPOINT, and AI_MODEL.');
 
         try {
-            $response = Http::withToken($key)->acceptJson()->timeout(60)->post(rtrim($endpoint, '/').'/chat/completions', [
+            $response = Http::withToken($key)->acceptJson()->timeout(180)->post(rtrim($endpoint, '/').'/chat/completions', [
                 'model' => $model,
                 'max_tokens' => config('services.ai.max_tokens', 4000),
                 'reasoning_effort' => config('services.ai.reasoning_effort', 'none'),

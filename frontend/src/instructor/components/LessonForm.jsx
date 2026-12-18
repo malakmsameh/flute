@@ -33,7 +33,7 @@ export default function LessonForm({ course, nextOrder, initialValue, onCreated,
       {error && <p className="form-error" role="alert">{error}</p>}
       <label className="field"><span>{t('lessonTitle')}</span><input required maxLength="255" value={lesson.title} onChange={(event) => update('title', event.target.value)} /></label>
       <label className="field"><span>{t('description')}</span><textarea rows="2" value={lesson.description} onChange={(event) => update('description', event.target.value)} /></label>
-      <label className="field"><span>{t('youtubeVideoUrl')}</span><input required type="url" placeholder="https://www.youtube.com/watch?v=..." value={lesson.video_url || ''} onChange={(event) => update('video_url', event.target.value)} /></label>
+      <label className="field"><span>{t('youtubeVideoUrl')}</span><input type="url" placeholder="https://www.youtube.com/watch?v=..." value={lesson.video_url || ''} onChange={(event) => update('video_url', event.target.value)} /></label>
       <label className="field"><span>{t('lessonContent')}</span><textarea rows="4" value={lesson.content} onChange={(event) => update('content', event.target.value)} /></label>
       <div className="form-grid form-grid-compact">
         <label className="field"><span>{t('lessonOrder')}</span><input required type="number" min="1" value={lesson.order} onChange={(event) => update('order', event.target.value)} /></label>
