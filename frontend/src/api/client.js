@@ -1,3 +1,6 @@
+
+
+
 import { readLocale } from '../i18n'
 
 function csrfToken() {
@@ -5,7 +8,7 @@ function csrfToken() {
   return value ? decodeURIComponent(value) : ''
 }
 
-export async function apiRequest(path, { method = 'GET', body } = {}) {
+export async function apiRequest(path, { method = 'GET', body, token } = {}) {
   const requestMethod = method.toUpperCase()
   const isMultipart = body instanceof FormData
   const response = await fetch(path, {
@@ -14,6 +17,7 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
     headers: {
       Accept: 'application/json',
       'X-Locale': readLocale(),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(requestMethod === 'GET' ? {} : { 'X-XSRF-TOKEN': csrfToken() }),
       ...(body && !isMultipart ? { 'Content-Type': 'application/json' } : {}),
     },

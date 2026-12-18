@@ -19,9 +19,11 @@ class StudentPreferenceController extends Controller
 
         return response()->json([
             'categories' => Category::where('status', 'active')
+            ->where('category_type', 'instrument')
                 ->orderBy('name')
                 ->get(['id', 'name', 'slug']),
             'selected_category_ids' => $student->preferredCategories()
+                ->where('categories.category_type', 'instrument')
                 ->pluck('categories.id'),
         ]);
     }
@@ -38,7 +40,8 @@ class StudentPreferenceController extends Controller
                 'required',
                 'integer',
                 'distinct',
-                Rule::exists('categories', 'id')->where('status', 'active'),
+                Rule::exists('categories', 'id')->where('status', 'active')->where('category_type', 'instrument'),
+                
             ],
         ]);
 
@@ -57,7 +60,10 @@ class StudentPreferenceController extends Controller
 
     abort_unless($student instanceof User, 403, 'Only students can view recommendations.');
 
-    $categoryIds = $student->preferredCategories()->pluck('categories.id');
+
+    $categoryIds = $student->preferredCategories()
+    ->where('categories.category_type', 'instrument')
+    ->pluck('categories.id');
 
     if ($categoryIds->isEmpty()) {
         return response()->json([

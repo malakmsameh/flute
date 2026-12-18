@@ -10,6 +10,10 @@ import WorkspacePage from './workspace/WorkspacePage'
 import CourseCatalogPage from './courses/CourseCatalogPage'
 import CourseDetailsPage from './courses/CourseDetailsPage'
 import HomeDiscovery from './courses/HomeDiscovery'
+import RegisterPage from './auth/RegisterPage'
+import InstructorRegisterPage from './auth/InstructorRegisterPage'
+import StudentLoginPage from './auth/StudentLoginPage'
+import StudentOnboardingPage from './auth/StudentOnboardingPage'
 import './App.css'
 import './dashboard.css'
 
@@ -31,7 +35,17 @@ function App() {
   }, [locale])
 
   const path = window.location.pathname.replace(/\/$/, '')
+  
   const courseDetailsMatch = path.match(/^\/courses\/(\d+)$/)
+  //dana register : Show the student registration page.
+  if (path === '/register') return <RegisterPage />
+  // Show the instructor registration page.
+if (path === '/register/instructor') return <InstructorRegisterPage />
+// Show the student login page.
+if (path === '/login') return <StudentLoginPage />
+// Show the student onboarding page.
+if (path === '/onboarding') return <StudentOnboardingPage />
+  
   if (courseDetailsMatch) return <CourseDetailsPage courseId={courseDetailsMatch[1]} />
   if (path === '/courses' || path === '/explore') return <CourseCatalogPage />
   if (path === '/instructor/login') return <InstructorLoginPage />
