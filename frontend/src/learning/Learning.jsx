@@ -22,7 +22,7 @@ async function api(path, method = 'GET', body) {
     body,
     cache: 'no-store',
   })
-  if (response.status === 401 && !path.startsWith('auth/'))
+  if (response.status === 401)
     throw new SessionRequired()
   const result = await response.json()
   if (!response.ok)
@@ -37,58 +37,6 @@ async function api(path, method = 'GET', body) {
 }
 
 class SessionRequired extends Error {}
-
-function SignIn({ editing }) {
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  async function login(event) {
-    event.preventDefault()
-    setBusy(true)
-    const fields = Object.fromEntries(new FormData(event.currentTarget))
-    try {
-      await fetch('/api/preferences/locale', {
-        headers: { Accept: 'application/json' },
-      })
-      await api(
-        'auth/' + (editing ? 'instructor' : 'student') + '/login',
-        'POST',
-        fields,
-      )
-      location.reload()
-    } catch (error) {
-      setMessage(error.message)
-      setBusy(false)
-    }
-  }
-  return (
-    <div className="learning" dir="ltr">
-      <form className="panel lessonLogin" onSubmit={login}>
-        <small>WATTAR · {editing ? 'INSTRUCTOR' : 'STUDENT'}</small>
-        <h1>Sign in</h1>
-        <p>
-          {editing
-            ? 'Sign in to manage your course.'
-            : 'Sign in to start your three free lessons and save your progress.'}
-        </p>
-        <label>
-          Email
-          <input name="email" type="email" autoComplete="username" required />
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        {message && <p role="alert">{message}</p>}
-        <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-      </form>
-    </div>
-  )
-}
 
 async function allLessons(course) {
   const items = []
@@ -176,7 +124,7 @@ export default function Learning({ courseId, editing }) {
       setBusy(false)
     }
   }
-  if (signedOut) return <SignIn editing={editing} />
+  if (signedOut) return <div className="learning" dir="ltr"><p role="alert">Please sign in to access this course.</p></div>
   const alert = error && <p role="alert">{error}</p>
   if (!state)
     return (
@@ -200,19 +148,6 @@ export default function Learning({ courseId, editing }) {
           <a href={'/' + course + (editing ? '/learn' : '/lessons/edit')}>
             {editing ? 'View course' : 'Edit lessons'} ↗
           </a>
-        )}
-        {['student', 'instructor'].includes(data.role) && (
-          <button
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                await api('auth/' + data.role + '/logout', 'POST')
-                location.reload()
-              })
-            }
-          >
-            Sign out
-          </button>
         )}
       </header>
       {!editing && (

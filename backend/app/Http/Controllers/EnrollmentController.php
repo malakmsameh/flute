@@ -32,7 +32,7 @@ class EnrollmentController extends Controller
             $query->where('course_id', $request->integer('course_id'));
         }
 
-        return ApiResponse::paginated($query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 15)));
+        return ApiResponse::paginated($query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 10)));
     }
 
     public function studentIndex(User $student, Request $request): JsonResponse
@@ -44,7 +44,7 @@ class EnrollmentController extends Controller
             $query->where('status', $request->string('status')->toString());
         }
 
-        return ApiResponse::paginated($query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 15)));
+        return ApiResponse::paginated($query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 10)));
     }
 
     public function store(Request $request): JsonResponse
@@ -69,6 +69,39 @@ class EnrollmentController extends Controller
         ]);
 
         return ApiResponse::success($enrollment->load('course:id,title,price,currency'), 'Enrollment created successfully.', 201);
+    }
+
+    public function storeForInstructor(Request $request, Course $course): JsonResponse
+    {
+        $instructor = AccountContext::account();
+        abort_unless(AccountContext::type() === 'admin' || (AccountContext::type() === 'instructor' && $instructor->id === $course->instructor_id), 403, 'You can only add students to your own courses.');
+        if (AccountContext::type() === 'instructor') {
+            abort_unless($instructor->approval_status === 'approved' && $instructor->status === 'active', 403, 'Instructor account must be approved and active.');
+        }
+        $validated = $request->validate(['email' => ['required', 'email', 'exists:users,email']]);
+        $student = User::query()->where('email', $validated['email'])->where('status', 'active')->first();
+        abort_if($student === null, 422, 'An active student account with that email was not found.');
+        abort_if(Enrollment::query()->where('user_id', $student->id)->where('course_id', $course->id)->exists(), 409, 'The student already has an enrollment for this course.');
+
+        $enrollment = $course->enrollments()->create([
+            'user_id' => $student->id,
+            'price_at_enrollment' => $course->price,
+            'currency' => $course->currency,
+            'enrolled_at' => now(),
+            'status' => (float) $course->price === 0.0 ? 'active' : 'pending',
+        ]);
+
+        return ApiResponse::success($enrollment->load(['user:id,name,email', 'course:id,title']), 'Student added to the course.', 201);
+    }
+
+    public function blockStudent(Enrollment $enrollment): JsonResponse
+    {
+        $instructor = AccountContext::account();
+        abort_unless(AccountContext::type() === 'admin' || (AccountContext::type() === 'instructor' && $instructor->id === $enrollment->course->instructor_id), 403, 'You can only manage students in your own courses.');
+        abort_if($enrollment->status === 'completed', 409, 'A completed enrollment cannot be blocked.');
+        $enrollment->update(['status' => 'blocked']);
+
+        return ApiResponse::success($enrollment->fresh(['user:id,name,email', 'course:id,title']), 'Student blocked from the course.');
     }
 
     public function show(Enrollment $enrollment): JsonResponse

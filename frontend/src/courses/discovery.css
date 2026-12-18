@@ -1,0 +1,298 @@
+.home-discovery {
+  display: grid;
+  gap: 42px;
+  padding-block: 12px 48px;
+}
+
+.home-discovery .catalog-card {
+  border-color: #dbe1d1;
+  background: #fff;
+  color: #18211c;
+}
+
+.home-discovery .catalog-tag {
+  background: #e9ece0;
+  color: #42640a;
+}
+
+.home-discovery .catalog-card-body p,
+.home-discovery .catalog-card-body small {
+  color: #506056;
+}
+
+.home-discovery .catalog-view-link {
+  color: #42640a;
+}
+
+.course-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.course-section-heading .eyebrow,
+.instrument-section .eyebrow {
+  margin-bottom: 8px;
+}
+
+.course-section-heading h2,
+.instrument-section h2 {
+  margin-bottom: 0;
+  font-size: clamp(24px, 3vw, 34px);
+}
+
+.instrument-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.instrument-links a {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 16px;
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.instrument-links a:hover {
+  border-color: var(--green);
+}
+
+.course-details-shell {
+  width: min(1120px, calc(100% - 48px));
+  margin-inline: auto;
+  padding-block: 28px 64px;
+}
+
+.course-page-header {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.course-detail-heading {
+  padding-block: 30px 24px;
+}
+
+.course-detail-heading .eyebrow {
+  margin-bottom: 10px;
+}
+
+.course-detail-heading h1 {
+  margin-bottom: 12px;
+  font-size: clamp(34px, 5vw, 56px);
+  overflow-wrap: anywhere;
+}
+
+.course-detail-heading > p:last-child {
+  color: var(--muted);
+}
+
+.course-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.8fr);
+  align-items: start;
+  gap: 28px;
+}
+
+.course-detail-image,
+.course-detail-placeholder {
+  display: grid;
+  width: 100%;
+  min-height: 240px;
+  max-height: 420px;
+  place-items: center;
+  border-radius: 18px;
+  object-fit: cover;
+  background: var(--art-bg);
+  color: var(--green);
+  font-size: 72px;
+}
+
+.detail-section {
+  padding-block: 28px;
+}
+
+.detail-section .eyebrow {
+  margin-bottom: 8px;
+}
+
+.detail-section h2 {
+  margin-bottom: 14px;
+  font-size: 28px;
+}
+
+.course-detail-description {
+  color: var(--muted);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.curriculum-list,
+.review-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.curriculum-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--card);
+}
+
+.curriculum-list li > div {
+  display: grid;
+  gap: 4px;
+}
+
+.curriculum-list small {
+  color: var(--muted);
+}
+
+.curriculum-order {
+  color: var(--terracotta);
+  font-weight: 700;
+}
+
+.review-card,
+.course-price-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--card);
+}
+
+.review-card > span {
+  display: block;
+  margin-top: 6px;
+  color: var(--terracotta);
+}
+
+.review-card p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.course-price-card {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.course-price-card .eyebrow,
+.course-price-card p {
+  margin: 0;
+}
+
+.course-price {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 34px;
+}
+
+.course-price-card > p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.course-price-card hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.instructor-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.instructor-summary img {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.instructor-summary div {
+  display: grid;
+  gap: 4px;
+}
+
+.instructor-summary div > span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.instructor-summary small,
+.enrollment-status {
+  color: var(--muted);
+}
+
+.course-price-card .primary-link {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.course-price-card .primary-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.course-price-card .muted-note {
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .course-details-shell {
+    width: calc(100% - 32px);
+  }
+
+  .course-detail-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .course-price-card {
+    position: static;
+    grid-row: 1;
+  }
+
+  .course-section-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 420px) {
+  .course-details-shell {
+    width: 100%;
+  }
+
+  .course-price-card,
+  .review-card {
+    padding: 16px;
+  }
+}

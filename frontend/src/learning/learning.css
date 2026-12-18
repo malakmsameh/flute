@@ -329,15 +329,6 @@
   cursor: pointer;
   font-weight: 650;
 }
-.learning .lessonLogin {
-  max-width: 460px;
-  margin: 0 auto;
-  position: relative;
-  top: 8vh;
-}
-.learning .lessonLogin h1 {
-  font-size: 36px;
-}
 .learning .coursePayment {
   display: grid;
   gap: 10px;

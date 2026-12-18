@@ -16,6 +16,11 @@ class CategoryFactory extends Factory
             'name' => ucwords($name),
             'slug' => Str::slug($name),
             'description' => fake()->sentence(),
+            'category_type' => 'instrument',
+            'name_ar' => null,
+            'name_en' => ucwords($name),
+            'description_ar' => null,
+            'description_en' => fake()->sentence(),
             'image' => null,
             'status' => 'active',
         ];

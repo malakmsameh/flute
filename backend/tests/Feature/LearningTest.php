@@ -31,7 +31,7 @@ class LearningTest extends TestCase
         $student = User::factory()->create();
         $this->getJson("$base/learning")->assertUnauthorized();
         $this->getJson('/api/v1/lessons/'.$lessons[10]->id)->assertUnauthorized();
-        $this->postJson('/api/v1/auth/student/login', ['email' => $student->email, 'password' => 'password'])->assertOk();
+        $this->actingAs($student, 'web');
         $this->getJson('/api/v1/lessons/'.$lessons[25]->id)->assertOk();
         $this->getJson("$base/lessons")->assertOk()->assertJsonPath('data.0.order', 10)->assertDontSee('private-30');
         $this->getJson('/api/v1/lessons/'.$lessons[20]->id)->assertOk()->assertDontSee('private-30');
@@ -68,8 +68,6 @@ class LearningTest extends TestCase
         $this->postJson("$base/progress", ['lesson_id' => $items[3]->id, 'is_completed' => true])->assertOk();
         $this->getJson($base)->assertJsonPath('data.lessons.2.completed', true)->assertJsonPath('data.lessons.3.locked', true);
         $this->postJson("$base/progress", ['lesson_id' => $items[4]->id, 'is_completed' => true])->assertNotFound();
-        $this->postJson('/api/v1/auth/student/logout')->assertOk();
-        $this->getJson($base)->assertUnauthorized();
     }
 
     public function test_owner_editor_and_private_files(): void
@@ -113,6 +111,7 @@ class LearningTest extends TestCase
         $this->patchJson($lesson, ['order' => 4])->assertOk();
         $this->actingAs(Instructor::factory()->create(), 'instructor')->patchJson($lesson, ['title' => 'Denied'])->assertForbidden();
         $this->getJson("/api/v1/materials/$file/file")->assertNotFound();
+        $this->getJson("/api/v1/materials/$file/download")->assertNotFound();
         $this->getJson("$lesson/materials")->assertNotFound();
         $this->getJson($lesson)->assertNotFound()->assertDontSee('uxzhPg5sRhM')->assertDontSee('Tap C');
         $this->getJson($url)->assertOk()->assertDontSee('uxzhPg5sRhM');

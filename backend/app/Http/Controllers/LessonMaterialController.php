@@ -63,6 +63,13 @@ class LessonMaterialController extends Controller
         return ApiResponse::success($material);
     }
 
+    public function download(LessonMaterial $material)
+    {
+        Learning::authorize($material->lesson);
+
+        return Storage::disk($material->disk)->download($material->file_path, $material->original_filename);
+    }
+
     public function update(Request $request, LessonMaterial $material): JsonResponse
     {
         $this->authorizeLessonManage($material->lesson);

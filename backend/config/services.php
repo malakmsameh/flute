@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'ai' => [
+        'api_key' => env('AI_API_KEY', 'ollama'),
+        'endpoint' => env('AI_ENDPOINT', 'http://127.0.0.1:11434/v1'),
+        'model' => env('AI_MODEL', 'qwen3.5:4b'),
+        'max_tokens' => (int) env('AI_MAX_TOKENS', 4000),
+        'reasoning_effort' => env('AI_REASONING_EFFORT', 'none'),
+    ],
+
 ];

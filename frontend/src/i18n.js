@@ -3,7 +3,8 @@ import { initReactI18next } from 'react-i18next'
 import ar from './locales/ar.json'
 import en from './locales/en.json'
 
-export const localeStorageKey = 'flute.preferred-locale'
+export const localeStorageKey = 'watter.preferred-locale'
+const legacyLocaleStorageKey = 'flute.preferred-locale'
 export const supportedLocales = ['ar', 'en']
 
 export function isLocale(value) {
@@ -12,7 +13,7 @@ export function isLocale(value) {
 
 export function readLocale() {
   try {
-    const saved = window.localStorage.getItem(localeStorageKey)
+    const saved = window.localStorage.getItem(localeStorageKey) || window.localStorage.getItem(legacyLocaleStorageKey)
     return isLocale(saved) ? saved : 'ar'
   } catch {
     return 'ar'
