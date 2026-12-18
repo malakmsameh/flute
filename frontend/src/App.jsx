@@ -8,6 +8,7 @@ import AdminLoginPage from './admin/pages/AdminLoginPage'
 import AdminResourcePage from './admin/pages/AdminResourcePage'
 import AdminApprovalsPage from './admin/pages/AdminApprovalsPage'
 import WorkspacePage from './workspace/WorkspacePage'
+import StudentApp, { StudentLogin } from './student/StudentApp'
 import CourseCatalogPage from './courses/CourseCatalogPage'
 import CourseDetailsPage from './courses/CourseDetailsPage'
 import HomeDiscovery from './courses/HomeDiscovery'
@@ -33,6 +34,8 @@ function App() {
   }, [locale])
 
   const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/student/login') return <StudentLogin />
+  if (path === '/student' || path.startsWith('/student/')) return <StudentApp path={path} />
   const courseDetailsMatch = path.match(/^\/courses\/(\d+)$/)
   if (courseDetailsMatch) return <CourseDetailsPage courseId={courseDetailsMatch[1]} />
   if (path === '/courses' || path === '/explore') return <CourseCatalogPage />
@@ -150,6 +153,7 @@ function LandingPage() {
           <a href="#how-it-works">{t('howItWorksNav')}</a>
           <a href="/instructor">{t('instructorDashboard')}</a>
           <a href="/admin">{t('adminDashboard')}</a>
+          <a href="/student/login">{t('student.signIn')}</a>
           <a href="/instructor/login">{t('instructorSignIn')}</a>
           <a href="/admin/login">{t('adminSignIn')}</a>
         </nav>

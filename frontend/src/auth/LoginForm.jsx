@@ -9,7 +9,20 @@ export default function LoginForm({ role }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const isAdmin = role === 'admin'
-  const dashboardUrl = isAdmin ? '/admin' : '/instructor'
+  const isStudent = role === 'student'
+  const dashboardUrl = '/' + role
+  let titleKey = 'instructorLoginTitle'
+  let labelKey = 'instructorLoginLabel'
+  let descriptionKey = 'instructorLoginDescription'
+  if (isStudent) {
+    titleKey = 'student.loginTitle'
+    labelKey = 'student.loginLabel'
+    descriptionKey = 'student.loginDescription'
+  } else if (isAdmin) {
+    titleKey = 'adminLoginTitle'
+    labelKey = 'adminLoginLabel'
+    descriptionKey = 'adminLoginDescription'
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -31,22 +44,23 @@ export default function LoginForm({ role }) {
     <main className="login-shell">
       <section className="login-art-panel">
         <a className="login-brand" href="/">♫ <span>{t('brand')}</span></a>
-        <div className="login-art-copy"><span className="login-art-note">♫</span><p>{t('loginArtEyebrow')}</p><h1>{t(isAdmin ? 'adminLoginTitle' : 'instructorLoginTitle')}</h1><span className="login-art-line" /></div>
+        <div className="login-art-copy"><span className="login-art-note">♫</span><p>{t('loginArtEyebrow')}</p><h1>{t(titleKey)}</h1><span className="login-art-line" /></div>
         <p className="login-art-footer">{t('loginArtFooter')}</p>
       </section>
       <section className="login-form-panel">
         <a className="login-back-link" href="/">← {t('backToHome')}</a>
         <div className="login-form-wrap">
-          <p className="eyebrow">{t(isAdmin ? 'adminLoginLabel' : 'instructorLoginLabel')}</p>
+          <p className="eyebrow">{t(labelKey)}</p>
           <h2>{t('welcomeBack')}</h2>
-          <p className="login-description">{t(isAdmin ? 'adminLoginDescription' : 'instructorLoginDescription')}</p>
+          <p className="login-description">{t(descriptionKey)}</p>
           <form className="login-form" onSubmit={submit}>
             {error && <p className="form-error" role="alert">{error}</p>}
             <label className="field"><span>{t('email')}</span><input autoComplete="username" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
             <label className="field"><span>{t('password')}</span><input autoComplete="current-password" required type="password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
             <button className="button button-primary login-submit" disabled={loading}>{loading ? t('signingIn') : t('signIn')}</button>
           </form>
-          <a className="login-role-switch" href={isAdmin ? '/instructor/login' : '/admin/login'}>{t(isAdmin ? 'instructorLoginLink' : 'adminLoginLink')}</a>
+          <a className="login-role-switch" href={isStudent || isAdmin ? '/instructor/login' : '/admin/login'}>{t(isStudent || isAdmin ? 'instructorLoginLink' : 'adminLoginLink')}</a>
+          {!isStudent && <a className="login-role-switch" href="/student/login">{t('student.signIn')}</a>}
         </div>
       </section>
     </main>

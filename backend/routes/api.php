@@ -18,12 +18,12 @@ use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonMaterialController;
 use App\Http\Controllers\LocalePreferenceController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionOptionController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\QuizController;
+use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
@@ -37,6 +37,8 @@ Route::middleware('web')->prefix('preferences')->group(function () {
 });
 
 Route::middleware('web')->prefix('v1')->group(function () {
+    Route::post('auth/student/login', [AuthController::class, 'studentLogin'])->middleware('throttle:10,1');
+    Route::post('auth/student/logout', [AuthController::class, 'studentLogout']);
     Route::post('auth/instructor/login', [AuthController::class, 'instructorLogin']);
     Route::post('auth/admin/login', [AuthController::class, 'adminLogin']);
     Route::post('auth/instructor/logout', [AuthController::class, 'instructorLogout']);
@@ -171,6 +173,7 @@ Route::middleware('web')->prefix('v1')->group(function () {
 // Quiz attempts require a signed-in account.
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('quizzes/{quiz}/attempts', [QuizAttemptController::class, 'start']);
+    Route::get('quizzes/{quiz}/grades', [QuizAttemptController::class, 'grades']);
     Route::get('quiz-attempts', [QuizAttemptController::class, 'studentAttempts']);
     Route::get('quiz-attempts/{attempt}', [QuizAttemptController::class, 'show']);
     Route::put('quiz-attempts/{attempt}/answers', [QuizAttemptController::class, 'saveAnswers']);
