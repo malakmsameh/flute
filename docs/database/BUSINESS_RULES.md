@@ -35,6 +35,7 @@
 
 ## Reviews, chat and certificates
 - Course and instructor reviews require an enrollment and one row per enrollment.
+- Signed-in students and instructors may report another visible course review. Admin moderation keeps the report decision on the existing `reviews` row and hides reviews marked for removal from public lists and course rating aggregates.
 - Conversations are unique per user/instructor pair.
 - Messages may be sent only by the conversation's user or instructor; sender polymorphism alone does not enforce this.
 - A certificate requires a completed enrollment and all course completion criteria; it is unique per enrollment.

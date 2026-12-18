@@ -8,6 +8,7 @@ const links = [
   { label: 'lessons', icon: '▤', href: '/instructor/lessons' },
   { label: 'quizzes', icon: '◇', href: '/instructor/quizzes' },
   { label: 'agenda', icon: '▦', href: '/instructor/agenda' },
+  { label: 'instructorSettings', icon: '⚙', href: '/instructor/settings' },
 ]
 
 export default function InstructorSidebar({ account }) {

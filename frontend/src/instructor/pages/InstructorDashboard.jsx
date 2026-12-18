@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useDispatch, useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../../api/client'
 import { courseUpdated, fetchCourses } from '../../courses/coursesSlice'
+import { fetchInstructorDashboard } from '../instructorSlice'
 import CourseForm from '../components/CourseForm'
 import InstructorCourseCard from '../../courses/InstructorCourseCard'
 import CourseModal from '../../courses/CourseModal'
@@ -17,9 +18,8 @@ export default function InstructorDashboard({ mode = 'courses' }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const { items: courses, pagination: coursePages } = useSelector((state) => state.courses)
-  const [summary, setSummary] = useState(null)
+  const { summary, account } = useSelector((state) => state.instructorDashboard)
   const [coursesPage, setCoursesPage] = useState(1)
-  const [account, setAccount] = useState(null)
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -34,23 +34,18 @@ export default function InstructorDashboard({ mode = 'courses' }) {
     setLoading(true)
     setError('')
     try {
-      const session = apiData(await apiRequest('/api/v1/session'))
-      if (session.role !== 'instructor') throw new Error(t('instructorAccessRequired'))
-      if (session.approval_status !== 'approved' || session.status !== 'active') throw new Error(t('instructorApprovalRequired'))
-      setAccount(session)
-      const [, categoryResult, summaryResult] = await Promise.all([
+      const [, , categoryResult] = await Promise.all([
+        dispatch(fetchInstructorDashboard()).unwrap(),
         dispatch(fetchCourses(`per_page=10&page=${requestedPage}&sort=date&direction=desc`)).unwrap(),
         apiRequest('/api/v1/categories?per_page=100&status=active'),
-        apiRequest('/api/v1/instructor/dashboard-summary'),
       ])
-      setSummary(apiData(summaryResult))
       setCategories(apiData(categoryResult) || [])
     } catch (requestError) {
       setError(requestError.message)
     } finally {
       setLoading(false)
     }
-  }, [coursesPage, dispatch, t])
+  }, [coursesPage, dispatch])
 
   useEffect(() => {
     const initialLoad = window.setTimeout(() => { void loadDashboard(coursesPage) }, 0)
@@ -96,9 +91,9 @@ export default function InstructorDashboard({ mode = 'courses' }) {
 
   async function refreshSummary() {
     try {
-      setSummary(apiData(await apiRequest('/api/v1/instructor/dashboard-summary')))
+      await dispatch(fetchInstructorDashboard()).unwrap()
     } catch (requestError) {
-      setNotice(requestError.message)
+      setNotice(requestError)
     }
   }
 
@@ -131,6 +126,12 @@ export default function InstructorDashboard({ mode = 'courses' }) {
     }
   }
 
+  const isSummaryPage = mode === 'overview' || mode === 'analytics'
+  const title = mode === 'overview' ? t('instructorOverviewTitle')
+    : mode === 'analytics' ? t('instructorAnalyticsTitle')
+      : mode === 'lessons' ? t('lessons')
+        : mode === 'quizzes' ? t('quizzes') : t('myCourses')
+
   return (
     <div className="workspace-shell dashboard-app instructor-course-shell instructor-layout">
       <InstructorSidebar account={account} />
@@ -143,17 +144,30 @@ export default function InstructorDashboard({ mode = 'courses' }) {
 
         <div className="workspace-content dashboard-content">
           <section className="welcome-row">
-            <div><p className="eyebrow">{t('instructorWorkspace')}</p><h1>{mode === 'lessons' ? t('lessons') : mode === 'quizzes' ? t('quizzes') : t('myCourses')}</h1><p className="page-subtitle">{mode === 'lessons' ? t('lessonLibrarySubtitle') : mode === 'quizzes' ? t('quizLibrarySubtitle') : t('instructorSubtitle')}</p></div>
+            <div><p className="eyebrow">{t('instructorWorkspace')}</p><h1>{title}</h1><p className="page-subtitle">{isSummaryPage ? t(mode === 'analytics' ? 'instructorAnalyticsSubtitle' : 'instructorOverviewSubtitle') : mode === 'lessons' ? t('lessonLibrarySubtitle') : mode === 'quizzes' ? t('quizLibrarySubtitle') : t('instructorSubtitle')}</p></div>
             {mode === 'courses' && <button className="button button-primary" type="button" onClick={() => { setShowCourseForm(true); setManagedCourse(null) }}><span aria-hidden="true">+</span>{t('createCourse')}</button>}
+            {mode === 'overview' && <a className="button button-primary" href="/instructor/courses">{t('manageCourses')}</a>}
           </section>
 
           {notice && <p className="notice-banner" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label={t('dismiss')}>×</button></p>}
 
-          <section className="metric-grid" aria-label={t('courseSummary')}>
+          {isSummaryPage ? <section className="metric-grid instructor-summary-grid" aria-label={t('courseSummary')}>
+            <article className="metric-card"><span className="metric-icon">♫</span><div><span className="metric-label">{t('totalCourses')}</span><strong>{loading ? '—' : counts.all}</strong><small>{t('allYourCourses')}</small></div></article>
+            <article className="metric-card"><span className="metric-icon metric-icon-sand">♙</span><div><span className="metric-label">{t('activeLearners')}</span><strong>{loading ? '—' : summary?.active_learners ?? 0}</strong><small>{t('enrolledInYourCourses')}</small></div></article>
+            <article className="metric-card"><span className="metric-icon metric-icon-rose">◉</span><div><span className="metric-label">{t('courseCompletion')}</span><strong>{loading ? '—' : `${summary?.course_completion ?? 0}%`}</strong><small>{t('completedLessonProgress')}</small></div></article>
+            <article className="metric-card"><span className="metric-icon metric-icon-sand">★</span><div><span className="metric-label">{t('averageRating')}</span><strong>{loading ? '—' : summary?.average_rating ?? t('noRatings')}</strong><small>{t('basedOnLearnerReviews')}</small></div></article>
+            <article className="metric-card"><span className="metric-icon metric-icon-rose">▦</span><div><span className="metric-label">{t('upcomingMeetings')}</span><strong>{loading ? '—' : summary?.upcoming_meetings ?? 0}</strong><small>{t('scheduledOnlineSessions')}</small></div></article>
+          </section> : <section className="metric-grid" aria-label={t('courseSummary')}>
             <article className="metric-card"><span className="metric-icon">♫</span><div><span className="metric-label">{t('totalCourses')}</span><strong>{loading ? '—' : counts.all}</strong><small>{t('allYourCourses')}</small></div></article>
             <article className="metric-card"><span className="metric-icon metric-icon-sand">◉</span><div><span className="metric-label">{t('publishedCourses')}</span><strong>{loading ? '—' : counts.published}</strong><small>{t('visibleToLearners')}</small></div></article>
             <article className="metric-card"><span className="metric-icon metric-icon-rose">◷</span><div><span className="metric-label">{t('draftCourses')}</span><strong>{loading ? '—' : counts.drafts}</strong><small>{t('inProgressCourses')}</small></div></article>
-          </section>
+          </section>}
+
+          {mode === 'analytics' && <section className="dashboard-trend-panel"><div className="section-heading"><div><p className="eyebrow">{t('platformAnalytics')}</p><h2>{t('enrollmentsLastSevenDays')}</h2></div></div>{loading ? <p role="status">{t('loadingAnalytics')}</p> : <div className="enrollment-trend-bars">{(summary?.enrollments_last_7_days || []).map((day) => {
+            const peak = Math.max(1, ...(summary?.enrollments_last_7_days || []).map((item) => item.count))
+            const label = new Intl.DateTimeFormat(document.documentElement.lang === 'ar' ? 'ar' : 'en', { weekday: 'short' }).format(new Date(`${day.date}T12:00:00`))
+            return <div className="enrollment-trend-day" key={day.date}><strong>{day.count}</strong><span style={{ height: `${Math.max(8, Math.round((day.count / peak) * 105))}px` }} /><small>{label}</small></div>
+          })}</div>}</section>}
 
           {showCourseForm && (
             <CourseModal title={t('newCourse')} onClose={closeCreateForm} busy={formSaving}>
@@ -168,7 +182,7 @@ export default function InstructorDashboard({ mode = 'courses' }) {
           )}
 
           <section className="section-block" id="my-courses">
-            <div className="section-heading"><div><p className="eyebrow">{t('yourTeaching')}</p><h2>{t('myCourses')}</h2></div><span className="section-count">{loading ? '—' : counts.all} {t('coursesCount')}</span></div>
+            <div className="section-heading"><div><p className="eyebrow">{t(isSummaryPage ? 'coursePerformance' : 'yourTeaching')}</p><h2>{t('myCourses')}</h2></div><span className="section-count">{loading ? '—' : counts.all} {t('coursesCount')}</span></div>
             {error && <div className="error-panel" role="alert"><span>{error}</span><button className="button button-outline" onClick={refreshDashboard} type="button">{t('tryAgain')}</button></div>}
             {loading && <div className="loading-panel" role="status">{t('loadingCourses')}</div>}
             {!loading && !error && courses.length === 0 && <div className="empty-panel"><span className="empty-icon">♫</span><h3>{t('noCoursesYet')}</h3><p>{t('noCoursesDescription')}</p><button className="button button-primary" onClick={() => setShowCourseForm(true)} type="button">{t('createFirstCourse')}</button></div>}
