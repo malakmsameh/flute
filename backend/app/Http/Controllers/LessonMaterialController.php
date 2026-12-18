@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Enrollment;
+use App\Support\Learning;
 use App\Models\Lesson;
 use App\Models\LessonMaterial;
-use App\Support\AccountContext;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +14,7 @@ class LessonMaterialController extends Controller
 {
     public function index(Lesson $lesson): JsonResponse
     {
-        $this->authorizeLessonRead($lesson);
+        Learning::authorize($lesson);
 
         return ApiResponse::success($lesson->materials()->orderBy('order')->get());
     }
@@ -23,16 +22,26 @@ class LessonMaterialController extends Controller
     public function store(Request $request, Lesson $lesson): JsonResponse
     {
         $this->authorizeLessonManage($lesson);
+        $formats = [
+            'video' => ['mp4,webm', 'video/mp4,video/webm'],
+            'audio' => ['mp3,wav', 'audio/mpeg,audio/wav,audio/x-wav'],
+            'pdf' => ['pdf', 'application/pdf'],
+            'image' => ['jpg,jpeg,png', 'image/jpeg,image/png'],
+            'document' => ['txt', 'text/plain'],
+        ];
+        $request->validate(['material_type' => ['required', 'in:video,pdf,audio,document,image']]);
+        [$extensions, $types] = $formats[$request->input('material_type')];
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'material_type' => ['required', 'in:video,pdf,audio,document,image'],
-            'file' => ['required', 'file', 'max:51200', 'mimetypes:video/*,application/pdf,audio/*,image/*,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain'],
+            'file' => ['required', 'file', 'max:51200', "extensions:$extensions", "mimetypes:$types"],
             'order' => ['sometimes', 'integer', 'min:0'],
         ]);
-        $disk = 'public';
+        $disk = 'local';
         $file = $validated['file'];
         $path = $file->store("lesson-materials/course-{$lesson->course_id}/lesson-{$lesson->id}", $disk);
 
+        abort_unless($path, 500, 'File storage failed.');
         $material = $lesson->materials()->create([
             'title' => $validated['title'],
             'material_type' => $validated['material_type'],
@@ -49,7 +58,7 @@ class LessonMaterialController extends Controller
 
     public function show(LessonMaterial $material): JsonResponse
     {
-        $this->authorizeLessonRead($material->lesson);
+        Learning::authorize($material->lesson);
 
         return ApiResponse::success($material);
     }
@@ -59,7 +68,6 @@ class LessonMaterialController extends Controller
         $this->authorizeLessonManage($material->lesson);
         $validated = $request->validate([
             'title' => ['sometimes', 'string', 'max:255'],
-            'material_type' => ['sometimes', 'in:video,pdf,audio,document,image'],
             'order' => ['sometimes', 'integer', 'min:0'],
         ]);
         $material->update($validated);
@@ -78,37 +86,21 @@ class LessonMaterialController extends Controller
 
     private function authorizeLessonManage(Lesson $lesson): void
     {
-        $account = AccountContext::account();
-        abort_unless(AccountContext::type() === 'admin' || (AccountContext::type() === 'instructor' && $account->id === $lesson->course->instructor_id), 403, 'You can only manage materials for your own courses.');
+        abort_unless(Learning::manages($lesson->course), 403, 'You can only manage materials for your own courses.');
     }
 
-    private function authorizeLessonRead(Lesson $lesson): void
+    public function file(LessonMaterial $material)
     {
-        $account = AccountContext::account();
-        $accountType = AccountContext::type();
+        Learning::authorize($material->lesson);
+        $disk = Storage::disk($material->disk);
+        abort_unless($disk->exists($material->file_path), 404);
+        $inline = in_array($material->mime_type, ['video/mp4', 'video/webm', 'audio/mpeg', 'audio/wav', 'audio/x-wav'], true);
+        $response = response()->file($disk->path($material->file_path), [
+            'Content-Type' => $material->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
 
-        if ($accountType === 'admin') {
-            return;
-        }
-
-        if ($accountType === 'instructor' && $account->id === $lesson->course->instructor_id) {
-            return;
-        }
-
-        if ($accountType === 'student'
-            && $lesson->course->status === 'published'
-            && $lesson->status === 'published'
-        ) {
-            $enrolled = Enrollment::where('user_id', $account->id)
-                ->where('course_id', $lesson->course_id)
-                ->whereIn('status', ['active', 'completed'])
-                ->exists();
-
-            if ($enrolled) {
-                return;
-            }
-        }
-
-        abort(404, 'Resource not found.');
+        return $response->setContentDisposition($inline ? 'inline' : 'attachment', basename($material->original_filename), 'resource');
     }
 }

@@ -7,6 +7,7 @@ use App\Models\Enrollment;
 use App\Models\LessonProgress;
 use App\Models\User;
 use App\Support\AccountContext;
+use App\Support\Learning;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -90,11 +91,13 @@ class EnrollmentController extends Controller
     public function progress(Enrollment $enrollment): JsonResponse
     {
         $this->authorizeEnrollmentRead($enrollment);
-        $progress = $enrollment->progress()->with('lesson:id,title,course_id,order')->orderBy('lesson_id')->get();
-        $total = $enrollment->course->lessons()->count();
+        $ids = Learning::published($enrollment->course)->pluck('id');
+        $progress = $enrollment->progress()->whereIn('lesson_id', $ids)->with('lesson:id,title,course_id,order')->orderBy('lesson_id')->get();
+        $total = $ids->count();
         $completed = $progress->where('is_completed', true)->count();
 
         return ApiResponse::success([
+            'resume_id' => $ids->diff($progress->where('is_completed', true)->pluck('lesson_id'))->first() ?? $ids->last(),
             'progress' => $progress,
             'total_lessons' => $total,
             'completed_lessons' => $completed,
@@ -102,34 +105,59 @@ class EnrollmentController extends Controller
         ]);
     }
 
+    public function saveLessonProgress(Request $request, Course $course): JsonResponse
+    {
+        $student = AccountContext::requireAccount();
+        abort_unless(AccountContext::type() === 'student' && $student->status === 'active' && $course->status === 'published', 403);
+        $fields = $request->validate([
+            'lesson_id' => ['required', 'integer'],
+            'is_completed' => ['required', 'boolean'],
+        ]);
+        $lesson = Learning::published($course)->findOrFail($fields['lesson_id']);
+        Learning::authorize($lesson);
+        // Preserve preview progress without granting paid access.
+        $enrollment = $course->enrollments()->firstOrCreate(['user_id' => $student->id], [
+            'price_at_enrollment' => $course->price, 'currency' => $course->currency,
+            'enrolled_at' => now(), 'status' => 'pending',
+        ]);
+
+        return $this->updateProgress($request, $enrollment);
+    }
+
     public function updateProgress(Request $request, Enrollment $enrollment): JsonResponse
     {
         $account = AccountContext::account();
         abort_unless(AccountContext::type() === 'student' && $account->id === $enrollment->user_id, 403, 'Only the enrolled student can update progress.');
-        abort_unless(in_array($enrollment->status, ['active', 'completed'], true), 403, 'Progress is available only for active or completed enrollments.');
+        abort_unless($account->status === 'active' && $enrollment->course->status === 'published', 403);
         $validated = $request->validate([
             'lesson_id' => ['required', 'integer', 'exists:lessons,id'],
             'is_completed' => ['sometimes', 'boolean'],
             'last_position' => ['sometimes', 'integer', 'min:0'],
         ]);
-        abort_unless($enrollment->course->lessons()->whereKey($validated['lesson_id'])->exists(), 422, 'The lesson does not belong to this enrollment course.');
+        $ids = Learning::published($enrollment->course)->pluck('id');
+        abort_unless($ids->contains($validated['lesson_id']), 422, 'The lesson does not belong to this enrollment course.');
 
-        $progress = LessonProgress::updateOrCreate(
-            ['enrollment_id' => $enrollment->id, 'lesson_id' => $validated['lesson_id']],
-            [
-                'is_completed' => $validated['is_completed'] ?? false,
-                'completed_at' => ($validated['is_completed'] ?? false) ? now() : null,
-                'last_position' => $validated['last_position'] ?? 0,
-            ]
-        );
+        $paid = Learning::entitled($enrollment);
+        abort_unless($paid || $ids->take(Learning::PREVIEWS)->contains($validated['lesson_id']), 403);
+        $progress = LessonProgress::firstOrCreate([
+            'enrollment_id' => $enrollment->id, 'lesson_id' => $validated['lesson_id'],
+        ]);
+        if (isset($validated['last_position'])) {
+            $progress->last_position = $validated['last_position'];
+        }
+        if (isset($validated['is_completed'])) {
+            $progress->is_completed = $validated['is_completed'];
+            $progress->completed_at = $progress->is_completed ? ($progress->completed_at ?? now()) : null;
+        }
+        $progress->save();
 
-        $total = $enrollment->course->lessons()->count();
-        $completed = $enrollment->progress()->where('is_completed', true)->count();
-        if ($total > 0 && $completed === $total && $enrollment->status !== 'completed') {
+        $total = $ids->count();
+        $completed = $enrollment->progress()->whereIn('lesson_id', $ids)->where('is_completed', true)->count();
+        if ($paid && $total > 0 && $completed === $total && $enrollment->status !== 'completed') {
             $enrollment->update(['status' => 'completed', 'completed_at' => now()]);
         }
 
-        return ApiResponse::success($progress->fresh('lesson'), 'Lesson progress updated successfully.');
+        return ApiResponse::success($progress->fresh(), 'Lesson progress updated successfully.');
     }
 
     private function authorizeEnrollmentRead(Enrollment $enrollment): void

@@ -135,6 +135,7 @@ class DatabaseSeeder extends Seeder
             ['Music Theory Lab', 'Music Theory', 39.99, 'intermediate', 'draft'],
         ];
 
+        $courseSpecs[] = ['Drums for Beginners', 'Drums', 0, 'beginner', 'published'];
         $courses = collect($courseSpecs)->map(function (array $spec, int $index) use ($approvedInstructors, $categories) {
             $category = $categories->firstWhere('name', $spec[1]);
             $instructor = $approvedInstructors[$index % $approvedInstructors->count()];
@@ -161,9 +162,17 @@ class DatabaseSeeder extends Seeder
                         'title' => "{$course->title} - Lesson {$order}",
                         'description' => "Core lesson {$order} for {$course->title}.",
                         'content' => "Lesson {$order} learning content and step-by-step exercises.",
+                        'content_type' => str_starts_with($course->title, 'Piano') ? 'piano' : 'text',
                         'duration' => 900 + ($order * 300),
                         'learning_objectives' => ["Understand topic {$order}", "Complete practice exercise {$order}"],
                         'status' => 'published',
+                        'group_notes' => GroupNotes::forLesson($course->title, $order),
+                        ...InstrumentLessons::fields($course->title, $order),
+                        ...($course->title === 'Piano Foundations' ? [
+                            ...PianoFoundations::LESSONS[$order],
+                            'content_type' => 'video',
+                            'practice_piano' => true,
+                        ] : []),
                     ]
                 );
 
@@ -171,8 +180,8 @@ class DatabaseSeeder extends Seeder
                     ['lesson_id' => $lesson->id, 'order' => 1],
                     [
                         'title' => "Lesson {$order} practice sheet",
-                        'material_type' => 'document',
-                        'disk' => 'public',
+                        'material_type' => 'pdf',
+                        'disk' => 'local',
                         'file_path' => "lesson-materials/course-{$course->id}-lesson-{$lesson->id}.pdf",
                         'original_filename' => "lesson-{$order}-practice.pdf",
                         'mime_type' => 'application/pdf',
@@ -214,6 +223,8 @@ class DatabaseSeeder extends Seeder
                 }
             }
         });
+
+        $courses->each(fn (Course $course) => FollowUpLessons::add($course));
 
         $freeCourse = $courses->firstWhere('price', 0);
         $paidActiveCourse = $courses->where('price', '>', 0)->first();

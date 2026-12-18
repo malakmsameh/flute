@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CertificateController;
@@ -31,8 +32,8 @@ Route::prefix('v1')->group(function () {
     Route::apiResource('categories', CategoryController::class);
     Route::get('courses', [CourseController::class, 'index']);
     Route::get('courses/{course}', [CourseController::class, 'show']);
-    Route::get('courses/{course}/lessons', [LessonController::class, 'index']);
-    Route::get('lessons/{lesson}', [LessonController::class, 'show']);
+    Route::middleware('web')->get('courses/{course}/lessons', [LessonController::class, 'index']);
+    Route::middleware('web')->get('lessons/{lesson}', [LessonController::class, 'show']);
     Route::get('courses/{course}/reviews', [ReviewController::class, 'courseIndex']);
     Route::get('courses/{course}/instructor-reviews', [ReviewController::class, 'instructorIndex']);
     Route::get('badges', [BadgeController::class, 'index']);
@@ -54,6 +55,17 @@ Route::prefix('v1')->group(function () {
     Route::put('instructors/{instructor}/categories/{category}', [InstructorCategoryController::class, 'update']);
     Route::delete('instructors/{instructor}/categories/{category}', [InstructorCategoryController::class, 'destroy']);
 
+    Route::middleware('web')->get('courses/{course}/learning', [LessonController::class, 'learning']);
+    Route::middleware('web')->get('materials/{material}/file', [LessonMaterialController::class, 'file']);
+
+    Route::middleware('web')->group(function () {
+        Route::post('auth/student/login', [AuthController::class, 'studentLogin'])->middleware('throttle:10,1');
+        Route::post('auth/student/logout', [AuthController::class, 'studentLogout']);
+        Route::post('auth/instructor/login', [AuthController::class, 'instructorLogin'])->middleware('throttle:10,1');
+        Route::post('auth/instructor/logout', [AuthController::class, 'instructorLogout']);
+        Route::post('courses/{course}/learning/progress', [EnrollmentController::class, 'saveLessonProgress']);
+    });
+
     // Courses and lessons
     Route::post('courses', [CourseController::class, 'store']);
     Route::put('courses/{course}', [CourseController::class, 'update']);
@@ -61,18 +73,18 @@ Route::prefix('v1')->group(function () {
     Route::delete('courses/{course}', [CourseController::class, 'destroy']);
     Route::post('courses/{course}/publish', [CourseController::class, 'publish']);
     Route::post('courses/{course}/unpublish', [CourseController::class, 'unpublish']);
-    Route::post('courses/{course}/lessons', [LessonController::class, 'store']);
-    Route::put('lessons/{lesson}', [LessonController::class, 'update']);
-    Route::patch('lessons/{lesson}', [LessonController::class, 'update']);
-    Route::delete('lessons/{lesson}', [LessonController::class, 'destroy']);
-    Route::post('lessons/{lesson}/reorder', [LessonController::class, 'reorder']);
+    Route::middleware('web')->post('courses/{course}/lessons', [LessonController::class, 'store']);
+    Route::middleware('web')->put('lessons/{lesson}', [LessonController::class, 'update']);
+    Route::middleware('web')->patch('lessons/{lesson}', [LessonController::class, 'update']);
+    Route::middleware('web')->delete('lessons/{lesson}', [LessonController::class, 'destroy']);
+    Route::middleware('web')->post('lessons/{lesson}/reorder', [LessonController::class, 'reorder']);
 
-    Route::get('lessons/{lesson}/materials', [LessonMaterialController::class, 'index']);
-    Route::post('lessons/{lesson}/materials', [LessonMaterialController::class, 'store']);
-    Route::get('materials/{material}', [LessonMaterialController::class, 'show']);
-    Route::patch('materials/{material}', [LessonMaterialController::class, 'update']);
-    Route::put('materials/{material}', [LessonMaterialController::class, 'update']);
-    Route::delete('materials/{material}', [LessonMaterialController::class, 'destroy']);
+    Route::middleware('web')->get('lessons/{lesson}/materials', [LessonMaterialController::class, 'index']);
+    Route::middleware('web')->post('lessons/{lesson}/materials', [LessonMaterialController::class, 'store']);
+    Route::middleware('web')->get('materials/{material}', [LessonMaterialController::class, 'show']);
+    Route::middleware('web')->patch('materials/{material}', [LessonMaterialController::class, 'update']);
+    Route::middleware('web')->put('materials/{material}', [LessonMaterialController::class, 'update']);
+    Route::middleware('web')->delete('materials/{material}', [LessonMaterialController::class, 'destroy']);
 
     // Enrollments and progress
     Route::get('enrollments', [EnrollmentController::class, 'index']);
@@ -80,9 +92,9 @@ Route::prefix('v1')->group(function () {
     Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
     Route::post('enrollments/{enrollment}/cancel', [EnrollmentController::class, 'cancel']);
     Route::get('students/{student}/enrollments', [EnrollmentController::class, 'studentIndex']);
-    Route::get('enrollments/{enrollment}/progress', [EnrollmentController::class, 'progress']);
-    Route::put('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
-    Route::post('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
+    Route::middleware('web')->get('enrollments/{enrollment}/progress', [EnrollmentController::class, 'progress']);
+    Route::middleware('web')->put('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
+    Route::middleware('web')->post('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
 
     // Quizzes and questions
     Route::get('lessons/{lesson}/quizzes', [QuizController::class, 'index']);
