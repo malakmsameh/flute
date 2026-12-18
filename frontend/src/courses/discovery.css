@@ -191,6 +191,24 @@
   white-space: pre-wrap;
 }
 
+.course-review-heading, .own-review-note, .review-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.course-review-heading h2 { margin: 0; }
+.course-review-heading > span, .review-date { color: var(--muted); font-size: 12px; }
+.course-review-form { display: grid; gap: 13px; margin: 18px 0; border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: var(--card); }
+.course-review-form h3 { margin: 0; font-size: 19px; }
+.rating-picker { margin: 0; border: 0; padding: 0; }
+.rating-picker legend { margin-bottom: 6px; color: var(--ink); font-size: 13px; font-weight: 700; }
+.rating-picker div { display: flex; gap: 5px; }
+.rating-picker button { border: 0; padding: 0 2px; background: transparent; color: #c9c4bf; font-size: 26px; cursor: pointer; }
+.rating-picker button.selected { color: #b66c00; }
+.review-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.own-review-note { margin-block: 14px; border-radius: 10px; padding: 12px; background: #f4f2eb; color: var(--ink); font-size: 12px; }
+.review-notice { border-radius: 8px; padding: 10px 12px; background: #edf5ea; color: #315b35; font-size: 12px; }
+.review-eligibility-note { margin-block: 16px; }
+.review-card-heading > span { color: #b66c00; }
+.report-review-button { margin-top: 9px; }
+.report-review-form { display: grid; gap: 10px; margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+
 .course-price-card {
   position: sticky;
   top: 20px;
@@ -295,4 +313,7 @@
   .review-card {
     padding: 16px;
   }
+
+  .own-review-note { align-items: flex-start; flex-direction: column; }
+  .review-form-actions { flex-wrap: wrap; }
 }

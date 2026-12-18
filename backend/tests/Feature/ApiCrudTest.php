@@ -53,7 +53,7 @@ class ApiCrudTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_published_lesson_requires_enrolled_student_access(): void
+    public function test_guest_cannot_open_lesson_without_login(): void
     {
         $instructor = Instructor::factory()->approved()->create();
         $category = Category::factory()->create();
@@ -62,12 +62,16 @@ class ApiCrudTest extends TestCase
             'category_id' => $category->id,
             'status' => 'published',
         ]);
+        foreach ([1, 2] as $order) {
+            Lesson::factory()->create(['course_id' => $course->id, 'status' => 'published', 'order' => $order]);
+        }
         $lesson = Lesson::factory()->create([
+            'order' => 3,
             'course_id' => $course->id,
             'status' => 'published',
         ]);
 
         $this->getJson("/api/v1/lessons/{$lesson->id}")
-            ->assertNotFound();
+            ->assertUnauthorized();
     }
 }

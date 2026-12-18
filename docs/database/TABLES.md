@@ -22,7 +22,7 @@ All IDs are big integers unless noted. Foreign keys use cascades or restrict act
 | quiz_answers | id PK; attempt/question FKs; option/answer/marks fields | selected option nullable; unique(attempt_id, question_id) |
 | payments | id PK; enrollment FK; amount/currency/method/status | transaction_id/gateway_reference nullable unique; paid_at nullable |
 | commissions | id PK; enrollment FK unique; instructor FK; amounts/rate/currency/status | one commission per enrollment |
-| reviews | id PK; enrollment FK unique; rating/comment | comment nullable |
+| reviews | id PK; enrollment FK unique; rating/comment | comment nullable; report reason/status and moderation fields support review moderation |
 | instructor_reviews | id PK; enrollment FK unique; rating/comment | comment nullable |
 | conversations | id PK; user/instructor FKs | unique(user_id,instructor_id) |
 | messages | id PK; conversation FK; sender_type/sender_id/message | polymorphic sender index; attachment nullable |

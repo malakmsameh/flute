@@ -1,0 +1,344 @@
+@font-face {
+  font-family: Wattar;
+  src: url(./inter.woff2);
+  font-weight: 100 900;
+}
+.learning {
+  min-height: 100vh;
+  background: #f3f4eb;
+  color: #18211c;
+  font:
+    16px/1.55 Wattar,
+    Arial,
+    sans-serif;
+  padding: 0 5vw 64px;
+  overflow-wrap: anywhere;
+}
+.learning :is(header, .tools, .brand) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.learning header {
+  padding: 24px 0;
+  border-bottom: 1px solid #dbe1d1;
+  justify-content: space-between;
+}
+.learning a {
+  color: #42640a;
+  font-weight: 650;
+  text-decoration: none;
+}
+.learning a:hover {
+  text-decoration: underline;
+}
+.learning .brand {
+  color: #18211c;
+  font-size: 21px;
+  font-weight: 850;
+  gap: 9px;
+}
+.learning .brand b {
+  background: #dffb65;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 17px;
+}
+.learning .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(285px, 31%);
+  max-width: 1260px;
+  margin: 40px auto;
+  gap: 32px;
+  align-items: start;
+}
+.learning .layout > * {
+  min-width: 0;
+}
+.learning small {
+  font-size: 13px;
+  color: #506056;
+  font-weight: 600;
+}
+.learning h1 {
+  font-size: clamp(32px, 4vw, 56px);
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  margin: 15px 0 24px;
+}
+.learning h2 {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  margin: 6px 0 16px;
+}
+.learning p {
+  white-space: pre-wrap;
+}
+.learning .panel,
+.learning .instrument {
+  background: white;
+  border: 1px solid #dbe1d1;
+  border-radius: 22px;
+  padding: clamp(16px, 2vw, 28px);
+  margin-bottom: 20px;
+}
+.learning video {
+  width: 100%;
+  border-radius: 20px;
+  background: #172113;
+  max-height: 65vh;
+  margin-bottom: 16px;
+}
+.learning progress {
+  width: 100%;
+  accent-color: #77952b;
+}
+.learning nav {
+  margin-top: 20px;
+}
+.learning nav a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 8px;
+  color: #18211c;
+  border-top: 1px solid #dbe1d1;
+}
+.learning nav small {
+  display: block;
+  text-transform: capitalize;
+}
+.learning nav b {
+  background: #e9ece0;
+  border-radius: 50%;
+  padding: 6px;
+  min-width: 36px;
+  text-align: center;
+}
+.learning [aria-current] {
+  background: #e8efd6;
+  border-radius: 12px;
+}
+.learning [aria-current] b {
+  background: #dffb65;
+}
+.learning button,
+.learning .action {
+  display: inline-block;
+  border-radius: 32px;
+  padding: 12px 20px;
+  font: inherit;
+  font-weight: 650;
+  background: #dffb65;
+  color: #172113;
+  border: 1px solid #bdd44c;
+  cursor: pointer;
+}
+.learning button:disabled {
+  opacity: 0.55;
+}
+.learning .tools {
+  justify-content: space-between;
+}
+.learning label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.learning form label {
+  margin: 12px 0;
+  flex: 1 1 110px;
+}
+.learning :is(select, input, textarea) {
+  font: inherit;
+  border: 1px solid #bbc5b0;
+  border-radius: 9px;
+  background: white;
+  color: #18211c;
+  padding: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.learning [role='alert'] {
+  color: #933021;
+  padding: 12px;
+  background: #ffe2db;
+}
+.learning .instrument {
+  background: #18211c;
+  color: white;
+}
+.learning .instrument label {
+  display: flex;
+  align-items: center;
+}
+.learning .instrument input {
+  accent-color: #dffb65;
+  width: 96px;
+  padding: 0;
+}
+.learning .instrument small {
+  color: #e8efd6;
+}
+.learning .keys {
+  height: clamp(155px, 25vw, 245px);
+  margin: 20px 0 12px;
+  touch-action: none;
+  user-select: none;
+}
+.learning .ReactPiano__Key--natural {
+  background: white;
+  color: #18211c;
+}
+.learning .ReactPiano__Key--accidental {
+  background: #242136;
+  color: white;
+}
+.learning .ReactPiano__Key--active {
+  background: #dffb65;
+  color: #18211c;
+}
+.learning .ReactPiano__NoteLabelContainer {
+  width: 100%;
+  text-align: center;
+  font-size: clamp(11px, 1.3vw, 15px);
+  padding-bottom: 8px;
+  line-height: 1.4;
+}
+@media (max-width: 830px) {
+  .learning .layout {
+    grid-template-columns: 100%;
+    gap: 24px;
+    margin: 24px auto;
+  }
+  .learning header {
+    font-size: 14px;
+    padding: 16px 0;
+  }
+  .learning .instrument {
+    padding: 12px;
+  }
+  .learning .tools {
+    gap: 10px;
+  }
+}
+.learning .watch {
+  margin-bottom: 24px;
+  text-align: right;
+}
+.learning .watch iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+  border-radius: 18px;
+  background: #172113;
+  margin-bottom: 8px;
+}
+.learning .watch a {
+  font-size: 14px;
+}
+.learning .practice {
+  background: #e8efd6;
+}
+.learning .practice h2 {
+  margin-bottom: 0;
+}
+.learning .practice .instrument {
+  margin: 18px 0 0;
+}
+.learning form .choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.learning .choice input {
+  width: 18px;
+  height: 18px;
+  accent-color: #42640a;
+}
+.learning .strings,
+.learning .pads {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+}
+.learning .pads {
+  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+  gap: 12px;
+}
+.learning :is(.strings, .pads) button {
+  background: #31463b;
+  color: white;
+  border: 1px solid #607568;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  touch-action: manipulation;
+  user-select: none;
+}
+.learning .strings span {
+  flex: 1;
+  background: #ebce91;
+  border-radius: 2px;
+}
+.learning .pads button {
+  flex-direction: column;
+  padding: 20px 6px;
+  background: #423961;
+}
+.learning .pads button:first-child {
+  background: #75452d;
+}
+.learning .pads button:nth-child(4) {
+  background: #655126;
+}
+.learning :is(.strings, .pads) b {
+  color: #dffb65;
+}
+.learning :is(.strings, .pads) button:active {
+  background: #42640a;
+  transform: translateY(2px);
+}
+.learning .audiences {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 24px auto 0;
+  max-width: 1260px;
+}
+.learning .audiences button {
+  background: white;
+  border: 1px solid #dbe1d1;
+  font-size: clamp(12px, 1.5vw, 15px);
+  padding: 10px clamp(7px, 1.6vw, 18px);
+}
+.learning .audiences [aria-pressed='true'] {
+  background: #18211c;
+  color: #dffb65;
+}
+.learning details {
+  margin: 18px 0;
+}
+.learning summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.learning .coursePayment {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 16px;
+  background: #e8efd6;
+  border-radius: 16px;
+}
+.learning .coursePayment button:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  background: #dffb65;
+}

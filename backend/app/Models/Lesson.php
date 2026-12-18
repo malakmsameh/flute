@@ -12,6 +12,7 @@ class Lesson extends Model
     use HasFactory;
 
     protected $fillable = [
+        'group_notes', 'practice_instrument', 'youtube_id', 'practice_piano', 'content_type', 'piano_octave',
         'course_id', 'title', 'description', 'content', 'video_url', 'order',
         'duration', 'learning_objectives', 'status', 'title_ar', 'title_en',
         'description_ar', 'description_en', 'content_ar', 'content_en',
@@ -21,6 +22,7 @@ class Lesson extends Model
     protected function casts(): array
     {
         return [
+            'group_notes' => 'array', 'practice_piano' => 'boolean',
             'learning_objectives' => 'array', 'learning_objectives_ar' => 'array',
             'learning_objectives_en' => 'array', 'order' => 'integer', 'duration' => 'integer',
         ];

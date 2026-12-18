@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class LessonMaterial extends Model
 {
     use HasFactory;
+    protected $hidden = ['disk', 'file_path'];
+
     protected $fillable = [
         'lesson_id', 'title', 'material_type', 'disk', 'file_path',
         'original_filename', 'mime_type', 'file_size', 'order',
