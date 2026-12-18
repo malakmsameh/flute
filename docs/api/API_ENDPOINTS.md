@@ -19,6 +19,8 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 | GET | `/api/preferences/locale` | Get locale preference | Optional | No body | `{"locale":"ar","authenticated":false}` | 401 |
 | PUT | `/api/preferences/locale` | Set locale preference | Optional | `{"locale":"ar\|en"}` | Locale response | 422 |
 | GET | `/api/v1/session` | Get the current account role and dashboard access state | Any authenticated account | No body | Account ID, name, role, and instructor approval state when applicable | 401 |
+| POST | `/api/v1/auth/student/login` | Sign in an active student using the `web` session guard | Public (CSRF required) | `email,password` | Student session with `role: student` | 403,422,429 |
+| POST | `/api/v1/auth/student/logout` | Sign out student | Student | No body | Session invalidated | 401,403 |
 | POST | `/api/v1/auth/instructor/login` | Sign in an approved active instructor | Public | `email,password` | Instructor session | 403,422 |
 | POST | `/api/v1/auth/admin/login` | Sign in an active admin | Public | `email,password` | Admin session | 403,422 |
 | POST | `/api/v1/auth/instructor/logout` | Sign out instructor | Instructor | No body | Session invalidated | 200 |

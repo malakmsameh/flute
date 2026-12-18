@@ -80,6 +80,54 @@ class QuizGradesTest extends TestCase
         return '/api/v1/quiz-attempts/'.$result->json('data.attempt.id');
     }
 
+    public function test_student_login_session_and_quiz_workflow_without_acting_as(): void
+    {
+        $this->getJson($this->url)->assertUnauthorized();
+        $this->postJson('/api/v1/auth/student/login', [
+            'email' => $this->student->email,
+            'password' => 'password',
+        ])->assertOk()->assertJsonPath('data.role', 'student')->assertJsonPath('data.id', $this->student->id);
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/session')->assertOk()->assertJsonPath('data.role', 'student');
+        $this->getJson('/api/v1/lessons/'.$this->lesson->id.'/quizzes')->assertOk()
+            ->assertJsonPath('data.0.id', $this->quiz->id);
+        $start = $this->postJson($this->url.'/attempts')->assertCreated()
+            ->assertJsonMissingPath('data.questions.0.options.0.is_correct');
+        $attempt = '/api/v1/quiz-attempts/'.$start->json('data.attempt.id');
+        $this->putJson($attempt.'/answers', ['answers' => $this->correct])->assertOk();
+        $this->postJson($this->url.'/attempts')->assertOk()->assertJsonPath('data.attempt.id', $start->json('data.attempt.id'));
+        $this->postJson($attempt.'/submit')->assertOk()->assertJsonPath('data.percentage', 100)->assertJsonPath('data.passed', true);
+        $this->postJson($attempt.'/submit')->assertConflict();
+        $this->getJson('/api/v1/quiz-attempts?quiz_id='.$this->quiz->id)->assertOk()->assertJsonPath('total', 1);
+        $this->getJson($attempt)->assertOk()->assertJsonPath('data.attempt.status', 'graded');
+        $this->postJson('/api/v1/auth/student/logout')->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/session')->assertUnauthorized();
+        $this->getJson($attempt)->assertUnauthorized();
+    }
+
+    public function test_student_login_rejects_invalid_and_inactive_accounts_and_switches_staff_session(): void
+    {
+        $login = '/api/v1/auth/student/login';
+        $credentials = ['email' => $this->student->email, 'password' => 'password'];
+        $this->postJson($login, [])->assertUnprocessable()->assertJsonValidationErrors(['email', 'password']);
+        $this->postJson($login, array_replace($credentials, ['password' => 'incorrect']))->assertUnprocessable();
+        foreach (['inactive', 'suspended'] as $status) {
+            $this->student->update(['status' => $status]);
+            $this->postJson($login, $credentials)->assertForbidden();
+            $this->getJson('/api/v1/session')->assertUnauthorized();
+        }
+        $this->student->update(['status' => 'active']);
+        $this->signIn($this->owner);
+        $this->postJson('/api/v1/auth/student/logout')->assertForbidden();
+        $this->getJson('/api/v1/session')->assertJsonPath('data.role', 'instructor');
+        $this->postJson($login, $credentials)->assertOk()->assertJsonPath('data.role', 'student');
+        $this->getJson('/api/v1/session')->assertJsonPath('data.role', 'student');
+        $this->assertGuest('instructor');
+        $this->getJson($this->url.'/grades')->assertForbidden();
+    }
+
     public function test_authoring_ownership_and_publication(): void
     {
         $this->signIn($this->owner);

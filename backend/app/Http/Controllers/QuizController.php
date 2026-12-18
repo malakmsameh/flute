@@ -23,7 +23,7 @@ class QuizController extends Controller
 
             if (AccountContext::type() === 'instructor') {
                 $filters = $request->validate([
-                    'per_page' => ['sometimes', 'integer', 'between:1,100'],
+                    'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
                     'page' => ['sometimes', 'integer', 'min:1'],
                 ]);
 
@@ -55,6 +55,10 @@ class QuizController extends Controller
     public function show(Quiz $quiz): JsonResponse
     {
         QuizAccess::read($quiz);
+
+        if (AccountContext::type() !== 'student') {
+            return ApiResponse::success($quiz->load(['questions.options']));
+        }
 
         return ApiResponse::success($quiz->withoutRelations()->toArray() + ['questions' => QuizAccess::questions($quiz)]);
     }
