@@ -23,7 +23,6 @@ use App\Models\QuestionOption;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
-use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -408,10 +407,7 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        Review::query()->updateOrCreate(
-            ['enrollment_id' => $completedEnrollment->id],
-            ['rating' => 5, 'comment' => 'Clear lessons and excellent practice material.']
-        );
+        $this->call([ReviewSeeder::class, ReviewReportSeeder::class]);
         InstructorReview::query()->updateOrCreate(
             ['enrollment_id' => $completedEnrollment->id],
             ['rating' => 5, 'comment' => 'The instructor was thoughtful and encouraging.']

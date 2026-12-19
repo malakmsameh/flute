@@ -10,7 +10,6 @@ const links = [
   { label: 'adminPayments', icon: '$', href: '/admin/payments' },
   { label: 'adminRewards', icon: '◇', href: '/admin/rewards' },
   { label: 'adminReports', icon: '▧', href: '/admin/reports' },
-  { label: 'adminModeration', icon: '⚑', href: '/admin/moderation' },
 ]
 
 export default function AdminSidebar({ account }) {

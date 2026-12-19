@@ -126,7 +126,7 @@ export default function InstructorAgenda() {
   }
 
   return <div className="instructor-agenda-page">
-    <div className="agenda-page-heading"><div><p className="eyebrow">{t('agenda')} / {t('instructorWorkspace')}</p><h1>{t('agendaTitle')}</h1><p>{t('agendaSubtitle')}</p></div><button className="button button-primary" type="button" onClick={() => { setError(''); setFormOpen((open) => !open) }}>{formOpen ? t('close') : `+ ${t('createOnlineMeeting')}`}</button></div>
+    <div className="agenda-page-toolbar"><button className="button button-primary" type="button" onClick={() => { setError(''); setFormOpen((open) => !open) }}>{formOpen ? t('close') : `+ ${t('createOnlineMeeting')}`}</button></div>
     {error && <p className="error-panel" role="alert">{error}</p>}
     {formOpen && <form className="workspace-card meeting-form" onSubmit={createMeeting}>
       <h2>{t('scheduleMeeting')}</h2>

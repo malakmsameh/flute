@@ -11,7 +11,7 @@ import {
   deleteAdminCategory,
   fetchAdminResources,
   fetchCourseCategories,
-  moderateReportedReview,
+  resolveReportedReview,
   updateAdminRecord,
 } from '../adminSlice'
 
@@ -24,27 +24,35 @@ const resourceConfig = {
   rewards: { key: 'adminRewards', title: (item) => item.name, subtitle: (item) => item.description || item.criteria, state: () => 'available' },
 }
 
-function ReportCard({ report, saving, onModerate, t }) {
+function ReportRow({ report, saving, onResolve, t }) {
   const course = report.enrollment?.course
-  const author = report.enrollment?.user
-  return (
-    <article className="moderation-card">
-      <div className="moderation-card-heading">
-        <div><span className="eyebrow">{t('reportedCourseReview')}</span><h3>{course?.title || t('unknownCourse')}</h3></div>
-        <span className="status-pill status-pending">{t('reportPending')}</span>
-      </div>
-      <div className="moderation-review">
-        <div className="moderation-review-meta"><strong>{author?.name || t('student')}</strong><span aria-label={t('ratingOutOfFive')}>{'★'.repeat(Number(report.rating))}</span></div>
-        {report.comment && <p>{report.comment}</p>}
-      </div>
-      <dl className="moderation-reason"><dt>{t('reportReason')}</dt><dd>{report.report_reason}</dd></dl>
-      <small className="muted-note">{report.reported_at ? new Date(report.reported_at).toLocaleString() : ''}</small>
-      <div className="moderation-actions">
-        <button className="button button-outline" type="button" disabled={saving} onClick={() => void onModerate(report, 'dismiss')}>{t('dismissReport')}</button>
-        <button className="button button-reject" type="button" disabled={saving} onClick={() => void onModerate(report, 'hide')}>{t('hideReview')}</button>
-      </div>
-    </article>
-  )
+  const student = report.enrollment?.user
+  return <tr>
+    <td>{course?.title || t('unknownCourse')}</td>
+    <td>{student?.name || t('student')}<small className="admin-cell-note">{student?.email || ''}</small></td>
+    <td><span className="admin-rating" aria-label={t('ratingOutOfFive')}>{'★'.repeat(Number(report.rating))} <small>{report.rating}/5</small></span></td>
+    <td className="admin-long-cell">{report.comment || '—'}</td>
+    <td className="admin-long-cell">{report.report_reason || '—'}</td>
+    <td>{report.reported_at ? new Date(report.reported_at).toLocaleString() : '—'}</td>
+    <td><span className="status-pill status-pending">{t('reportPending')}</span></td>
+    <td><div className="admin-resource-actions">
+      <button className="button button-outline" type="button" disabled={saving} onClick={() => void onResolve(report, 'dismiss')}>{t('dismissReport')}</button>
+      <button className="button button-reject" type="button" disabled={saving} onClick={() => void onResolve(report, 'hide')}>{t('hideReview')}</button>
+    </div></td>
+  </tr>
+}
+
+function additionalDetails(resource, item, t) {
+  if (resource === 'courses') {
+    const price = Number(item.price) === 0 ? t('free') : `${item.price} ${item.currency}`
+    return `${price} · ${t(`level_${item.level}`, { defaultValue: item.level })} · ${item.lessons_count ?? 0} ${t('lessons')} · ${item.enrollments_count ?? 0} ${t('students')}`
+  }
+  if (resource === 'instructors') return `${item.courses_count ?? 0} ${t('courses')} · ${item.experience_years ?? 0} ${t('yearsExperience')} · ${t(`status_${item.status}`, { defaultValue: item.status })}`
+  if (resource === 'students') return item.phone || '—'
+  if (resource === 'categories') return item.slug || '—'
+  if (resource === 'payments') return [item.enrollment?.user?.name, item.enrollment?.course?.title, item.paid_at ? new Date(item.paid_at).toLocaleDateString() : t('notPaid')].filter(Boolean).join(' · ')
+  if (resource === 'rewards') return item.criteria || '—'
+  return '—'
 }
 
 export default function AdminResourcePage({ resource }) {
@@ -65,7 +73,7 @@ export default function AdminResourcePage({ resource }) {
   const pagination = section?.pagination || { current_page: 1, last_page: 1, total: 0 }
   const loading = section?.loading ?? true
   const error = localError || section?.error || ''
-  const isModerationQueue = resource === 'reports' || resource === 'moderation'
+  const isReportsPage = resource === 'reports'
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -79,10 +87,10 @@ export default function AdminResourcePage({ resource }) {
   }, [dispatch, resource])
 
   const filtered = useMemo(() => {
-    if (!search.trim() || ['students', 'instructors', 'courses', 'categories', 'rewards'].includes(resource)) return records
+    if (!search.trim() || resource !== 'payments') return records
     const term = search.trim().toLowerCase()
-    return records.filter((item) => `${item.comment || ''} ${item.report_reason || ''} ${item.enrollment?.course?.title || ''} ${item.enrollment?.user?.name || ''}`.toLowerCase().includes(term))
-  }, [records, resource, search])
+    return records.filter((item) => `${resourceConfig[resource].title(item)} ${resourceConfig[resource].subtitle(item)} ${additionalDetails(resource, item, t)}`.toLowerCase().includes(term))
+  }, [records, resource, search, t])
 
   function refresh() {
     setLocalError('')
@@ -108,6 +116,8 @@ export default function AdminResourcePage({ resource }) {
     setLocalError('')
     try {
       await dispatch(deleteAdminCategory(item.id)).unwrap()
+      if (records.length === 1 && page > 1) setPage(page - 1)
+      else void dispatch(fetchAdminResources({ resource, page, search }))
     } catch (requestError) {
       setLocalError(requestError)
     } finally {
@@ -124,6 +134,7 @@ export default function AdminResourcePage({ resource }) {
       setCategoryName('')
       setCategoryDescription('')
       setNotice(t('categoryCreatedNotice'))
+      refresh()
     } catch (requestError) {
       setLocalError(requestError)
     } finally {
@@ -131,12 +142,14 @@ export default function AdminResourcePage({ resource }) {
     }
   }
 
-  async function moderate(report, decision) {
+  async function resolveReport(report, decision) {
     setSaving(String(report.id))
     setLocalError('')
     try {
-      await dispatch(moderateReportedReview({ reviewId: report.id, decision })).unwrap()
+      await dispatch(resolveReportedReview({ reviewId: report.id, decision })).unwrap()
       setNotice(t(decision === 'hide' ? 'reviewHiddenNotice' : 'reportDismissedNotice'))
+      if (records.length === 1 && page > 1) setPage(page - 1)
+      else void dispatch(fetchAdminResources({ resource, page, search }))
     } catch (requestError) {
       setLocalError(requestError)
     } finally {
@@ -162,24 +175,37 @@ export default function AdminResourcePage({ resource }) {
     return <span className="muted-note">{t('readOnly')}</span>
   }
 
-  const title = resource === 'reports' ? 'adminReports' : resource === 'moderation' ? 'adminModeration' : config?.key || 'adminCourses'
+  const title = isReportsPage ? 'adminReports' : config?.key || 'adminCourses'
 
-  return (
-    <AdminLayout title={title}>
-      <section className="welcome-row">
-        <div><p className="eyebrow">{t('administration')}</p><h1>{t(title)}</h1><p className="page-subtitle">{t(isModerationQueue ? 'reportsSubtitle' : 'adminResourceSubtitle')}</p></div>
-        <button className="button button-outline" type="button" onClick={refresh} disabled={loading}>{t('refresh')}</button>
-      </section>
-      {notice && <p className="notice-banner" role="status">{notice}<button className="icon-button" type="button" aria-label={t('dismiss')} onClick={() => setNotice('')}>×</button></p>}
-      {resource === 'categories' && <form className="admin-create-form" onSubmit={createCategory}><label className="field"><span>{t('categoryName')}</span><input required value={categoryName} onChange={(event) => setCategoryName(event.target.value)} /></label><label className="field"><span>{t('description')}</span><input value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)} /></label><button className="button button-primary" type="submit" disabled={saving === 'new'}>{t('createCategory')}</button></form>}
-      <label className="admin-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder={t(isModerationQueue ? 'searchReports' : 'searchRecords')} /></label>
-      {error && <div className="error-panel" role="alert"><span>{error}</span><button className="button button-outline" onClick={refresh} type="button">{t('tryAgain')}</button></div>}
-      {loading ? <div className="loading-panel" role="status">{t(isModerationQueue ? 'loadingReports' : 'loadingRecords')}</div>
-        : !error && filtered.length === 0 ? <div className="empty-panel compact-empty"><h3>{t(isModerationQueue ? 'noPendingReports' : 'noRecords')}</h3></div>
-          : !error && isModerationQueue ? <div className="moderation-list">{filtered.map((report) => <ReportCard key={report.id} report={report} saving={saving === String(report.id)} onModerate={moderate} t={t} />)}</div>
-            : !error && <div className="admin-resource-list">{filtered.map((item) => <article className="admin-resource-card" key={item.id}><div className="admin-resource-copy"><span className={`status-pill status-${String(config.state(item)).toLowerCase()}`}>{t(`status_${config.state(item)}`, { defaultValue: config.state(item) })}</span><h3>{config.title(item)}</h3><p>{config.subtitle(item)}</p>{resource === 'courses' && <small>{Number(item.price) === 0 ? t('free') : `${item.price} ${item.currency}`}</small>}{resource === 'payments' && <small>{item.paid_at || t('notPaid')}</small>}</div><div className="admin-resource-actions">{actions(item)}</div></article>)}</div>}
-      {!loading && !error && <Pagination currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} onPageChange={setPage} />}
-      {managedCourse && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setManagedCourse(null) }}><div className="modal-panel wide-modal" role="dialog" aria-modal="true" aria-label={t('courseManagement')}><CourseManagement course={managedCourse} categories={categories} onClose={() => setManagedCourse(null)} onCourseUpdated={(updated) => { setManagedCourse((current) => ({ ...current, ...updated })); dispatch(adminRecordChanged({ resource: 'courses', item: updated })) }} onCourseDeleted={(id) => { dispatch(adminRecordRemoved({ resource: 'courses', itemId: id })); setManagedCourse(null) }} /></div></div>}
-    </AdminLayout>
-  )
+  return <AdminLayout title={title}>
+    <section className="welcome-row">
+      <div><p className="eyebrow">{t('administration')}</p><h1>{t(title)}</h1><p className="page-subtitle">{t(isReportsPage ? 'reportsSubtitle' : 'adminResourceSubtitle')}</p></div>
+      <button className="button button-outline" type="button" onClick={refresh} disabled={loading}>{t('refresh')}</button>
+    </section>
+    {notice && <p className="notice-banner" role="status">{notice}<button className="icon-button" type="button" aria-label={t('dismiss')} onClick={() => setNotice('')}>×</button></p>}
+    {resource === 'categories' && <form className="admin-create-form" onSubmit={createCategory}><label className="field"><span>{t('categoryName')}</span><input required value={categoryName} onChange={(event) => setCategoryName(event.target.value)} /></label><label className="field"><span>{t('description')}</span><input value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)} /></label><button className="button button-primary" type="submit" disabled={saving === 'new'}>{t('createCategory')}</button></form>}
+    <label className="admin-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder={t(isReportsPage ? 'searchReports' : 'searchRecords')} /></label>
+    {error && <div className="error-panel" role="alert"><span>{error}</span><button className="button button-outline" onClick={refresh} type="button">{t('tryAgain')}</button></div>}
+    {loading ? <div className="loading-panel" role="status">{t(isReportsPage ? 'loadingReports' : 'loadingRecords')}</div>
+      : !error && filtered.length === 0 ? <div className="empty-panel compact-empty"><h3>{t(isReportsPage ? 'noPendingReports' : 'noRecords')}</h3></div>
+        : !error && isReportsPage ? <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table admin-report-table">
+          <thead><tr><th scope="col">{t('course')}</th><th scope="col">{t('student')}</th><th scope="col">{t('ratingOutOfFive')}</th><th scope="col">{t('reviewText')}</th><th scope="col">{t('reportReason')}</th><th scope="col">{t('reportDate')}</th><th scope="col">{t('courseStatus')}</th><th scope="col">{t('actions')}</th></tr></thead>
+          <tbody>{filtered.map((report) => <ReportRow key={report.id} report={report} saving={saving === String(report.id)} onResolve={resolveReport} t={t} />)}</tbody>
+        </table></div>
+          : !error && <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table">
+            <thead><tr><th scope="col">{t('record')}</th><th scope="col">{t('details')}</th><th scope="col">{t('additionalDetails')}</th><th scope="col">{t('courseStatus')}</th><th scope="col">{t('actions')}</th></tr></thead>
+            <tbody>{filtered.map((item) => {
+              const status = config.state(item)
+              return <tr key={item.id}>
+                <td className="admin-record-name">{config.title(item)}</td>
+                <td className="admin-table-detail">{config.subtitle(item) || '—'}</td>
+                <td className="admin-table-detail">{additionalDetails(resource, item, t)}</td>
+                <td><span className={`status-pill status-${String(status).toLowerCase()}`}>{t(`status_${status}`, { defaultValue: status })}</span></td>
+                <td><div className="admin-resource-actions">{actions(item)}</div></td>
+              </tr>
+            })}</tbody>
+          </table></div>}
+    {!loading && !error && <Pagination currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} onPageChange={setPage} />}
+    {managedCourse && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setManagedCourse(null) }}><div className="modal-panel wide-modal" role="dialog" aria-modal="true" aria-label={t('courseManagement')}><CourseManagement course={managedCourse} categories={categories} onClose={() => setManagedCourse(null)} onCourseUpdated={(updated) => { setManagedCourse((current) => ({ ...current, ...updated })); dispatch(adminRecordChanged({ resource: 'courses', item: updated })) }} onCourseDeleted={(id) => { dispatch(adminRecordRemoved({ resource: 'courses', itemId: id })); if (records.length === 1 && page > 1) setPage(page - 1); else void dispatch(fetchAdminResources({ resource, page, search })); setManagedCourse(null) }} /></div></div>}
+  </AdminLayout>
 }
