@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { useDispatch, useSelector } from 'react-redux'
 import { registerStudent } from './authSlice'
 import { persistor } from '../store'
-import AuthNavigation from './AuthNavigation'
 
 export default function RegisterPage() {
  const { t } = useTranslation()
