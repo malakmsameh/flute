@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../../api/client'
 import { courseUpdated, fetchCourses } from '../../courses/coursesSlice'
 import { fetchInstructorDashboard } from '../instructorSlice'
+import TeachingPlanner from '../components/TeachingPlanner'
 import CourseForm from '../components/CourseForm'
 import CourseModal from '../../courses/CourseModal'
 import CourseManagement from '../components/CourseManagement'
@@ -145,6 +146,10 @@ export default function InstructorDashboard({ mode = 'courses' }) {
 
   return (
     <InstructorPageLayout account={account} page={page} title={title} description={description} actions={headingAction}>
+      {account && (mode === 'overview' || mode === 'courses') && (
+        <TeachingPlanner key={account.id} accountId={account.id} categories={categories}
+          firstCourse={!loading && counts.all === 0} />
+      )}
       {notice && <p className="notice-banner" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label={t('dismiss')}>×</button></p>}
 
       {isSummaryPage ? <section className="metric-grid instructor-summary-grid" aria-label={t('courseSummary')}>

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AiCourseAssistController;
+use App\Http\Controllers\TeachingPlanController;
 use App\Http\Controllers\AiQuizController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BadgeController;
@@ -99,6 +100,8 @@ Route::middleware('web')->prefix('v1')->group(function () {
     // Courses and lessons
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('courses', [CourseController::class, 'store']);
+        Route::post('courses/ai/teaching-plan', [TeachingPlanController::class, 'suggest'])->middleware('throttle:6,1');
+        Route::post('courses/ai/teaching-plan/draft', [TeachingPlanController::class, 'save']);
         Route::post('courses/ai/plan', [AiCourseAssistController::class, 'plan']);
         Route::post('courses/{course}/ai/translate', [AiCourseAssistController::class, 'translateCourse']);
         Route::get('students/me/category-preferences', [RecommendationController::class, 'preferences']);
