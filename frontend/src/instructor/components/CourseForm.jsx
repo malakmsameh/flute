@@ -1,14 +1,24 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDispatch, useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../../api/client'
+import { adminRecordChanged } from '../../admin/adminSlice'
+import { courseCreated, courseUpdated } from '../../courses/coursesSlice'
+import { fetchInstructorDashboard } from '../instructorSlice'
+import { clearCourseFormContext, setCourseFormSaving, setCourseWorkspaceEditing, updateCourseWorkspace } from '../../ui/uiSlice'
 import i18n from '../../i18n'
 
 function newCourse() {
   return { title: '', category_id: '', description: '', price: '0', currency: 'JOD', level: 'beginner', thumbnail: '', content_locale: i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'ar' }
 }
 
-export default function CourseForm({ categories, initialValue, onCreated, onCancel, onSavingChange }) {
+export default function CourseForm() {
   const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const formContext = useSelector((state) => state.ui.courseFormContext)
+  const workspace = useSelector((state) => state.ui.courseWorkspace)
+  const categories = formContext?.categories || workspace?.categories || []
+  const initialValue = formContext?.initialValue || (workspace?.editingCourse ? workspace.course : null)
   const [course, setCourse] = useState(() => {
     if (!initialValue) return newCourse()
     const sourceLocale = initialValue.source_locale || 'ar'
@@ -30,11 +40,24 @@ export default function CourseForm({ categories, initialValue, onCreated, onCanc
     setCourse((current) => ({ ...current, [field]: value }))
   }
 
+  function closeForm(saved = null) {
+    if (saved) commit(saved)
+    dispatch(clearCourseFormContext())
+    if (workspace?.editingCourse) dispatch(setCourseWorkspaceEditing(false))
+  }
+
+  function commit(saved) {
+    dispatch(updateCourseWorkspace(saved))
+    if (workspace?.source === 'admin') dispatch(adminRecordChanged({ resource: 'courses', item: saved }))
+    else if (initialValue) dispatch(courseUpdated(saved))
+    else dispatch(courseCreated(saved))
+  }
+
   async function submit(event) {
     event.preventDefault()
     setError('')
     setSaving(true)
-    onSavingChange?.(true)
+    dispatch(setCourseFormSaving(true))
     try {
       const existingId = initialValue?.id || createdCourse?.id
       let saved = apiData(await apiRequest(existingId ? `/api/v1/courses/${existingId}` : '/api/v1/courses', {
@@ -57,12 +80,14 @@ export default function CourseForm({ categories, initialValue, onCreated, onCanc
         saved = { ...saved, thumbnail: upload.url }
         setThumbnailFile(null)
       }
-      onCreated(saved)
+      commit(saved)
+      if (!initialValue && formContext?.source === 'dashboard') void dispatch(fetchInstructorDashboard())
+      closeForm()
     } catch (requestError) {
       setError(requestError.message)
     } finally {
       setSaving(false)
-      onSavingChange?.(false)
+      dispatch(setCourseFormSaving(false))
     }
   }
 
@@ -70,7 +95,7 @@ export default function CourseForm({ categories, initialValue, onCreated, onCanc
     <form className="form-card" id="course-form" onSubmit={submit}>
       <div className="form-heading">
         <div><p className="eyebrow">{t('courseDetails')}</p><h3>{t(initialValue ? 'editCourse' : 'newCourse')}</h3></div>
-        <button className="icon-button" type="button" disabled={saving} onClick={() => createdCourse ? onCreated(createdCourse) : onCancel()} aria-label={t('close')}>×</button>
+        <button className="icon-button" type="button" disabled={saving} onClick={() => closeForm(createdCourse)} aria-label={t('close')}>×</button>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-grid">

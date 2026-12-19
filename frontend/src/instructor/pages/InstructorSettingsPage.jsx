@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import InstructorPageLayout from '../components/InstructorPageLayout'
+import { renderInstructorPageLayout } from '../components/InstructorPageLayout'
 import { fetchInstructorProfile, updateInstructorProfile } from '../instructorSlice'
 
 function profileFormValues(account) {
@@ -47,7 +47,7 @@ export default function InstructorSettingsPage() {
     }
   }
 
-  return <InstructorPageLayout account={account} page={t('instructorSettings')} title={t('instructorSettings')} description={t('instructorSettingsSubtitle')}>
+  return renderInstructorPageLayout(<>
     {error && <p className="error-panel" role="alert">{error}</p>}
     {notice && <p className="notice-banner" role="status">{notice}</p>}
     {loading || !form ? <div className="loading-panel" role="status">{t('loadingProfile')}</div> : <form className="form-card instructor-profile-form" onSubmit={saveProfile}>
@@ -62,5 +62,5 @@ export default function InstructorSettingsPage() {
       </div>
       <div className="form-footer"><span className="muted-note">{t('profileSettingsHelp')}</span><button className="button button-primary" type="submit" disabled={saving}>{saving ? t('saving') : t('saveChanges')}</button></div>
     </form>}
-  </InstructorPageLayout>
+  </>, t('instructorSettings'), t('instructorSettings'), t('instructorSettingsSubtitle'), null, t)
 }

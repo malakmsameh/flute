@@ -18,7 +18,8 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 |---|---|---|---|---|---|---|
 | GET | `/api/preferences/locale` | Get locale preference | Optional | No body | `{"locale":"ar","authenticated":false}` | 401 |
 | PUT | `/api/preferences/locale` | Set locale preference | Optional | `{"locale":"ar\|en"}` | Locale response | 422 |
-| GET | `/api/v1/session` | Get the current account role and dashboard access state | Any authenticated account | No body | Account ID, name, role, and instructor approval state when applicable | 401 |
+| GET | `/api/v1/session` | Get the current account role and dashboard access state | Any authenticated account | No body | Account ID, name, role, student age, and instructor approval state when applicable | 401 |
+| POST | `/api/v1/auth/student/register` | Register a student and start a browser session | Public (CSRF required) | `name,email,age` (5–120), `password,password_confirmation`, `account_type=student` | 201 student account with age | 422,429 |
 | POST | `/api/v1/auth/student/login` | Sign in an active student using the `web` session guard | Public (CSRF required) | `email,password` | Student session with `role: student` | 403,422,429 |
 | POST | `/api/v1/auth/student/logout` | Sign out student | Student | No body | Session invalidated | 401,403 |
 | POST | `/api/v1/auth/instructor/login` | Sign in an approved active instructor | Public | `email,password` | Instructor session | 403,422 |
@@ -50,6 +51,7 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 | DELETE | `/api/v1/students/{user}` | Delete student | Admin | Path ID | Success | 403,409 |
 | GET | `/api/v1/instructors` | List instructors | Admin | `search,status,approval_status,per_page,page` | Paginated instructors | 403 |
 | GET | `/api/v1/instructors/{instructor}` | Instructor details | Admin | Path ID | Instructor | 403,404 |
+| GET | `/api/v1/instructors/{instructor}/certificate` | View the private instructor application certificate inline | Admin | Path ID | Certificate file response | 403,404 |
 | PATCH | `/api/v1/instructors/{instructor}` | Update/approve/suspend instructor | Admin | Profile fields, `approval_status,status,rejection_reason` | Updated instructor | 403,422 |
 | DELETE | `/api/v1/instructors/{instructor}` | Delete instructor | Admin | Path ID | Success | 403,409 |
 | GET | `/api/v1/admins` | List admins | Admin | `status,per_page,page` | Paginated admins | 403 |
@@ -179,7 +181,7 @@ Save answers accepts a nonempty list of distinct `question_id` values. Questions
 | GET | `/api/v1/commissions/{commission}` | Commission details | Commission instructor or admin | Path ID | Commission | 403,404 |
 | GET | `/api/v1/instructors/{instructor}/commissions` | Instructor commissions | Instructor owner or admin | Path ID | Commission array | 403 |
 
-No payment create, status update, or commission amount/rate endpoints are implemented. Successful enrollments generate one 15% commission only through trusted server-side workflows.
+No payment create, status update, or commission amount/rate endpoints are implemented. Successful enrollments generate one 10% commission only through trusted server-side workflows.
 
 ## Reviews
 
@@ -255,6 +257,7 @@ Students must have an active or completed enrollment to read published course le
 
 - POST `/api/v1/courses/{course}/checkout` starts or resumes the signed-in student's checkout. Send no amount or student ID. Redirect to `data.url`.
 - POST `/api/v1/stripe/webhook` accepts signed Stripe snapshot events. A paid completed session activates the pending enrollment. A declined card can be retried within Checkout. Closing Checkout leaves the payment pending until Stripe confirms completion or expiration.
-- GET `/api/v1/payments` lists the current account's payments with pagination. GET `/api/v1/payments/{payment}` reads an authorized result. GET `/api/v1/students/{student}/payments` supports the existing student history workflow.
+- GET `/api/v1/payments` lists the current account's payments with pagination. GET `/api/v1/payments/{payment}` reads an authorized result. A student may add `?confirm=1` to retrieve a pending Stripe Checkout session and settle it immediately if Stripe reports a verified payment. GET `/api/v1/students/{student}/payments` supports the existing student history workflow.
+- The Checkout return page verifies the session server-side and redirects the student to My Courses when payment is confirmed. The signed webhook performs the same idempotent settlement if it arrives first or the student does not return to the page.
 - Set STRIPE_SECRET_KEY to a test secret in backend/.env and FRONTEND_URL to the exact Vite origin used to log in. Run `stripe login` then `stripe listen --events checkout.session.completed,checkout.session.expired --forward-to http://127.0.0.1:8001/api/v1/stripe/webhook`. Set STRIPE_WEBHOOK_SECRET to that listener's signing secret and keep it running.
 - Test only with Stripe test cards. Use 4242 4242 4242 4242 for success. Laravel stores the session ID as gateway_reference and a confirmed payment intent as transaction_id. An uncertain session creation older than 23 hours needs provider reconciliation before creating a different attempt.

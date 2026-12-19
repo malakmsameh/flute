@@ -394,14 +394,14 @@ class DatabaseSeeder extends Seeder
             $hasVerifiedPayment = $enrollment->payments()->where('status', 'completed')->exists();
             if ($hasVerifiedPayment && (float) $enrollment->price_at_enrollment > 0) {
                 $gross = (float) $enrollment->price_at_enrollment;
-                $commissionAmount = round($gross * 0.15, 2);
+                $commissionAmount = round($gross * 0.10, 2);
                 $instructorAmount = round($gross - $commissionAmount, 2);
                 Commission::query()->updateOrCreate(
                     ['enrollment_id' => $enrollment->id],
                     [
                         'instructor_id' => $enrollment->course->instructor_id,
                         'gross_amount' => $gross,
-                        'commission_rate' => 15,
+                        'commission_rate' => 10,
                         'commission_amount' => $commissionAmount,
                         'instructor_amount' => $instructorAmount,
                         'currency' => 'USD',

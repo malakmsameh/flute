@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { ControlledPiano } from 'react-piano'
+import { useSelector } from 'react-redux'
+import { useTranslation } from 'react-i18next'
 import 'react-piano/dist/styles.css'
 
 const keys = 'awsedftgyhujk'
 const names = 'C C♯ D D♯ E F F♯ G G♯ A A♯ B C'.split(' ')
 
-export default function Piano({ initialOctave = 4 }) {
+export default function Piano() {
+  const { t } = useTranslation()
+  const initialOctave = useSelector((state) => state.ui.practiceOctave)
   const [octave, setOctave] = useState(initialOctave)
   const [volume, setVolume] = useState(55)
   const [active, setActive] = useState([])
@@ -25,7 +29,7 @@ export default function Piano({ initialOctave = 4 }) {
       if (context.state !== 'running')
         context
           .resume()
-          .catch(() => setError('Allow audio in this browser to play.'))
+          .catch(() => setError(t('instrumentAudioPermission')))
       if (voices.has(note)) return
       const oscillator = context.createOscillator()
       const envelope = context.createGain()
@@ -43,7 +47,7 @@ export default function Piano({ initialOctave = 4 }) {
         oscillator.stop(now + 0.15)
       })
     } catch {
-      setError('Audio is unavailable. Check your browser sound settings.')
+      setError(t('instrumentAudioUnavailable'))
     }
   }
   function stop(note) {
@@ -87,11 +91,11 @@ export default function Piano({ initialOctave = 4 }) {
     if (label) action(Number(label.dataset.note))
   }
   return (
-    <section className="instrument" aria-label="Practice piano">
+    <section className="instrument" aria-label={t('instrumentPracticePiano')}>
       <div className="tools">
-        <strong>Practice piano</strong>
+        <strong>{t('instrumentPracticePiano')}</strong>
         <label>
-          Octave{' '}
+          {t('instrumentOctave')}{' '}
           <select
             value={octave}
             onChange={(e) => {
@@ -105,7 +109,7 @@ export default function Piano({ initialOctave = 4 }) {
           </select>
         </label>
         <label>
-          Volume{' '}
+          {t('instrumentVolume')}{' '}
           <input
             type="range"
             value={volume}
@@ -145,8 +149,7 @@ export default function Piano({ initialOctave = 4 }) {
         />
       </div>
       <small>
-        Play C{octave} to C{octave + 1} · Tap the keys or use A W S E D F T G Y
-        H U J K
+        {t('instrumentPianoInstructions', { octave, nextOctave: octave + 1 })}
       </small>
       {error && <p role="alert">{error}</p>}
     </section>

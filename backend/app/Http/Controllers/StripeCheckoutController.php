@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Payment;
+use App\Services\StripePaymentSettlementService;
 use App\Support\AccountContext;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -84,7 +85,7 @@ class StripeCheckoutController extends Controller
         return ApiResponse::success(['url' => $session->url ?: $result]);
     }
 
-    public function webhook(Request $request)
+    public function webhook(Request $request, StripePaymentSettlementService $settlement)
     {
         $secret = config('services.stripe.webhook');
         abort_unless($secret, 503);
@@ -98,29 +99,7 @@ class StripeCheckoutController extends Controller
         }
         $session = $event->data->object;
         abort_unless($session->object === 'checkout.session' && is_string($session->id) && $session->id !== '', 400);
-        DB::transaction(function () use ($event, $session) {
-            $query = Payment::where('payment_method', 'stripe')->where('gateway_reference', $session->id);
-            $query->update(['id' => DB::raw('id')]);
-            $payment = $query->first();
-            if (! $payment) {
-                // A webhook can arrive before checkout has saved the Stripe session ID.
-                $waiting = Payment::whereKey($session->client_reference_id)->where('payment_method', 'stripe')->whereNull('gateway_reference')->exists();
-                abort_if($waiting, 503);
-
-                return;
-            }
-            if ($payment->status === 'completed' || (string) $payment->id !== $session->client_reference_id
-                || $session->mode !== 'payment' || $session->currency !== strtolower($payment->currency)
-                || $session->amount_total !== (int) str_replace('.', '', $payment->amount)) {
-                return;
-            }
-            if ($event->type === 'checkout.session.expired') {
-                $payment->update(['status' => 'expired']);
-            } elseif ($session->payment_status === 'paid' && $session->status === 'complete' && $session->payment_intent) {
-                $payment->update(['status' => 'completed', 'paid_at' => now(), 'transaction_id' => $session->payment_intent]);
-                $payment->enrollment()->where('status', 'pending')->update(['status' => 'active']);
-            }
-        }, 3);
+        $settlement->handle($session, $event->type);
 
         return response()->noContent();
     }

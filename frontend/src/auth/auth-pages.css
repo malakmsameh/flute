@@ -47,6 +47,9 @@
 .wattar-login-page .login-form-wrap h2 { color: #18211c; font-size: clamp(30px, 4vw, 40px); }
 .wattar-login-page .login-description { color: #506056; }
 .wattar-login-page .login-form .field input { border-color: #dbe1d1; background: #e9ece0; color: #18211c; }
+.wattar-login-page .password-input-wrap { width: 100%; }
+.wattar-login-page .password-visibility-toggle { z-index: 1; }
+.wattar-login-page .password-visibility-toggle:hover { background: #dce4ce; }
 .wattar-login-page .login-submit { background: #dffb65; color: #172113; }
 .wattar-login-page .login-role-switch { color: #42640a; }
 .auth-form-error, .auth-form-success { border-radius: 8px; padding: 10px 12px; }

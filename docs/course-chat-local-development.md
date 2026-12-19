@@ -13,7 +13,7 @@ php artisan serve
 ```
 
 ```powershell
-# Terminal 2: queue worker (backend)
+# Terminal 2: queue worker for other queued jobs (backend)
 cd backend
 php artisan queue:work
 ```

@@ -1,0 +1,81 @@
+.catalog-page-frame {
+  --catalog-bg: #f3f4eb;
+  --catalog-panel: #fff;
+  --catalog-ink: #18211c;
+  --catalog-muted: #506056;
+  --catalog-line: #dbe1d1;
+  --catalog-lime: #dffb65;
+  min-height: 100vh;
+  background: var(--catalog-bg);
+  color: var(--catalog-ink);
+}
+
+.catalog-page-header {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--catalog-line);
+  padding: 12px clamp(18px, 4vw, 64px);
+  background: rgb(243 244 235 / 95%);
+  backdrop-filter: blur(12px);
+}
+
+.catalog-page-frame .catalog-page-header { margin: 0; }
+
+.catalog-page-brand,
+.catalog-page-nav,
+.catalog-page-actions {
+  display: flex;
+  align-items: center;
+}
+
+.catalog-page-brand {
+  gap: 9px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.catalog-page-brand strong { letter-spacing: .05em; }
+.catalog-page-brand small { color: #42640a; }
+.catalog-page-mark { display: flex; align-items: center; gap: 3px; color: #42640a; }
+.catalog-page-mark i { width: 4px; height: 14px; border-radius: 4px; background: currentColor; }
+.catalog-page-mark i:nth-child(2) { height: 21px; }
+.catalog-page-mark i:nth-child(3) { height: 17px; }
+
+.catalog-page-nav {
+  gap: 22px;
+  margin-inline: auto;
+  color: var(--catalog-muted);
+}
+
+.catalog-page-frame .catalog-page-nav { margin-block: 0; }
+.catalog-page-frame .catalog-page-nav a { display: inline-flex; height: auto; margin: 0; padding: 0; }
+
+.catalog-page-nav a { color: inherit; text-decoration: none; }
+.catalog-page-nav [aria-current="page"] { color: var(--catalog-ink); font-weight: 750; }
+
+.catalog-page-actions { gap: 10px; }
+.catalog-page-actions .language-switch { border-color: var(--catalog-line); background: var(--catalog-panel); }
+.catalog-page-account {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 8px 14px;
+  background: var(--catalog-lime);
+  color: var(--catalog-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 620px) {
+  .catalog-page-header { flex-wrap: wrap; gap: 10px 16px; padding-block: 10px; }
+  .catalog-page-nav { order: 3; width: 100%; margin: 0; gap: 18px; }
+  .catalog-page-actions { margin-inline-start: auto; gap: 6px; }
+  .catalog-page-account { min-height: 36px; padding-inline: 10px; font-size: 13px; }
+}

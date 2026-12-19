@@ -17,7 +17,7 @@
 - `enrollments` is unique per student/course.
 - Instructors may add existing active students to their own courses and block incomplete enrollments; blocked enrollments do not grant lesson access.
 - Payment callbacks must use transaction/gateway identifiers and record only one verified success for activation.
-- A successful paid enrollment creates at most one commission using 15% of `price_at_enrollment`.
+- A successful paid enrollment creates at most one commission using 10% of `price_at_enrollment`.
 - Refunded payments update payment status and commission status consistently.
 
 ## Progress and quizzes

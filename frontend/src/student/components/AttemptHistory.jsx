@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiRequest } from '../../api/client'
-import Pagination from '../../components/Pagination'
+import { renderPagination } from '../../components/Pagination'
+import { useSelector } from 'react-redux'
 
-export default function AttemptHistory({ quizId, initialHistory = null }) {
+export default function AttemptHistory() {
   const { t, i18n } = useTranslation()
+  const route = window.location.pathname.replace(/\/$/, '').split('/')
+  const routeSection = route[2]
+  const activeQuizId = useSelector((state) => state.ui.activeQuizId)
+  const quizId = routeSection === 'quizzes' && route[3] ? route[3] : routeSection === 'results' ? activeQuizId : null
   const [page, setPage] = useState(1)
-  const [history, setHistory] = useState(initialHistory)
+  const [history, setHistory] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (page === 1 && initialHistory) return
+    if (routeSection === 'results' && !quizId) return undefined
     let active = true
     async function load() {
       try {
@@ -24,7 +29,7 @@ export default function AttemptHistory({ quizId, initialHistory = null }) {
     }
     void load()
     return () => { active = false }
-  }, [quizId, page, initialHistory])
+  }, [quizId, page, routeSection])
 
   function formatDate(value) {
     if (!value) return '—'
@@ -32,7 +37,7 @@ export default function AttemptHistory({ quizId, initialHistory = null }) {
   }
 
   function changePage(nextPage) {
-    setHistory(nextPage === 1 ? initialHistory : null)
+    setHistory(null)
     setError('')
     setPage(nextPage)
   }
@@ -53,7 +58,7 @@ export default function AttemptHistory({ quizId, initialHistory = null }) {
           <td>{attempt.passed !== null && <span className={attempt.passed ? 'student-correct' : 'student-incorrect'}>{t(attempt.passed ? 'quizPassed' : 'quizFailed')} · </span>}<a href={attempt.status === 'in_progress' ? '/student/attempts/' + attempt.id : '/student/results/' + attempt.id}>{attempt.status === 'in_progress' ? t('student.resume') : t('student.viewResult')}</a></td>
         </tr>)}</tbody>
       </table></div>
-      <Pagination currentPage={history.current_page} lastPage={history.last_page} total={history.total} onPageChange={changePage} />
+      {renderPagination(history.current_page, history.last_page, history.total, changePage, t)}
     </>}
   </section>
 }

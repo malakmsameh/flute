@@ -1,7 +1,4 @@
-import { useTranslation } from 'react-i18next'
-
-export default function InstructorCourseCard({ course, mode, onManage, onEdit, onDelete }) {
-  const { t } = useTranslation()
+export function renderInstructorCourseCard(course, mode, onManage, onEdit, onDelete, t) {
   const actionLabel = mode === 'lessons'
     ? t('viewLessons')
     : mode === 'quizzes' ? t('createQuiz') : t('manageCourse')

@@ -9,6 +9,7 @@ use App\Support\AccountContext;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AccountController extends Controller
 {
@@ -20,6 +21,9 @@ class AccountController extends Controller
             'name' => $account->name,
             'role' => AccountContext::type(),
         ];
+        if ($account instanceof User) {
+            $data['age'] = $account->age;
+        }
         if ($account instanceof Instructor) {
             $data['approval_status'] = $account->approval_status;
             $data['status'] = $account->status;
@@ -56,7 +60,15 @@ class AccountController extends Controller
             $query->where('approval_status', $request->string('approval_status')->toString());
         }
 
-        return ApiResponse::paginated($query->paginate((int) $request->integer('per_page', 15)));
+        $page = $query->paginate((int) $request->integer('per_page', 15));
+        $page->getCollection()->each(function (Instructor $instructor): void {
+            $instructor->setAttribute(
+                'certificate_available',
+                filled($instructor->certificate_path) && Storage::disk('local')->exists($instructor->certificate_path),
+            );
+        });
+
+        return ApiResponse::paginated($page);
     }
 
     public function admins(Request $request): JsonResponse
@@ -82,6 +94,20 @@ class AccountController extends Controller
         abort_unless(AccountContext::type() === 'admin', 403, 'Only administrators can view accounts.');
 
         return ApiResponse::success($instructor->load(['categories'])->loadCount('courses'));
+    }
+
+    public function instructorCertificate(Instructor $instructor)
+    {
+        abort_unless(AccountContext::type() === 'admin', 403, 'Only administrators can view instructor certificates.');
+        abort_unless($instructor->certificate_path && Storage::disk('local')->exists($instructor->certificate_path), 404, 'Instructor certificate not found.');
+
+        $extension = pathinfo($instructor->certificate_path, PATHINFO_EXTENSION) ?: 'bin';
+
+        return Storage::disk('local')->response(
+            $instructor->certificate_path,
+            "instructor-certificate.{$extension}",
+            ['Content-Disposition' => 'inline'],
+        );
     }
 
     public function updateUser(Request $request, User $user): JsonResponse

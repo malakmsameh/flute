@@ -3,7 +3,6 @@ import { apiData, apiRequest } from '../api/client'
 
 const resourceEndpoints = {
   students: '/api/v1/students',
-  instructors: '/api/v1/instructors',
   courses: '/api/v1/courses',
   categories: '/api/v1/categories',
   payments: '/api/v1/payments',
@@ -65,7 +64,7 @@ export const fetchAdminResources = createAsyncThunk('admin/fetchResource', async
     if (!endpoint) throw new Error('This admin section is not available.')
 
     const query = new URLSearchParams({ page: String(page), per_page: '10' })
-    if (search.trim() && ['students', 'instructors', 'courses', 'categories', 'rewards', 'reports'].includes(resource)) {
+    if (search.trim() && ['students', 'courses', 'categories', 'rewards', 'reports'].includes(resource)) {
       query.set('search', search.trim())
     }
     const result = await apiRequest(`${endpoint}?${query.toString()}`)

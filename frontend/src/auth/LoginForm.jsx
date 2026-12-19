@@ -2,14 +2,18 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../api/client'
 import AuthNavigation from './AuthNavigation'
+import PasswordEyeIcon from './PasswordEyeIcon'
 import './auth-pages.css'
 
-export default function LoginForm({ role }) {
+export default function LoginForm() {
+  const path = window.location.pathname
+  const role = path.startsWith('/admin') ? 'admin' : path.startsWith('/instructor') ? 'instructor' : 'student'
   const { t, i18n } = useTranslation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const isAdmin = role === 'admin'
   const isStudent = role === 'student'
   const dashboardUrl = role === 'student' ? '/student/home' : '/' + role
@@ -60,7 +64,7 @@ export default function LoginForm({ role }) {
           <form className="login-form" onSubmit={submit}>
             {error && <p className="form-error" role="alert">{error}</p>}
             <label className="field"><span>{t('email')}</span><input autoComplete="username" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-            <label className="field"><span>{t('password')}</span><input autoComplete="current-password" required type="password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+            <label className="field"><span>{t('password')}</span><span className="password-input-wrap"><input autoComplete="current-password" required type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} /><button className="password-visibility-toggle" type="button" aria-label={showPassword ? t('hidePassword') : t('showPassword')} aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)}><PasswordEyeIcon /></button></span></label>
             <button className="button button-primary login-submit" disabled={loading}>{loading ? t('signingIn') : t('signIn')}</button>
           </form>
           {role === 'instructor' && (

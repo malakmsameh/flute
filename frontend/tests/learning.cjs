@@ -101,7 +101,7 @@ async function check(browser, mobile) {
   await page.getByText('Kids · 5–12').click()
   await page.getByText('Tap C').waitFor()
   await page.getByText('Teen · 13–18').click()
-  await page.goto(base + '/courses/1/learn')
+  await page.goto(base + '/courses/1/learn?mode=teen')
   await page.getByText('Loop the notes').waitFor()
   await page.getByText('Adult · 19+').click()
   await page.getByText('Open piano').click()

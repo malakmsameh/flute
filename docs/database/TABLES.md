@@ -4,7 +4,7 @@ All IDs are big integers unless noted. Foreign keys use cascades or restrict act
 
 | Table | Key columns | Important nullability / indexes |
 |---|---|---|
-| users | id PK; email UK; name, password, status | phone/profile_image/email_verified_at nullable |
+| users | id PK; email UK; name, password, status; age | age is nullable for legacy accounts; phone/profile_image/email_verified_at nullable |
 | instructors | id PK; email UK; admin FK; approval/status | approved_at/rejection_reason/profile fields nullable; approval/status indexes |
 | admins | id PK; email UK | status not null |
 | categories | id PK; slug UK; category_type (`instrument`, `subject`) | display name and description have Arabic/English columns; inactive legacy categories are retained |

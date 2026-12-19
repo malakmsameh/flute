@@ -2,30 +2,38 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDispatch, useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../../api/client'
-import { courseUpdated, fetchCourses } from '../../courses/coursesSlice'
+import { fetchCourses } from '../../courses/coursesSlice'
 import { fetchInstructorDashboard } from '../instructorSlice'
 import TeachingPlanner from '../components/TeachingPlanner'
 import CourseForm from '../components/CourseForm'
-import CourseModal from '../../courses/CourseModal'
+import { renderCourseModal, useCourseModalBehavior } from '../../courses/CourseModal'
 import CourseManagement from '../components/CourseManagement'
-import InstructorCourseTable from '../components/InstructorCourseTable'
-import InstructorPageLayout from '../components/InstructorPageLayout'
-import Pagination from '../../components/Pagination'
+import { renderInstructorCourseTable } from '../components/InstructorCourseTable'
+import { renderInstructorPageLayout } from '../components/InstructorPageLayout'
+import { renderPagination } from '../../components/Pagination'
+import { clearCourseFormContext, clearCourseWorkspace, setCourseFormContext, setCourseWorkspace, setInstructorCoursesPage } from '../../ui/uiSlice'
 
-export default function InstructorDashboard({ mode = 'courses' }) {
+export default function InstructorDashboard() {
+  const route = window.location.pathname.replace(/\/$/, '')
+  const mode = route === '/instructor' ? 'overview' : route.split('/')[2] || 'courses'
   const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
   const { items: courses, pagination: coursePages } = useSelector((state) => state.courses)
-  const { summary, account } = useSelector((state) => state.instructorDashboard)
-  const [coursesPage, setCoursesPage] = useState(1)
+  const { account, summary } = useSelector((state) => state.instructorDashboard)
+  const courseWorkspace = useSelector((state) => state.ui.courseWorkspace)
+  const courseFormContext = useSelector((state) => state.ui.courseFormContext)
+  const formSaving = useSelector((state) => state.ui.courseFormSaving)
+  const coursesPage = useSelector((state) => state.ui.instructorCoursesPage)
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [showCourseForm, setShowCourseForm] = useState(false)
-  const [editingCourse, setEditingCourse] = useState(null)
-  const [formSaving, setFormSaving] = useState(false)
-  const [managedCourse, setManagedCourse] = useState(null)
   const [notice, setNotice] = useState('')
+  const managedCourse = courseWorkspace?.source === 'instructor' ? courseWorkspace.course : null
+  const closeAnyModal = useCallback(() => {
+    dispatch(clearCourseFormContext())
+    dispatch(clearCourseWorkspace())
+  }, [dispatch])
+  useCourseModalBehavior(closeAnyModal, formSaving, Boolean(courseFormContext || managedCourse))
 
   const loadDashboard = useCallback(async (requestedPage = coursesPage) => {
     setLoading(true)
@@ -61,11 +69,11 @@ export default function InstructorDashboard({ mode = 'courses' }) {
   useEffect(() => {
     if (!managedCourse) return undefined
     function closeOnEscape(event) {
-      if (event.key === 'Escape') setManagedCourse(null)
+      if (event.key === 'Escape') closeAnyModal()
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [managedCourse])
+  }, [closeAnyModal, managedCourse])
 
   function refreshDashboard() {
     setLoading(true)
@@ -79,37 +87,6 @@ export default function InstructorDashboard({ mode = 'courses' }) {
     drafts: summary?.courses?.drafts ?? 0,
   }), [coursePages.total, summary])
 
-  function createdCourse() {
-    setShowCourseForm(false)
-    setNotice(t('courseCreatedNotice'))
-    if (coursesPage !== 1) setCoursesPage(1)
-    else void loadDashboard(1)
-  }
-
-  function updateCourse(course) {
-    const previous = courses.find((item) => item.id === course.id)
-    dispatch(courseUpdated(course))
-    if (previous && previous.status !== course.status) void refreshSummary()
-  }
-
-  async function refreshSummary() {
-    try {
-      await dispatch(fetchInstructorDashboard()).unwrap()
-    } catch (requestError) {
-      setNotice(requestError)
-    }
-  }
-
-  function editedCourse(course) {
-    updateCourse(course)
-    setEditingCourse(null)
-  }
-
-  function closeCreateForm() {
-    setShowCourseForm(false)
-    void loadDashboard(coursesPage)
-  }
-
   async function removeCourse(course) {
     if (!window.confirm(t('confirmDeleteCourse'))) return
     try {
@@ -122,8 +99,13 @@ export default function InstructorDashboard({ mode = 'courses' }) {
   }
 
   function courseDeleted() {
-    if (courses.length === 1 && coursesPage > 1) setCoursesPage(coursesPage - 1)
+    if (courses.length === 1 && coursesPage > 1) dispatch(setInstructorCoursesPage(coursesPage - 1))
     else void loadDashboard(coursesPage)
+  }
+
+  function openCourseManagement(course) {
+    const initialSection = mode === 'quizzes' ? 'quizzes' : 'lessons'
+    dispatch(setCourseWorkspace({ course, categories, initialSection, source: 'instructor', embedded: false }))
   }
 
   const isSummaryPage = mode === 'overview' || mode === 'analytics'
@@ -139,13 +121,12 @@ export default function InstructorDashboard({ mode = 'courses' }) {
     : mode === 'lessons' ? t('lessonLibrarySubtitle')
       : mode === 'quizzes' ? t('quizLibrarySubtitle') : t('instructorSubtitle')
   const headingAction = mode === 'courses'
-    ? <button className="button button-primary" type="button" onClick={() => { setShowCourseForm(true); setManagedCourse(null) }}><span aria-hidden="true">+</span>{t('createCourse')}</button>
+    ? <button className="button button-primary" type="button" onClick={() => { dispatch(clearCourseWorkspace()); dispatch(setCourseFormContext({ source: 'dashboard', categories, initialValue: null })) }}><span aria-hidden="true">+</span>{t('createCourse')}</button>
     : mode === 'overview' ? <a className="button button-primary" href="/instructor/courses">{t('manageCourses')}</a> : null
   const trendDays = summary?.enrollments_last_7_days || []
   const peakEnrollment = Math.max(1, ...trendDays.map((day) => day.count))
 
-  return (
-    <InstructorPageLayout account={account} page={page} title={title} description={description} actions={headingAction}>
+  return renderInstructorPageLayout(<>
       {account && (mode === 'overview' || mode === 'courses') && (
         <TeachingPlanner key={account.id} accountId={account.id} categories={categories}
           firstCourse={!loading && counts.all === 0} />
@@ -188,25 +169,17 @@ export default function InstructorDashboard({ mode = 'courses' }) {
         </section>}
       </div>}
 
-      {showCourseForm && <CourseModal title={t('newCourse')} onClose={closeCreateForm} busy={formSaving}>
-        <CourseForm categories={categories} onCreated={createdCourse} onCancel={closeCreateForm} onSavingChange={setFormSaving} />
-      </CourseModal>}
-      {editingCourse && <CourseModal title={t('editCourse')} onClose={() => setEditingCourse(null)} busy={formSaving}>
-        <CourseForm categories={categories} initialValue={editingCourse} onCreated={editedCourse} onCancel={() => setEditingCourse(null)} onSavingChange={setFormSaving} />
-      </CourseModal>}
+      {courseFormContext?.source === 'dashboard' && renderCourseModal(t(courseFormContext.initialValue ? 'editCourse' : 'newCourse'), <CourseForm key={courseFormContext.initialValue?.id || 'new-course'} />, closeAnyModal, formSaving)}
 
       <section className="section-block" id="my-courses">
         <div className="section-heading"><div><p className="eyebrow">{t(isSummaryPage ? 'coursePerformance' : 'yourTeaching')}</p><h2>{t('myCourses')}</h2></div><span className="section-count">{loading ? '—' : counts.all} {t('coursesCount')}</span></div>
         {error && <div className="error-panel" role="alert"><span>{error}</span><button className="button button-outline" onClick={refreshDashboard} type="button">{t('tryAgain')}</button></div>}
         {loading && <div className="loading-panel" role="status">{t('loadingCourses')}</div>}
-        {!loading && !error && courses.length === 0 && <div className="empty-panel"><span className="empty-icon" aria-hidden="true">♫</span><h3>{t('noCoursesYet')}</h3><p>{t('noCoursesDescription')}</p><button className="button button-primary" onClick={() => setShowCourseForm(true)} type="button">{t('createFirstCourse')}</button></div>}
-        {!loading && !error && courses.length > 0 && <InstructorCourseTable courses={courses} mode={mode} onManage={setManagedCourse} onEdit={setEditingCourse} onDelete={(item) => void removeCourse(item)} />}
-        <Pagination currentPage={coursePages.current_page} lastPage={coursePages.last_page} total={coursePages.total} onPageChange={setCoursesPage} />
+        {!loading && !error && courses.length === 0 && <div className="empty-panel"><span className="empty-icon" aria-hidden="true">♫</span><h3>{t('noCoursesYet')}</h3><p>{t('noCoursesDescription')}</p><button className="button button-primary" onClick={() => { dispatch(clearCourseWorkspace()); dispatch(setCourseFormContext({ source: 'dashboard', categories, initialValue: null })) }} type="button">{t('createFirstCourse')}</button></div>}
+        {!loading && !error && courses.length > 0 && renderInstructorCourseTable(courses, mode, openCourseManagement, (item) => dispatch(setCourseFormContext({ source: 'dashboard', categories, initialValue: item })), (item) => void removeCourse(item), t)}
+        {renderPagination(coursePages.current_page, coursePages.last_page, coursePages.total, (pageNumber) => dispatch(setInstructorCoursesPage(pageNumber)), t)}
       </section>
 
-      {managedCourse && <CourseModal title={t('courseManagement')} onClose={() => setManagedCourse(null)}>
-        <CourseManagement key={`${managedCourse.id}-${mode}`} course={managedCourse} categories={categories} initialSection={mode === 'quizzes' ? 'quizzes' : 'lessons'} onClose={() => setManagedCourse(null)} onCourseUpdated={updateCourse} onCourseDeleted={courseDeleted} />
-      </CourseModal>}
-    </InstructorPageLayout>
-  )
+      {managedCourse && renderCourseModal(t('courseManagement'), <CourseManagement key={`${managedCourse.id}-${mode}`} />, closeAnyModal, false)}
+  </>, page, title, description, headingAction, t)
 }

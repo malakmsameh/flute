@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
 import AttemptHistory from '../components/AttemptHistory'
+import { useDispatch } from 'react-redux'
+import { setActiveQuizId } from '../../ui/uiSlice'
 
-export default function QuizResults({ attemptId }) {
+export default function QuizResults() {
+  const attemptId = window.location.pathname.replace(/\/$/, '').split('/')[3]
+  const dispatch = useDispatch()
   const { t } = useTranslation()
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -20,6 +24,7 @@ export default function QuizResults({ attemptId }) {
           window.location.replace('/student/attempts/' + attemptId)
           return
         }
+        dispatch(setActiveQuizId(data.attempt.quiz_id))
         const attempts = await apiRequest('/api/v1/quiz-attempts?quiz_id=' + data.attempt.quiz_id + '&per_page=10')
         if (active) {
           setResult(data)
@@ -31,7 +36,7 @@ export default function QuizResults({ attemptId }) {
     }
     void load()
     return () => { active = false }
-  }, [attemptId])
+  }, [attemptId, dispatch])
 
   if (!result) return <section className="student-card">{error ? <p className="student-error" role="alert">{error}</p> : <p role="status">{t('student.loading')}</p>}<a className="student-back" href="/student/quizzes">{t('student.back')}</a></section>
 
@@ -66,6 +71,6 @@ export default function QuizResults({ attemptId }) {
         {answer.grading_feedback && <p>{answer.grading_feedback}</p>}
       </article>)}
     </section>}
-    <AttemptHistory quizId={attempt.quiz_id} initialHistory={history} />
+    <AttemptHistory />
   </>
 }

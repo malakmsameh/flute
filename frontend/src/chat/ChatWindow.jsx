@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../api/client'
 import { createChatEcho } from './realtime'
 
@@ -7,8 +8,10 @@ function appendOnce(messages, message) {
   return messages.some((item) => item.id === message.id) ? messages : [...messages, message]
 }
 
-export default function ChatWindow({ conversation, token, isInstructor = false }) {
+export default function ChatWindow() {
   const { t } = useTranslation()
+  const conversation = useSelector((state) => state.ui.activeConversation)
+  const isInstructor = useSelector((state) => state.auth.accountType === 'instructor')
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(true)
@@ -23,7 +26,7 @@ export default function ChatWindow({ conversation, token, isInstructor = false }
 
     async function connect() {
       try {
-        echo = createChatEcho(token)
+        echo = createChatEcho()
         const connection = echo.connector.pusher.connection
         const updateConnection = (state) => active && setConnected(state.current === 'connected')
         connection.bind('state_change', updateConnection)
@@ -37,7 +40,7 @@ export default function ChatWindow({ conversation, token, isInstructor = false }
       }
 
       try {
-        const result = await apiRequest(`/api/v1/conversations/${conversation.id}/messages?per_page=50`, { token })
+        const result = await apiRequest(`/api/v1/conversations/${conversation.id}/messages?per_page=50`)
         if (active) setMessages(incoming.reduce(appendOnce, (apiData(result) || []).slice().reverse()))
       } catch (requestError) {
         if (active) setError(requestError.message)
@@ -52,7 +55,7 @@ export default function ChatWindow({ conversation, token, isInstructor = false }
       echo?.leave(`conversations.${conversation.id}`)
       echo?.disconnect()
     }
-  }, [conversation.id, token])
+  }, [conversation?.id])
 
   async function sendMessage(event) {
     event.preventDefault()
@@ -62,7 +65,7 @@ export default function ChatWindow({ conversation, token, isInstructor = false }
     setError('')
     try {
       const saved = apiData(await apiRequest(`/api/v1/conversations/${conversation.id}/messages`, {
-        method: 'POST', body: { message }, token,
+        method: 'POST', body: { message },
       }))
       setMessages((current) => appendOnce(current, saved))
       setDraft('')
@@ -73,6 +76,7 @@ export default function ChatWindow({ conversation, token, isInstructor = false }
     }
   }
 
+  if (!conversation) return null
   return (
     <section className="chat-window" aria-label={t('messages')}>
       <div className="chat-window-heading">

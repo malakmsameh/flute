@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import AdminLayout from '../components/AdminLayout'
+import { renderAdminLayout, useAdminLayoutData } from '../components/AdminLayout'
 import { fetchAdminOverview } from '../adminSlice'
 
-function MetricCard({ icon, label, value, detail }) {
+function renderMetricCard(icon, label, value, detail) {
   return <article className="metric-card">
     <span className="metric-icon" aria-hidden="true">{icon}</span>
     <div><span className="metric-label">{label}</span><strong>{value}</strong><small>{detail}</small></div>
@@ -13,6 +13,7 @@ function MetricCard({ icon, label, value, detail }) {
 
 export default function AdminDashboard() {
   const { t, i18n } = useTranslation()
+  const layout = useAdminLayoutData()
   const dispatch = useDispatch()
   const { data, loading, error } = useSelector((state) => state.admin.overview)
 
@@ -27,7 +28,7 @@ export default function AdminDashboard() {
     { style: 'currency', currency },
   ).format(amount)
 
-  return <AdminLayout title="adminDashboard">
+  return renderAdminLayout(<>
     <section className="welcome-row">
       <div><p className="eyebrow">{t('administration')}</p><h1>{t('adminOverviewTitle')}</h1><p className="page-subtitle">{t('adminOverviewSubtitle')}</p></div>
       <a className="button button-primary" href="/admin/approvals">{t('reviewApprovals')}</a>
@@ -38,12 +39,12 @@ export default function AdminDashboard() {
 
     {data && <>
       <section className="metric-grid admin-overview-grid" aria-label={t('platformSummary')}>
-        <MetricCard icon="♧" label={t('totalUsers')} value={(data.users?.total ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('activeUsersCount', { count: activeUsers })} />
-        <MetricCard icon="✓" label={t('pendingInstructors')} value={(data.instructors?.pending ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('awaitingInstructorReview')} />
-        <MetricCard icon="♫" label={t('publishedCourses')} value={(data.courses?.published ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('visibleToLearners')} />
-        <MetricCard icon="⚑" label={t('openReviewReports')} value={(data.pending_review_reports ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('awaitingReview')} />
-        <MetricCard icon="◈" label={t('activeEnrollments')} value={(data.enrollments?.active ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('enrollmentsAcrossPlatform')} />
-        <MetricCard icon="$" label={t('completedPayments')} value={(data.payments?.completed ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('verifiedTransactions')} />
+        {renderMetricCard('♧', t('totalUsers'), (data.users?.total ?? 0).toLocaleString(i18n.resolvedLanguage), t('activeUsersCount', { count: activeUsers }))}
+        {renderMetricCard('✓', t('pendingInstructors'), (data.instructors?.pending ?? 0).toLocaleString(i18n.resolvedLanguage), t('awaitingInstructorReview'))}
+        {renderMetricCard('♫', t('publishedCourses'), (data.courses?.published ?? 0).toLocaleString(i18n.resolvedLanguage), t('visibleToLearners'))}
+        {renderMetricCard('⚑', t('openReviewReports'), (data.pending_review_reports ?? 0).toLocaleString(i18n.resolvedLanguage), t('awaitingReview'))}
+        {renderMetricCard('◈', t('activeEnrollments'), (data.enrollments?.active ?? 0).toLocaleString(i18n.resolvedLanguage), t('enrollmentsAcrossPlatform'))}
+        {renderMetricCard('$', t('completedPayments'), (data.payments?.completed ?? 0).toLocaleString(i18n.resolvedLanguage), t('verifiedTransactions'))}
       </section>
 
       <div className="admin-overview-columns">
@@ -62,7 +63,6 @@ export default function AdminDashboard() {
           <div className="section-heading"><div><p className="eyebrow">{t('quickLinks')}</p><h2>{t('adminWorkspace')}</h2></div></div>
           <nav className="admin-shortcuts" aria-label={t('adminWorkspace')}>
             <a href="/admin/users">{t('adminUsers')} <span aria-hidden="true">↗</span></a>
-            <a href="/admin/instructors">{t('adminInstructors')} <span aria-hidden="true">↗</span></a>
             <a href="/admin/courses">{t('adminCourses')} <span aria-hidden="true">↗</span></a>
             <a href="/admin/reports">{t('adminReports')} <span aria-hidden="true">↗</span></a>
           </nav>
@@ -70,5 +70,5 @@ export default function AdminDashboard() {
         </section>
       </div>
     </>}
-  </AdminLayout>
+  </>, 'adminDashboard', layout, t)
 }

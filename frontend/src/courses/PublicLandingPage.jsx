@@ -1,53 +1,24 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { apiRequest } from '../api/client'
-import i18n, { isLocale, saveLocale } from '../i18n'
+import { useSelector } from 'react-redux'
+import StudentCoursesLink from '../auth/StudentCoursesLink'
 import CourseLanguageSwitch from './CourseLanguageSwitch'
 import HomeDiscovery from './HomeDiscovery'
 import './public-landing.css'
 
 export default function PublicLandingPage() {
-  const { t } = useTranslation()
-  const locale = i18n.resolvedLanguage || 'ar'
+  const { t, i18n } = useTranslation()
+  const { isAuthenticated, accountType, account } = useSelector((state) => state.auth)
+  const locale = useSelector((state) => state.ui.locale)
   const features = t('features', { returnObjects: true })
+  const courseHref = isAuthenticated && accountType === 'student' ? '/courses' : '/login?returnTo=courses'
+  const accountHref = isAuthenticated
+    ? accountType === 'admin' ? '/admin' : accountType === 'instructor' ? '/instructor' : '/profile'
+    : '/login'
 
   useEffect(() => {
     document.title = t('pageTitle')
-    saveLocale(locale)
   }, [locale, t])
-
-  useEffect(() => {
-    let active = true
-
-    apiRequest('/api/preferences/locale')
-      .then(async (preference) => {
-        if (active && preference.authenticated && isLocale(preference.locale)) {
-          saveLocale(preference.locale)
-          await i18n.changeLanguage(preference.locale)
-        }
-      })
-      .catch(() => {})
-
-    function refreshLocale() {
-      apiRequest('/api/preferences/locale')
-        .then(async (preference) => {
-          if (preference.authenticated && isLocale(preference.locale)) {
-            saveLocale(preference.locale)
-            await i18n.changeLanguage(preference.locale)
-          }
-        })
-        .catch(() => {})
-    }
-
-    window.addEventListener('focus', refreshLocale)
-    window.addEventListener('watter:authenticated', refreshLocale)
-
-    return () => {
-      active = false
-      window.removeEventListener('focus', refreshLocale)
-      window.removeEventListener('watter:authenticated', refreshLocale)
-    }
-  }, [])
 
   return (
     <main className="public-landing">
@@ -55,19 +26,17 @@ export default function PublicLandingPage() {
         <a className="public-brand" href="/" aria-label={t('brandHome')}>
           <span className="public-brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
           <strong>WATTAR</strong>
-          <small lang="ar">وتّر</small>
+          {i18n.resolvedLanguage?.startsWith('ar') && <small lang="ar">وتّر</small>}
         </a>
         <nav className="public-navigation" aria-label={t('mainNavigation')}>
-          <a href="/courses">{t('coursesNav')}</a>
+          <a href={courseHref}>{t('coursesNav')}</a>
           <a href="#how-it-works">{t('howItWorksNav')}</a>
-          <a href="/student/home">{t('home')}</a>
-          <a href="/instructor/login">{t('instructorSignIn')}</a>
-          <a href="/admin/login">{t('adminSignIn')}</a>
+          <a href="/register/instructor">{t('teachOnWattar')}</a>
         </nav>
         <div className="public-account-actions">
           <CourseLanguageSwitch />
-          <a className="public-sign-in" href="/student/login">{t('student.signIn')}</a>
-          <a className="public-register" href="/register">{t('createAccount')}</a>
+          <a className="public-sign-in" href={accountHref}>{isAuthenticated ? account?.name || t('myProfile') : t('student.signIn')}</a>
+          {!isAuthenticated && <a className="public-register" href="/register">{t('createAccount')}</a>}
         </div>
       </header>
 
@@ -78,7 +47,7 @@ export default function PublicLandingPage() {
             <h1>{t('heroTitle')}</h1>
             <p className="public-hero-description">{t('heroDescription')}</p>
             <div className="public-hero-actions">
-              <a className="public-primary-button" href="/courses">{t('exploreCourses')} <span aria-hidden="true">↗</span></a>
+              <StudentCoursesLink />
               <a className="public-secondary-link" href="/register">{t('createAccount')}</a>
             </div>
           </div>
@@ -114,6 +83,10 @@ export default function PublicLandingPage() {
         <footer className="public-footer">
           <strong>{t('footerBrand')}</strong>
           <span>{t('footerMessage')}</span>
+          <nav className="public-footer-links" aria-label={t('account')}>
+            <a href="/instructor/login">{t('instructorSignIn')}</a>
+            <a href="/admin/login">{t('adminSignIn')}</a>
+          </nav>
         </footer>
       </div>
     </main>

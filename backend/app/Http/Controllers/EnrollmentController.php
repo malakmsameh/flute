@@ -18,7 +18,11 @@ class EnrollmentController extends Controller
     {
         $account = AccountContext::account();
         abort_if($account === null, 401, 'Unauthenticated.');
-        $query = Enrollment::query()->with(['user:id,name,email', 'course:id,title,instructor_id,price,currency']);
+        $query = Enrollment::query()->with([
+            'user:id,name,email',
+            'course:id,title,instructor_id,price,currency,thumbnail',
+            'course.instructor:id,name',
+        ]);
 
         if (AccountContext::type() === 'student') {
             $query->where('user_id', $account->id);
@@ -51,7 +55,10 @@ class EnrollmentController extends Controller
     {
         $account = AccountContext::account();
         abort_unless(AccountContext::type() === 'admin' || (AccountContext::type() === 'student' && $account->id === $student->id), 403, 'You can only access your own enrollments.');
-        $query = $student->enrollments()->with('course:id,title,instructor_id,price,currency');
+        $query = $student->enrollments()->with([
+            'course:id,title,instructor_id,price,currency,thumbnail',
+            'course.instructor:id,name',
+        ]);
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
         }

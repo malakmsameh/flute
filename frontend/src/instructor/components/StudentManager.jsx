@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../../api/client'
-import Pagination from '../../components/Pagination'
+import { renderPagination } from '../../components/Pagination'
 
-export default function StudentManager({ course }) {
+export default function StudentManager() {
   const { t } = useTranslation()
+  const course = useSelector((state) => state.ui.courseWorkspace?.course)
   const [enrollments, setEnrollments] = useState([])
   const [page, setPage] = useState(1)
   const [pages, setPages] = useState({ current_page: 1, last_page: 1, total: 0 })
@@ -98,7 +100,7 @@ export default function StudentManager({ course }) {
           <button className="button" type="button" disabled={saving || !enrollment.certificate_eligible || Boolean(enrollment.certificate)} onClick={() => void issueCertificate(enrollment)}>{t('cert.issue')}</button>
           {!['blocked', 'completed'].includes(enrollment.status) && <button className="button button-reject" type="button" disabled={saving} onClick={() => void blockStudent(enrollment)}>{t('blockStudent')}</button>}</td></tr>)}</tbody></table></div>
       )}
-      <Pagination currentPage={pages.current_page} lastPage={pages.last_page} total={pages.total} onPageChange={setPage} />
+      {renderPagination(pages.current_page, pages.last_page, pages.total, setPage, t)}
     </section>
   )
 }

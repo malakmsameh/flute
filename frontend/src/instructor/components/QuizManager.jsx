@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
-import Pagination from '../../components/Pagination'
+import { renderPagination } from '../../components/Pagination'
+import { clearQuizWorkspace } from '../../ui/uiSlice'
 
 const questionTypes = ['multiple_choice', 'true_false', 'short_answer']
 const emptyPages = { current_page: 1, last_page: 1, total: 0 }
@@ -15,8 +17,7 @@ const ordered = (items) => [...items].sort((a, b) => a.order - b.order)
 const questionBody = (question) => ({ question_text: question.question_text.trim(), question_type: question.question_type, difficulty: question.difficulty || 'medium', marks: Number(question.marks), explanation: question.explanation?.trim() || null })
 const optionBody = (choice) => ({ option_text: choice.option_text.trim(), is_correct: Boolean(choice.is_correct) })
 
-function QuizFields({ form, onChange, disabled }) {
-  const { t } = useTranslation()
+function renderQuizFields(form, onChange, disabled, t) {
   const update = (key, value) => onChange({ ...form, [key]: value })
   return <fieldset className="quiz-fieldset" disabled={disabled}>
     <label className="field"><span>{t('quizTitle')}</span><input required maxLength={255} value={form.title} onChange={(e) => update('title', e.target.value)} /></label>
@@ -31,8 +32,7 @@ function QuizFields({ form, onChange, disabled }) {
   </fieldset>
 }
 
-function QuestionFields({ question, onChange, disabled, name }) {
-  const { t } = useTranslation()
+function renderQuestionFields(question, onChange, disabled, name, t) {
   const update = (key, value) => onChange({ ...question, [key]: value })
   const choices = question.options || []
   const short = question.question_type === 'short_answer'
@@ -74,8 +74,7 @@ function QuestionFields({ question, onChange, disabled, name }) {
   </fieldset>
 }
 
-function AiQuizForm({ lesson, lessons, form, onChange, onSubmit, loading, onCancel }) {
-  const { t } = useTranslation()
+function renderAiQuizForm(lesson, lessons, form, onChange, onSubmit, loading, onCancel, t) {
   const availableLessons = [...new Map([lesson, ...lessons].map((item) => [item.id, item])).values()]
   const update = (key, value) => onChange({ ...form, [key]: value })
   const toggleLesson = (lessonId) => {
@@ -121,8 +120,7 @@ function AiQuizForm({ lesson, lessons, form, onChange, onSubmit, loading, onCanc
   </form>
 }
 
-function AiQuizReview({ preview, onChange, onSave, onCancel, onRegenerate, regenerating, saving }) {
-  const { t } = useTranslation()
+function renderAiQuizReview(preview, onChange, onSave, onCancel, onRegenerate, regenerating, saving, t) {
   const replaceQuestion = (index, question) => onChange({ ...preview, questions: preview.questions.map((item, i) => i === index ? question : item) })
   const moveQuestion = (index, direction) => {
     const next = [...preview.questions]
@@ -143,7 +141,7 @@ function AiQuizReview({ preview, onChange, onSave, onCancel, onRegenerate, regen
         <button type="button" className="text-button" disabled={index === preview.questions.length - 1 || saving} onClick={() => moveQuestion(index, 1)}>{t('quizMoveDown')}</button>
         <button type="button" className="text-button danger-text" disabled={saving} onClick={() => onChange({ ...preview, questions: preview.questions.filter((_, i) => i !== index) })}>{t('delete')}</button>
       </div></div>
-      <QuestionFields question={question} onChange={(updated) => replaceQuestion(index, updated)} disabled={regenerating || saving} name={`ai-${index}`} />
+      {renderQuestionFields(question, (updated) => replaceQuestion(index, updated), regenerating || saving, `ai-${index}`, t)}
     </article>)}
     <div className="quiz-action-row">
       <button type="button" className="button button-outline" disabled={saving} onClick={() => onChange({ ...preview, questions: [...preview.questions, blankQuestion()] })}>+ {t('quizAiAddQuestion')}</button>
@@ -153,8 +151,7 @@ function AiQuizReview({ preview, onChange, onSave, onCancel, onRegenerate, regen
   </section>
 }
 
-function Gradebook({ grades, pages, loading, error, onPageChange, onRefresh, disabled }) {
-  const { t, i18n } = useTranslation()
+function renderGradebook(grades, pages, loading, error, onPageChange, onRefresh, disabled, t, i18n) {
   const formatDate = (value) => value ? new Date(value).toLocaleString(i18n.language === 'ar' ? 'ar' : 'en', { dateStyle: 'short', timeStyle: 'short' }) : '—'
   return <section className="compact-form quiz-gradebook" id="quiz-gradebook">
     <div className="section-heading"><h4>{t('quizGradebook')}</h4><button className="button button-outline" type="button" disabled={loading || disabled} onClick={onRefresh}>{t('refresh')}</button></div>
@@ -164,12 +161,18 @@ function Gradebook({ grades, pages, loading, error, onPageChange, onRefresh, dis
     </tr></thead><tbody>{grades.map((attempt) => <tr key={attempt.id}>
       <td>{attempt.student?.name ?? `#${attempt.user_id}`}</td><td>{attempt.attempt_number}</td><td>{attempt.score == null ? '—' : `${attempt.score} / ${attempt.total_marks}`}</td><td>{attempt.percentage == null ? '—' : `${attempt.percentage}%`}</td><td>{attempt.passed == null ? '—' : t(attempt.passed ? 'quizPassed' : 'quizFailed')}</td><td>{t(`quizAttempt_${attempt.status}`, { defaultValue: attempt.status })}</td><td>{formatDate(attempt.started_at)}</td><td>{formatDate(attempt.submitted_at)}</td>
     </tr>)}</tbody></table></div>)}
-    {!error && <Pagination currentPage={pages.current_page} lastPage={pages.last_page} total={pages.total} onPageChange={onPageChange} />}
+    {!error && renderPagination(pages.current_page, pages.last_page, pages.total, onPageChange, t)}
   </section>
 }
 
-export default function QuizManager({ lesson, course, lessons = [], onClose, showCloseButton = true }) {
+export default function QuizManager() {
   const { t, i18n } = useTranslation()
+  const dispatch = useDispatch()
+  const quizWorkspace = useSelector((state) => state.ui.quizWorkspace)
+  const lesson = quizWorkspace?.lesson
+  const course = quizWorkspace?.course
+  const lessons = quizWorkspace?.lessons || []
+  const showCloseButton = !quizWorkspace?.embedded
   const [quizList, setQuizList] = useState(null)
   const [selectedQuiz, setSelectedQuiz] = useState(null)
   const [questions, setQuestions] = useState([])
@@ -554,7 +557,7 @@ export default function QuizManager({ lesson, course, lessons = [], onClose, sho
   const status = selectedQuiz?.status
   const gradePages = gradebook || emptyPages
   return <div className="quiz-manager">
-    <div className="form-heading"><div><p className="eyebrow">{lesson.title}</p><h3>{t('quizManagement')}</h3></div>{showCloseButton && <button type="button" className="icon-button" disabled={saving} onClick={onClose} aria-label={t('close')}>x</button>}</div>
+    <div className="form-heading"><div><p className="eyebrow">{lesson.title}</p><h3>{t('quizManagement')}</h3></div>{showCloseButton && <button type="button" className="icon-button" disabled={saving} onClick={() => dispatch(clearQuizWorkspace())} aria-label={t('close')}>x</button>}</div>
     {error && <p className="form-error" role="alert">{error}</p>}
     {notice && <p className="quiz-notice" role="status">{notice}</p>}
     {!selectedQuiz ? <>
@@ -562,21 +565,21 @@ export default function QuizManager({ lesson, course, lessons = [], onClose, sho
         <div><strong>{t('quizAiGenerate')}</strong><p className="muted-note">{t('quizAiHelp', { course: course?.title || '' })}</p></div>
         <button type="button" className="button button-outline" disabled={aiLoading || aiSaving} aria-expanded={aiOpen} onClick={() => setAiOpen((open) => !open)}>{aiOpen ? t('cancel') : t('quizAiGenerate')}</button>
       </div>
-      {aiOpen && !aiPreview && <AiQuizForm lesson={lesson} lessons={lessons} form={aiForm} onChange={setAiForm} onSubmit={generateAiQuiz} loading={aiLoading} onCancel={() => setAiOpen(false)} />}
+      {aiOpen && !aiPreview && renderAiQuizForm(lesson, lessons, aiForm, setAiForm, generateAiQuiz, aiLoading, () => setAiOpen(false), t)}
       {aiLoading && <p className="muted-note" role="status">{t('quizAiGenerating')}</p>}
-      {aiPreview && <AiQuizReview preview={aiPreview} onChange={setAiPreview} onSave={saveAiDraft} onCancel={() => setAiPreview(null)} onRegenerate={regenerateAiQuestion} regenerating={aiRegenerating} saving={aiSaving} />}
+      {aiPreview && renderAiQuizReview(aiPreview, setAiPreview, saveAiDraft, () => setAiPreview(null), regenerateAiQuestion, aiRegenerating, aiSaving, t)}
       {!quizList && !error && <p className="muted-note" role="status">{t('loadingQuizzes')}</p>}
       {quizList?.data.length === 0 && <p className="muted-note">{t('noQuizzesYet')}</p>}
       <div className="quiz-list">{quizList?.data.map(quiz => <button className="quiz-list-item" key={quiz.id} type="button" disabled={saving} onClick={() => openQuiz(quiz)}><span><strong>{quiz.title}</strong><small>{t('status_' + quiz.status)} · {quiz.questions_count} {t('questions')}</small></span><span aria-hidden="true">›</span></button>)}</div>
-      {quizList && <Pagination currentPage={quizList.current_page} lastPage={quizList.last_page} total={quizList.total} onPageChange={loadQuizzes} />}
-      <form className="compact-form" onSubmit={saveQuiz}><h4>{t('createQuiz')}</h4><QuizFields form={quizForm} onChange={setQuizForm} disabled={saving} /><button className="button button-primary" disabled={saving}>{saving ? t('saving') : t('createQuiz')}</button></form>
+      {quizList && renderPagination(quizList.current_page, quizList.last_page, quizList.total, loadQuizzes, t)}
+      <form className="compact-form" onSubmit={saveQuiz}><h4>{t('createQuiz')}</h4>{renderQuizFields(quizForm, setQuizForm, saving, t)}<button className="button button-primary" disabled={saving}>{saving ? t('saving') : t('createQuiz')}</button></form>
     </> : <>
       <div className="quiz-action-row"><button className="text-button" type="button" disabled={saving} onClick={backToList}>{t('allQuizzes')}</button><a className="text-button" href="#quiz-gradebook">{t('quizGradebook')}</a></div>
       {hasAttempts && <p className="quiz-lock-note" role="status">{t('quizLockedAttempts')}</p>}
       {gradeError && <p className="quiz-lock-note" role="status">{t('quizLockUnknown')}</p>}
       <form className="compact-form" onSubmit={saveQuiz}>
         <div className="section-heading"><h4>{t('editQuiz')}</h4><span className={'status-pill status-' + status}>{t('status_' + status)}</span></div>
-        <QuizFields form={quizForm} onChange={setQuizForm} disabled={saving || locked} />
+        {renderQuizFields(quizForm, setQuizForm, saving || locked, t)}
         <div className="form-footer quiz-action-row">
           <button className="button button-reject" type="button" disabled={saving || locked} onClick={deleteQuiz}>{t('deleteQuiz')}</button>
           {!locked && status !== 'draft' && <button className="button button-outline" type="button" disabled={saving} onClick={() => setQuizStatus('draft')}>{t('quizReturnToDraft')}</button>}
@@ -586,7 +589,7 @@ export default function QuizManager({ lesson, course, lessons = [], onClose, sho
       </form>
       {canEditQuestions && <form id="quiz-question-editor" className="compact-form" onSubmit={saveQuestion}>
         <h4>{editingQuestion ? t('edit') + ' ' + t('questionText') : t('quizAddQuestion')}</h4>
-        <QuestionFields question={questionForm} onChange={setQuestionForm} disabled={saving} name="question" />
+        {renderQuestionFields(questionForm, setQuestionForm, saving, 'question', t)}
         <div className="quiz-action-row">
           <button className="button button-primary" disabled={saving}>{saving ? t('saving') : t('saveQuestion')}</button>
           {(editingQuestion || questionDirty) && <button className="button button-outline" type="button" disabled={saving} onClick={clearQuestionForm}>{t('cancel')}</button>}
@@ -608,7 +611,7 @@ export default function QuizManager({ lesson, course, lessons = [], onClose, sho
           </div>
         </article>)}
       </div>
-      <Gradebook grades={gradebook?.data || []} pages={gradePages} loading={gradeLoading} error={gradeError} disabled={saving} onRefresh={() => loadGrades(selectedQuiz.id, gradePages.current_page)} onPageChange={page => loadGrades(selectedQuiz.id, page)} />
+      {renderGradebook(gradebook?.data || [], gradePages, gradeLoading, gradeError, (page) => loadGrades(selectedQuiz.id, page), () => loadGrades(selectedQuiz.id, gradePages.current_page), saving, t, i18n)}
     </>}
   </div>
 }

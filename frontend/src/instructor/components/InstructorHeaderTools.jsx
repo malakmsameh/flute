@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSelector } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import i18n, { saveLocale } from '../../i18n'
 import { apiData, apiRequest } from '../../api/client'
-import Pagination from '../../components/Pagination'
+import { updateLocale } from '../../ui/uiSlice'
+import { setActiveConversation } from '../../ui/uiSlice'
+import { renderPagination } from '../../components/Pagination'
 import ChatWindow from '../../chat/ChatWindow'
 
 function notificationText(notification) {
@@ -14,10 +15,11 @@ function notificationText(notification) {
   return data?.message || data?.title || data?.body || 'You have a new notification.'
 }
 
-export default function InstructorHeaderTools({ languageOnly = false, controlsOnly = false }) {
+export default function InstructorHeaderTools() {
   const { t } = useTranslation()
-  const token = useSelector((state) => state.auth.token)
-  const locale = i18n.resolvedLanguage || 'ar'
+  const dispatch = useDispatch()
+  const locale = useSelector((state) => state.ui.locale)
+  const languageOnly = window.location.pathname.startsWith('/admin')
   const [panel, setPanel] = useState('')
   const [notifications, setNotifications] = useState([])
   const [notificationPage, setNotificationPage] = useState(1)
@@ -28,19 +30,6 @@ export default function InstructorHeaderTools({ languageOnly = false, controlsOn
   const [selected, setSelected] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    apiRequest('/api/preferences/locale').then(async (preference) => {
-      if (active && preference.authenticated && ['ar', 'en'].includes(preference.locale) && preference.locale !== i18n.resolvedLanguage) {
-        saveLocale(preference.locale)
-        await i18n.changeLanguage(preference.locale)
-      }
-    }).catch(() => {
-      // Keep the local language choice when the preference endpoint is unavailable.
-    })
-    return () => { active = false }
-  }, [])
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -74,12 +63,9 @@ export default function InstructorHeaderTools({ languageOnly = false, controlsOn
     const next = locale === 'ar' ? 'en' : 'ar'
     setBusy(true)
     setError('')
-    await i18n.changeLanguage(next)
-    saveLocale(next)
     try {
-      await apiRequest('/api/preferences/locale', { method: 'PUT', body: { locale: next } })
-    } catch (requestError) {
-      setError(requestError.message)
+      const result = await dispatch(updateLocale(next))
+      if (updateLocale.rejected.match(result)) setError(result.payload || t('syncError'))
     } finally {
       setBusy(false)
     }
@@ -101,20 +87,21 @@ export default function InstructorHeaderTools({ languageOnly = false, controlsOn
 
   async function openConversation(conversation) {
     setSelected(conversation)
+    dispatch(setActiveConversation(conversation))
     setError('')
   }
 
   const unread = notifications.filter((item) => !item.read_at).length
   return <div className="instructor-tools">
-    {!controlsOnly && <button className="instructor-tool language-tool" type="button" onClick={() => void switchLanguage()} disabled={busy} aria-label={t('switchLanguage')}>{locale === 'ar' ? t('english') : t('arabic')}</button>}
+    <button className="instructor-tool language-tool" type="button" onClick={() => void switchLanguage()} disabled={busy} aria-label={t('switchLanguage')}>{locale === 'ar' ? t('english') : t('arabic')}</button>
     {!languageOnly && <button className={`instructor-tool${panel === 'messages' ? ' selected' : ''}`} type="button" aria-label={t('messages')} onClick={() => { setPanel(panel === 'messages' ? '' : 'messages'); setSelected(null); setError('') }}>✉ <span>{t('messages')}</span></button>}
     {!languageOnly && <button className={`instructor-tool${panel === 'notifications' ? ' selected' : ''}`} type="button" aria-label={t('notifications')} onClick={() => { setPanel(panel === 'notifications' ? '' : 'notifications'); setError('') }}>♧ <span>{t('notifications')}</span>{unread > 0 && <i>{unread}</i>}</button>}
     {panel && <section className="instructor-popover" aria-label={panel === 'messages' ? t('messages') : t('notifications')}>
       <div className="instructor-popover-head"><strong>{selected ? selected.user?.name || t('student') : panel === 'messages' ? t('messages') : t('notifications')}</strong>{selected ? <button type="button" onClick={() => setSelected(null)}>←</button> : panel === 'notifications' && unread > 0 ? <button type="button" onClick={() => void markAllRead()}>{t('markAllRead')}</button> : null}<button type="button" aria-label={t('close')} onClick={() => setPanel('')}>×</button></div>
       {error && <p className="instructor-tool-error" role="alert">{error}</p>}
-      {panel === 'notifications' && <><div className="instructor-popover-list">{notifications.length === 0 ? <p className="instructor-tool-empty">{t('noNotifications')}</p> : notifications.map((item) => <article className={`instructor-notification${item.read_at ? '' : ' unread'}`} key={item.id}><p>{notificationText(item)}</p><small>{item.created_at ? new Date(item.created_at).toLocaleString(locale) : ''}</small>{!item.read_at && <button type="button" onClick={() => void markRead(item)}>{t('markRead')}</button>}</article>)}</div><Pagination currentPage={notificationPages.current_page} lastPage={notificationPages.last_page} total={notificationPages.total} onPageChange={setNotificationPage} /></>}
-      {panel === 'messages' && !selected && <><div className="instructor-popover-list">{conversations.length === 0 ? <p className="instructor-tool-empty">{t('noMessages')}</p> : conversations.map((conversation) => <button className="instructor-conversation" key={conversation.id} type="button" onClick={() => void openConversation(conversation)}><strong>{conversation.user?.name || t('student')}</strong><span>{conversation.course?.title || t('course')} · {t('openConversation')} →</span></button>)}</div><Pagination currentPage={conversationPages.current_page} lastPage={conversationPages.last_page} total={conversationPages.total} onPageChange={setConversationPage} /></>}
-      {panel === 'messages' && selected && <ChatWindow conversation={selected} token={token} isInstructor />}
+      {panel === 'notifications' && <><div className="instructor-popover-list">{notifications.length === 0 ? <p className="instructor-tool-empty">{t('noNotifications')}</p> : notifications.map((item) => <article className={`instructor-notification${item.read_at ? '' : ' unread'}`} key={item.id}><p>{notificationText(item)}</p><small>{item.created_at ? new Date(item.created_at).toLocaleString(locale) : ''}</small>{!item.read_at && <button type="button" onClick={() => void markRead(item)}>{t('markRead')}</button>}</article>)}</div>{renderPagination(notificationPages.current_page, notificationPages.last_page, notificationPages.total, setNotificationPage, t)}</>}
+      {panel === 'messages' && !selected && <><div className="instructor-popover-list">{conversations.length === 0 ? <p className="instructor-tool-empty">{t('noMessages')}</p> : conversations.map((conversation) => <button className="instructor-conversation" key={conversation.id} type="button" onClick={() => void openConversation(conversation)}><strong>{conversation.user?.name || t('student')}</strong><span>{conversation.course?.title || t('course')} · {t('openConversation')} →</span></button>)}</div>{renderPagination(conversationPages.current_page, conversationPages.last_page, conversationPages.total, setConversationPage, t)}</>}
+      {panel === 'messages' && selected && <ChatWindow />}
     </section>}
   </div>
 }

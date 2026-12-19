@@ -1,4 +1,8 @@
 import { useState, useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { useTranslation } from 'react-i18next'
+import i18n from '../i18n'
+import { setLearningEditor, setLearningPractice } from '../ui/uiSlice'
 import PracticeKit from './PracticeKit'
 import Piano from './Piano'
 import './learning.css'
@@ -10,6 +14,8 @@ async function api(path, method = 'GET', body) {
     ?.slice(11)
   const headers = {
     Accept: 'application/json',
+    'Accept-Language': i18n.resolvedLanguage || document.documentElement.lang || 'ar',
+    'X-Locale': i18n.resolvedLanguage || document.documentElement.lang || 'ar',
     'X-XSRF-TOKEN': decodeURIComponent(token || ''),
   }
   if (body && !(body instanceof FormData)) {
@@ -31,7 +37,7 @@ async function api(path, method = 'GET', body) {
         .flat()
         .join(' ') ||
         result.message ||
-        'Request failed',
+        i18n.t('learningRequestFailed'),
     )
   return result
 }
@@ -49,41 +55,28 @@ async function allLessons(course) {
 }
 
 const groups = {
-  kids: 'Kids · 5–12',
-  teen: 'Teen · 13–18',
-  adult: 'Adult · 19+',
+  kids: 'kidsMode',
+  teen: 'intermediateMode',
+  adult: 'advancedMode',
 }
-function initialGroup() {
-  const params = new URLSearchParams(location.search)
-  let mode = params.get('mode')
-  if (!mode) {
-    try {
-      mode = localStorage.getItem('wattar.mode')
-    } catch {
-      return 'adult'
-    }
-  }
-  return Object.hasOwn(groups, mode) ? mode : 'adult'
-}
-
-export default function Learning({ courseId, editing }) {
-  const [group, setGroup] = useState(initialGroup)
-  useEffect(() => {
-    if (editing) return
-    try {
-      localStorage.setItem(
-        'wattar.mode',
-        group === 'adult' ? 'advanced' : group,
-      )
-    } catch {
-      return
-    }
-  }, [group, editing])
+export default function Learning() {
+  const { t, i18n: language } = useTranslation()
+  const dispatch = useDispatch()
+  const learningMode = useSelector((state) => state.ui.learningMode)
+  const route = location.pathname.match(/^\/courses\/(\d+)\/(learn|lessons\/edit)\/?$/)
+  const courseId = route?.[1]
+  const editing = route?.[2] !== 'learn'
+  const [group, setGroup] = useState(() => {
+    const params = new URLSearchParams(location.search)
+    const selected = params.get('mode') || learningMode
+    return Object.hasOwn(groups, selected) ? selected : 'adult'
+  })
   const course = 'courses/' + courseId
   const [signedOut, setSignedOut] = useState(false)
   const [state, setState] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [practiceOpen, setPracticeOpen] = useState(false)
   const [revision, refresh] = useState(0)
   const selected = new URLSearchParams(location.search).get('lesson')
   useEffect(() => {
@@ -91,12 +84,12 @@ export default function Learning({ courseId, editing }) {
     async function load() {
       const { data } = await api(course + '/learning')
       if (editing && !data.can_manage)
-        throw Error('Only the course owner can edit these lessons.')
+        throw Error(i18n.t('learningOwnerRequired'))
       const items = editing ? await allLessons(course) : data.lessons
       const id = selected ? Number(selected) : editing ? null : data.resume_id
       const current = items.find((item) => item.id === id)
       if (selected && !current)
-        throw Error('This lesson is unavailable in this course.')
+        throw Error(i18n.t('learningLessonUnavailable'))
       const lesson =
         current && !current.locked ? (await api('lessons/' + id)).data : null
       if (!ignore) setState({ data, items, current, lesson })
@@ -111,6 +104,12 @@ export default function Learning({ courseId, editing }) {
       ignore = true
     }
   }, [course, editing, selected, revision])
+
+  useEffect(() => {
+    if (!state) return
+    dispatch(setLearningEditor({ lesson: state.lesson, nextOrder: (state.items.at(-1)?.order || 0) + 1 }))
+    dispatch(setLearningPractice({ instrument: instrumentFor(state.lesson), octave: state.lesson?.piano_octave || 4 }))
+  }, [dispatch, state])
   async function run(action) {
     setBusy(true)
     setError('')
@@ -124,12 +123,14 @@ export default function Learning({ courseId, editing }) {
       setBusy(false)
     }
   }
-  if (signedOut) return <div className="learning" dir="ltr"><p role="alert">Please sign in to access this course.</p></div>
+  const locale = language.resolvedLanguage?.startsWith('en') ? 'en' : 'ar'
+  const direction = locale === 'ar' ? 'rtl' : 'ltr'
+  if (signedOut) return <div className="learning" dir={direction} lang={locale}><p role="alert">{t('learningSignInRequired')}</p></div>
   const alert = error && <p role="alert">{error}</p>
   if (!state)
     return (
-      <div className="learning" dir="ltr">
-        {alert || 'Loading lessons…'}
+      <div className="learning" dir={direction} lang={locale}>
+        {alert || t('learningLoadingLessons')}
       </div>
     )
   const { data, items, current, lesson } = state
@@ -138,21 +139,21 @@ export default function Learning({ courseId, editing }) {
   const next = items[index + 1]
   const prev = items[index - 1]
   return (
-    <div className="learning" dir="ltr">
+    <div className="learning" dir={direction} lang={locale}>
       <header>
         <a href="/" className="brand">
-          <b>▮▥▮</b> WATTAR <small lang="ar">وتّر</small>
+          <b>▮▥▮</b> WATTAR {locale === 'ar' && <small lang="ar">وتّر</small>}
         </a>
-        <span>{editing ? 'Instructor workspace' : 'My learning'}</span>
+        <span>{editing ? t('learningInstructorWorkspace') : t('learningMyLearning')}</span>
         {data.can_manage && (
           <a href={'/' + course + (editing ? '/learn' : '/lessons/edit')}>
-            {editing ? 'View course' : 'Edit lessons'} ↗
+            {editing ? t('learningViewCourse') : t('learningEditLessons')} ↗
           </a>
         )}
       </header>
       {!editing && (
-        <div className="audiences" role="group" aria-label="Learning group">
-          {Object.entries(groups).map(([id, label]) => (
+        <div className="audiences" role="group" aria-label={t('learningGroup')}>
+          {Object.entries(groups).map(([id, labelKey]) => (
             <button
               key={id}
               aria-pressed={group === id}
@@ -163,7 +164,7 @@ export default function Learning({ courseId, editing }) {
                 history.replaceState(null, '', url)
               }}
             >
-              {label}
+              {t(labelKey)}
             </button>
           ))}
         </div>
@@ -172,34 +173,27 @@ export default function Learning({ courseId, editing }) {
         <article>
           <small>
             {editing
-              ? 'COURSE EDITOR'
+              ? t('learningCourseEditor')
               : current
-                ? 'LESSON ' + String(index + 1).padStart(2, '0')
-                : 'MY LEARNING'}
+                ? t('learningLessonNumber', { number: String(index + 1).padStart(2, '0') })
+                : t('learningMyCourse')}
             / {data.course.title}
           </small>
           <h1>
             {editing
               ? lesson
-                ? 'Edit lesson'
-                : 'Create lesson'
-              : current?.title || 'No published lessons yet'}
+                ? t('learningEditLesson')
+                : t('learningCreateLesson')
+              : current?.title || t('learningNoLessons')}
           </h1>
           {alert}
           {editing ? (
-            <Editor
-              lesson={lesson}
-              course={course}
-              order={(items.at(-1)?.order || 0) + 1}
-              busy={busy}
-              run={run}
-            />
+            <Editor />
           ) : current?.locked ? (
             <section className="panel">
-              <h2>Premium lesson</h2>
+              <h2>{t('learningPremiumLesson')}</h2>
               <p>
-                The first three lessons are free. Payment is required from
-                lesson four.
+                {t('learningFirstThreeFree')} {t('learningPaymentFromFourth')}
               </p>
             </section>
           ) : (
@@ -226,7 +220,7 @@ export default function Learning({ courseId, editing }) {
                         'https://www.youtube.com/watch?v=' + lesson.youtube_id
                       }
                     >
-                      Watch on YouTube ↗
+                      {t('learningWatchYoutube')} ↗
                     </a>
                   </section>
                 )}
@@ -246,24 +240,18 @@ export default function Learning({ courseId, editing }) {
                   <section className="panel">
                     <h2>
                       {group === 'kids'
-                        ? 'Your turn!'
+                        ? t('learningYourTurn')
                         : group === 'teen'
-                          ? 'Practice challenge'
-                          : 'Lesson notes'}
+                          ? t('learningPracticeChallenge')
+                          : t('learningLessonNotes')}
                     </h2>
                     <p aria-live="polite">{notes}</p>
                   </section>
                 )}
-                {instrumentFor(lesson) !== 'none' && (
-                  <Practice
-                    instrument={instrumentFor(lesson)}
-                    key={lesson.id}
-                    octave={lesson.piano_octave}
-                  />
-                )}
-                <Resources lesson={lesson} />
+                {instrumentFor(lesson) !== 'none' && <section className="panel practice"><div className="tools"><div><small>{t('learningOptionalPractice')}</small><h2>{t('learningTryInstrument', { instrument: t(`learningInstrument_${instrumentFor(lesson)}`) })}</h2></div><button type="button" aria-expanded={practiceOpen} onClick={() => setPracticeOpen((open) => !open)}>{t(practiceOpen ? 'learningCloseInstrument' : 'learningOpenInstrument', { instrument: t(`learningInstrument_${instrumentFor(lesson)}`) })}</button></div>{practiceOpen && (instrumentFor(lesson) === 'piano' ? <Piano /> : <PracticeKit />)}</section>}
+                {renderResources(lesson, null, t)}
                 <div className="tools">
-                  {prev && <a href={'?lesson=' + prev.id}>← Previous</a>}
+                  {prev && <a href={'?lesson=' + prev.id}>← {t('previous')}</a>}
                   {data.role === 'student' && !current.completed && (
                     <button
                       disabled={busy}
@@ -276,13 +264,13 @@ export default function Learning({ courseId, editing }) {
                         )
                       }
                     >
-                      Mark complete ✓
+                      {t('learningMarkComplete')} ✓
                     </button>
                   )}
-                  {current.completed && <strong>✓ Completed</strong>}
+                  {current.completed && <strong>✓ {t('learningCompleted')}</strong>}
                   {next && (
                     <a className="action" href={'?lesson=' + next.id}>
-                      {next.locked ? 'Premium' : 'Next lesson'} →
+                      {next.locked ? t('learningPremiumLesson') : t('learningNextLesson')} →
                     </a>
                   )}
                 </div>
@@ -291,40 +279,37 @@ export default function Learning({ courseId, editing }) {
           )}
         </article>
         <aside className="panel">
-          <small>COURSE CONTENT</small>
+          <small>{t('learningCourseContent')}</small>
           <h2>{data.course.title}</h2>
           {!editing && !data.has_access && data.role === 'student' && (
             <div className="coursePayment">
-              <strong>First 3 lessons free</strong>
-              <button type="button" disabled>
-                Pay for this course
-              </button>
-              <small>Payment is not available yet.</small>
+              <strong>{t('learningFirstThreeLessons')}</strong>
+              <a className="action" href={'/courses/' + courseId}>{t('learningViewCourseAndCheckout')}</a>
+              <small>{t('paymentRequiredNotice')}</small>
             </div>
           )}
           {editing ? (
             <a className="action" href={location.pathname}>
-              ＋ New lesson
+              + {t('learningNewLesson')}
             </a>
           ) : (
             data.role === 'student' && (
               <>
                 <progress
-                  aria-label="Course progress"
+                  aria-label={t('learningCourseProgress')}
                   max="100"
                   value={data.completion_percentage}
                 />
                 <p>
-                  {data.completed_lessons} of {data.total_lessons} completed ·{' '}
-                  {data.completion_percentage}%
+                  {t('learningLessonsCompleted', { completed: data.completed_lessons, total: data.total_lessons, percentage: data.completion_percentage })}
                 </p>
                 {data.resume_id && (
-                  <a href={'?lesson=' + data.resume_id}>Resume learning →</a>
+                  <a href={'?lesson=' + data.resume_id}>{t('learningResume')} →</a>
                 )}
               </>
             )
           )}
-          <nav aria-label="Course lessons">
+          <nav aria-label={t('learningCourseLessons')}>
             {items.map((item, i) => (
               <a
                 key={item.id}
@@ -336,12 +321,12 @@ export default function Learning({ courseId, editing }) {
                   {item.title}
                   <small>
                     {editing
-                      ? item.status
+                      ? t(`status_${item.status}`, { defaultValue: item.status })
                       : item.locked
-                        ? 'Locked · Premium'
+                        ? t('learningLockedPremium')
                         : item.preview
-                          ? 'Free preview'
-                          : item.content_type}
+                          ? t('learningFreePreview')
+                          : t(`learningContentType_${item.content_type}`, { defaultValue: item.content_type })}
                   </small>
                 </div>
               </a>
@@ -362,50 +347,22 @@ function instrumentFor(lesson) {
   )
 }
 
-function Practice({ octave, instrument }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <section className="panel practice">
-      <div className="tools">
-        <div>
-          <small>OPTIONAL PRACTICE</small>
-          <h2>Try it on the {instrument}</h2>
-        </div>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? 'Close ' : 'Open '}
-          {instrument}
-        </button>
-      </div>
-      {open &&
-        (instrument === 'piano' ? (
-          <Piano initialOctave={octave} />
-        ) : (
-          <PracticeKit instrument={instrument} />
-        ))}
-    </section>
-  )
-}
-
-function Resources({ lesson, remove }) {
+function renderResources(lesson, remove, t) {
   const files = lesson.materials.filter(
     (m) => remove || m.material_type !== 'video',
   )
   return (
     files.length > 0 && (
       <section className="panel">
-        <h2>Practice material</h2>
+        <h2>{t('learningPracticeMaterial')}</h2>
         {files.map((m) => (
           <div className="tools" key={m.id}>
             <a href={'/api/v1/materials/' + m.id + '/file'} download>
-              ↓ {m.title} · {m.material_type}
+              ↓ {m.title} · {t(`learningMaterialType_${m.material_type}`, { defaultValue: m.material_type })}
             </a>
             {remove && (
               <button type="button" onClick={() => remove(m.id)}>
-                Remove
+                {t('learningRemove')}
               </button>
             )}
           </div>
@@ -415,13 +372,30 @@ function Resources({ lesson, remove }) {
   )
 }
 
-function Editor({ lesson, course, order, busy, run }) {
+function Editor() {
+  const { t } = useTranslation()
+  const { lesson, nextOrder: order } = useSelector((state) => state.ui.learningEditor)
+  const route = location.pathname.match(/^\/courses\/(\d+)/)
+  const course = 'courses/' + route?.[1]
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const [type, setType] = useState(
     lesson?.content_type === 'piano'
       ? 'video'
       : lesson?.content_type || 'video',
   )
   const [practice, setPractice] = useState(instrumentFor(lesson))
+  async function run(action) {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setBusy(false)
+    }
+  }
   function save(e) {
     e.preventDefault()
     const fields = Object.fromEntries(new FormData(e.currentTarget))
@@ -465,9 +439,10 @@ function Editor({ lesson, course, order, busy, run }) {
   }
   return (
     <>
+      {error && <p role="alert">{error}</p>}
       <form className="panel" onSubmit={save}>
         <label>
-          Title
+          {t('learningTitle')}
           <input
             name="title"
             required
@@ -476,7 +451,7 @@ function Editor({ lesson, course, order, busy, run }) {
           />
         </label>
         <label>
-          YouTube video URL
+          {t('learningYoutubeUrl')}
           <input
             type="url"
             name="youtube_url"
@@ -489,24 +464,24 @@ function Editor({ lesson, course, order, busy, run }) {
           />
         </label>
         <label>
-          Optional practice
+          {t('learningOptionalPracticeLabel')}
           <select
             value={practice}
             onChange={(e) => setPractice(e.target.value)}
           >
-            <option value="none">None</option>
-            <option value="piano">Piano</option>
-            <option value="guitar">Guitar</option>
-            <option value="drums">Drums</option>
+            <option value="none">{t('learningNone')}</option>
+            <option value="piano">{t('learningInstrument_piano')}</option>
+            <option value="guitar">{t('learningInstrument_guitar')}</option>
+            <option value="drums">{t('learningInstrument_drums')}</option>
           </select>
         </label>
         <label>
-          Description
+          {t('learningDescription')}
           <textarea name="description" defaultValue={lesson?.description} />
         </label>
         <div className="tools">
           <label>
-            Order
+            {t('learningOrder')}
             <input
               type="number"
               name="order"
@@ -516,19 +491,19 @@ function Editor({ lesson, course, order, busy, run }) {
             />
           </label>
           <label>
-            Content type
+            {t('learningContentType')}
             <select
               name="content_type"
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
-              <option value="text">Text</option>
-              <option value="video">Video</option>
+              <option value="text">{t('learningContentType_text')}</option>
+              <option value="video">{t('learningContentType_video')}</option>
             </select>
           </label>
           {practice === 'piano' && (
             <label>
-              Starting octave
+              {t('learningStartingOctave')}
               <input
                 name="piano_octave"
                 type="number"
@@ -540,28 +515,25 @@ function Editor({ lesson, course, order, busy, run }) {
             </label>
           )}
           <label>
-            Status
+            {t('learningStatus')}
             <select name="status" defaultValue={lesson?.status || 'draft'}>
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="archived">Archived</option>
+              <option value="draft">{t('status_draft')}</option>
+              <option value="published">{t('status_published')}</option>
+              <option value="archived">{t('status_archived')}</option>
             </select>
           </label>
         </div>
-        <small>
-          Editing an occupied order swaps the two lessons. The first three
-          published lessons are free.
-        </small>
+        <small>{t('learningLessonOrderNote')}</small>
         <label>
-          Lesson notes
+          {t('learningLessonNotesLabel')}
           <textarea rows={6} name="content" defaultValue={lesson?.content} />
         </label>
         <details>
-          <summary>Customize notes by learning group</summary>
-          <small>Blank groups use the main lesson notes.</small>
+          <summary>{t('learningCustomizeNotes')}</summary>
+          <small>{t('learningBlankGroupNotes')}</small>
           {Object.entries(groups).map(([id, label]) => (
             <label key={id}>
-              {label}
+              {t(groups[id] || label)}
               <textarea
                 rows={4}
                 name={'notes_' + id}
@@ -571,16 +543,16 @@ function Editor({ lesson, course, order, busy, run }) {
             </label>
           ))}
         </details>
-        <button disabled={busy}>Save lesson</button>
+        <button disabled={busy}>{t('learningSaveLesson')}</button>
       </form>
       {!lesson ? (
-        <p>Save a draft first to upload video and practice materials.</p>
+        <p>{t('learningSaveDraftFirst')}</p>
       ) : (
         <>
           <form className="panel" onSubmit={upload}>
-            <h2>Video & materials</h2>
+            <h2>{t('learningVideoMaterials')}</h2>
             <label>
-              MP4, WebM, PDF, JPG, PNG, MP3, WAV or TXT · Up to 50 MB
+              {t('learningMaterialTypes')}
               <input
                 name="file"
                 type="file"
@@ -588,15 +560,12 @@ function Editor({ lesson, course, order, busy, run }) {
                 accept=".mp4,.webm,.pdf,.jpg,.jpeg,.png,.mp3,.wav,.txt"
               />
             </label>
-            <button disabled={busy}>Upload file</button>
+            <button disabled={busy}>{t('learningUploadFile')}</button>
           </form>
-          <Resources
-            lesson={lesson}
-            remove={(id) => {
-              if (window.confirm('Remove this file?'))
+          {renderResources(lesson, (id) => {
+              if (window.confirm(t('learningConfirmRemoveFile')))
                 run(() => api('materials/' + id, 'DELETE'))
-            }}
-          />
+            }, t)}
         </>
       )}
     </>

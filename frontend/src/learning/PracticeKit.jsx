@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSelector } from 'react-redux'
+import { useTranslation } from 'react-i18next'
 
 const shapes = {
   Open: [0, 0, 0, 0, 0, 0],
@@ -57,19 +59,35 @@ function tone(ctx, freq, mode, delay = 0) {
   osc.stop(start + length)
 }
 
-export default function PracticeKit({ instrument }) {
+export default function PracticeKit() {
+  const { t } = useTranslation()
+  const instrument = useSelector((state) => state.ui.practiceInstrument)
   const guitar = instrument === 'guitar'
   const [shape, setShape] = useState('Open')
   const [mode, setMode] = useState('Pick')
   const [error, setError] = useState('')
   const context = useRef(null)
   const keys = guitar ? '123456' : 'asdfg'
+  const anchor = useRef(null)
   const notes = shapes[shape].map((f, i) => (f === null ? null : tuning[i] + f))
+  useEffect(() => {
+    function hit(event) {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select')) return
+      const key = event.key.toLowerCase()
+      if (key.length === 1 && keys.includes(key)) {
+        const pad = anchor.current.parentElement.querySelector('[data-sound="' + key + '"]')
+        pad?.click()
+        pad?.animate([{ background: '#dffb65', color: '#18211c' }, {}], 180)
+      }
+    }
+    window.addEventListener('keydown', hit)
+    return () => window.removeEventListener('keydown', hit)
+  }, [keys])
   function play(i) {
     try {
       const ctx = (context.current ??= new AudioContext())
       if (ctx.state === 'suspended')
-        ctx.resume().catch(() => setError('Allow audio to play this exercise.'))
+        ctx.resume().catch(() => setError(t('instrumentAudioExercisePermission')))
       if (!guitar) {
         tone(ctx, [145, 255, 255, 0, 205][i], drums[i])
         return
@@ -84,7 +102,7 @@ export default function PracticeKit({ instrument }) {
           )
       })
     } catch {
-      setError('Audio is unavailable in this browser.')
+      setError(t('instrumentAudioUnavailableShort'))
     }
   }
   useEffect(
@@ -98,22 +116,22 @@ export default function PracticeKit({ instrument }) {
       {guitar && (
         <div className="tools">
           <label>
-            Chord
+            {t('instrumentChord')}
             <select value={shape} onChange={(e) => setShape(e.target.value)}>
               {Object.keys(shapes).map((name) => (
-                <option key={name}>{name}</option>
+                <option key={name} value={name}>{t(`instrumentShape_${name}`)}</option>
               ))}
             </select>
           </label>
           <label>
-            Technique
+            {t('instrumentTechnique')}
             <select value={mode} onChange={(e) => setMode(e.target.value)}>
               {techniques.map((name) => (
-                <option key={name}>{name}</option>
+                <option key={name} value={name}>{t(`instrumentTechnique_${name}`)}</option>
               ))}
             </select>
           </label>
-          <button onClick={() => play(-1)}>Strum ↓</button>
+          <button onClick={() => play(-1)}>{t('instrumentStrum')} ↓</button>
         </div>
       )}
       <div className={guitar ? 'strings' : 'pads'}>
@@ -136,49 +154,21 @@ export default function PracticeKit({ instrument }) {
               {guitar ? (
                 <>
                   <span style={{ height: 1 + index * 0.65 }} />
-                  {note === null ? 'Muted' : pitches[note % 12]}
+                  {note === null ? t('instrumentMuted') : pitches[note % 12]}
                 </>
-              ) : (
-                drums[i]
-              )}
+              ) : t(`instrumentDrum_${drums[i]}`)}
             </button>
           )
         })}
       </div>
       <small>
         {guitar
-          ? 'Pick a string or use 1–6, from high E to low E.'
-          : 'Tap the pads or use A S D F G. Both snare pads play the same drum.'}
+          ? t('instrumentGuitarHint')
+          : t('instrumentDrumHintShort')}
       </small>
-      <Shortcuts keys={keys} />
+      <span hidden ref={anchor} />
       {error && <p role="alert">{error}</p>}
     </div>
   )
 }
 
-function Shortcuts({ keys }) {
-  const anchor = useRef(null)
-  useEffect(() => {
-    function hit(event) {
-      if (
-        event.repeat ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.target.closest?.('input,textarea,select')
-      )
-        return
-      const key = event.key.toLowerCase()
-      if (key.length === 1 && keys.includes(key)) {
-        const pad = anchor.current.parentElement.querySelector(
-          '[data-sound="' + key + '"]',
-        )
-        pad.click()
-        pad.animate([{ background: '#dffb65', color: '#18211c' }, {}], 180)
-      }
-    }
-    window.addEventListener('keydown', hit)
-    return () => window.removeEventListener('keydown', hit)
-  }, [keys])
-  return <span hidden ref={anchor} />
-}

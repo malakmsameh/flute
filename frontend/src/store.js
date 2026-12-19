@@ -1,6 +1,4 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
-import { persistReducer, persistStore } from 'redux-persist'
-import storageSession from 'redux-persist/es/storage/session'
 
 import authReducer from './auth/authSlice'
 import preferencesReducer from './auth/preferencesSlice'
@@ -10,15 +8,11 @@ import homeReducer from './courses/homeSlice'
 import coursePageReducer from './courses/coursePageSlice'
 import adminReducer from './admin/adminSlice'
 import instructorDashboardReducer from './instructor/instructorSlice'
-
-const authPersistConfig = {
-  key: 'browserAccount',
-  storage: storageSession,
-  whitelist: ['account', 'accountType', 'isAuthenticated'],
-}
+import uiReducer from './ui/uiSlice'
+import profileReducer from './auth/profileSlice'
 
 const rootReducer = combineReducers({
-  auth: persistReducer(authPersistConfig, authReducer),
+  auth: authReducer,
   preferences: preferencesReducer,
   courses: coursesReducer,
   catalog: catalogReducer,
@@ -26,24 +20,11 @@ const rootReducer = combineReducers({
   coursePage: coursePageReducer,
   admin: adminReducer,
   instructorDashboard: instructorDashboardReducer,
+  ui: uiReducer,
+  profile: profileReducer,
 })
 
 export const store = configureStore({
   reducer: rootReducer,
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware({
-      serializableCheck: {
-        ignoredActions: [
-          'persist/PERSIST',
-          'persist/REHYDRATE',
-          'persist/REGISTER',
-          'persist/FLUSH',
-          'persist/PAUSE',
-          'persist/PURGE',
-        ],
-      },
-    }),
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware({ thunk: true }),
 })
-
-
-export const persistor = persistStore(store)

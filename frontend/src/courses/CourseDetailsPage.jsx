@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { enrollInCourse, fetchCoursePage } from './coursePageSlice'
-import StudentCourseLayout from './StudentCourseLayout'
+import { renderStudentCourseLayout, useStudentLayoutData } from './StudentCourseLayout'
 import { apiRequest } from '../api/client'
 import CourseReviewPanel from './CourseReviewPanel'
 import CourseChat from '../chat/CourseChat'
 import './discovery.css'
 
-export default function CourseDetailsPage({ courseId }) {
+export default function CourseDetailsPage() {
+  const layoutData = useStudentLayoutData()
+  const courseId = window.location.pathname.match(/^\/courses\/(\d+)\/?$/)?.[1]
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'ar'
   const dispatch = useDispatch()
@@ -43,19 +45,15 @@ export default function CourseDetailsPage({ courseId }) {
     await dispatch(enrollInCourse(course.id))
   }
 
-  if (loading) return (
-    <StudentCourseLayout page="course">
-      <div className="course-details-shell"><p role="status">{t('loadingCourses')}</p></div>
-    </StudentCourseLayout>
+  if (loading) return renderStudentCourseLayout(
+    <div className="course-details-shell"><p role="status">{t('loadingCourses')}</p></div>, layoutData,
   )
   if (loadError || !course) {
-    return (
-      <StudentCourseLayout page="course">
+    return renderStudentCourseLayout(
         <div className="course-details-shell">
         <p className="catalog-error" role="alert">{loadError || t('courseUnavailable')}</p>
         <a className="text-link" href="/courses">{t('backToCatalog')}</a>
-        </div>
-      </StudentCourseLayout>
+        </div>, layoutData,
     )
   }
 
@@ -65,8 +63,7 @@ export default function CourseDetailsPage({ courseId }) {
   if (enrolling || buying) purchaseLabel = 'student.loading'
   const instructor = course.instructor || {}
 
-  return (
-    <StudentCourseLayout page="course">
+  return renderStudentCourseLayout(
       <div className="course-details-shell">
       <a className="text-link" href="/courses">← {t('backToCatalog')}</a>
       <header className="course-detail-heading">
@@ -129,7 +126,11 @@ export default function CourseDetailsPage({ courseId }) {
                 {t(purchaseLabel)}
               </button>
             )}
-            {!canEnroll && <p className="enrollment-status" role="status">{t('alreadyEnrolled')}</p>}
+            {!canEnroll && <>
+              <p className="enrollment-status" role="status">{t('alreadyEnrolled')}</p>
+              {['active', 'completed'].includes(enrollment?.status) && <a className="primary-link" href={`/courses/${course.id}/learn`}>{t('continueLearning')}</a>}
+              <a className="text-link" href="/student/courses">{t('myCourses')}</a>
+            </>}
             {(localNotice || notice) && (
               <p className="enrollment-status" role="status">
                 {localNotice || t(notice)}
@@ -137,13 +138,13 @@ export default function CourseDetailsPage({ courseId }) {
             )}
             {enrollError && <p className="catalog-error" role="alert">{enrollError}</p>}
             {student && enrollment && ['active', 'completed'].includes(enrollment.status) && (
-              <CourseChat courseId={course.id} />
+              <CourseChat />
             )}
             <a className="text-link" href="/courses">{t('backToCatalog')}</a>
           </section>
         </aside>
       </div>
       </div>
-    </StudentCourseLayout>
+    , layoutData,
   )
 }

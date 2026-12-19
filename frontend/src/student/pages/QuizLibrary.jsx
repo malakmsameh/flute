@@ -16,18 +16,11 @@ async function loadAllPages(path) {
   return records
 }
 
-export function QuizFacts({ quiz }) {
-  const { t } = useTranslation()
-  return <dl className="student-facts">
-    <div><dt>{t('totalMarks')}</dt><dd>{quiz.total_marks}</dd></div>
-    <div><dt>{t('passingScore')}</dt><dd>{quiz.passing_score}%</dd></div>
-    <div><dt>{t('student.duration')}</dt><dd>{quiz.time_limit ? t('student.minutes', { count: quiz.time_limit }) : t('quizUnlimited')}</dd></div>
-    <div><dt>{t('quizMaxAttempts')}</dt><dd>{quiz.max_attempts ?? t('quizUnlimited')}</dd></div>
-  </dl>
-}
-
-export default function QuizLibrary({ section, id }) {
+export default function QuizLibrary() {
   const { t, i18n } = useTranslation()
+  const route = window.location.pathname.replace(/\/$/, '').split('/')
+  const section = route[2]
+  const id = route[3]
   const [items, setItems] = useState([])
   const [title, setTitle] = useState('')
   const [courseId, setCourseId] = useState(null)
@@ -96,7 +89,12 @@ export default function QuizLibrary({ section, id }) {
     {!loading && !error && items.length === 0 && <p className="student-card">{empty}</p>}
     {!error && <div className="student-grid">{items.map(item => <article key={item.id} className="student-card student-list-card">
       <h2 dir="auto">{item.title}</h2>
-      {isLesson && <><QuizFacts quiz={item} />{item.description && <p className="student-muted">{item.description}</p>}</>}
+      {isLesson && <><dl className="student-facts">
+        <div><dt>{t('totalMarks')}</dt><dd>{item.total_marks}</dd></div>
+        <div><dt>{t('passingScore')}</dt><dd>{item.passing_score}%</dd></div>
+        <div><dt>{t('student.duration')}</dt><dd>{item.time_limit ? t('student.minutes', { count: item.time_limit }) : t('quizUnlimited')}</dd></div>
+        <div><dt>{t('quizMaxAttempts')}</dt><dd>{item.max_attempts ?? t('quizUnlimited')}</dd></div>
+      </dl>{item.description && <p className="student-muted">{item.description}</p>}</>}
       <a className="student-button primary" href={href + item.id}>{label}</a>
     </article>)}</div>}
   </>

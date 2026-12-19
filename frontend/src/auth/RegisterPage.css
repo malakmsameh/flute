@@ -13,7 +13,6 @@
   padding: 20px;
   background: #f3f4eb;
   color: #18211c;
-  direction: ltr;
   font-family: 'Wattar Inter', Arial, sans-serif;
 
 }
@@ -191,6 +190,11 @@
   outline: 3px solid #574184;
   outline-offset: 2px;
 }
+.password-input-wrap { position: relative; display: flex; align-items: center; }
+.password-input-wrap input { padding-inline-end: 48px !important; }
+.password-visibility-toggle { position: absolute; inset-inline-end: 8px; display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 7px; background: transparent; color: #506056; cursor: pointer; }
+.password-visibility-toggle:hover { background: #e8efd6; color: #42640a; }
+.password-visibility-toggle:focus-visible { outline: 2px solid #574184; outline-offset: 2px; }
 
 .auth-register-page form .btn {
   width: 100%;
@@ -254,6 +258,12 @@
   padding: 32px 0;
 }
 
+.auth-register-page .auth-language-control {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
 .auth-register-page .register-main h1 {
   margin: 0 0 10px;
   color: inherit;
@@ -265,6 +275,15 @@
 .auth-register-page .auth-description {
   margin: 0 0 24px;
   color: #506056;
+}
+
+.auth-register-page .field-help {
+  display: block;
+  margin-top: -14px;
+  color: #506056;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .auth-register-page .auth-roles .btn { flex: 1; }

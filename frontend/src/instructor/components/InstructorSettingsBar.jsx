@@ -1,36 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import InstructorHeaderTools from './InstructorHeaderTools'
+import { setLearningMode, setTheme } from '../../ui/uiSlice'
 
 export function InstructorSettingsBar() {
   const { t } = useTranslation()
-  const [mode, setMode] = useState(() => {
-    try { return localStorage.getItem('wattar.mode') || 'advanced' } catch { return 'advanced' }
-  })
+  const dispatch = useDispatch()
+  const mode = useSelector((state) => state.ui.learningMode)
   function updateMode(event) {
-    const next = event.target.value
-    setMode(next)
-    try { localStorage.setItem('wattar.mode', next) } catch { /* Keep the selection in this view. */ }
+    dispatch(setLearningMode(event.target.value))
   }
   return <div className="instructor-settings">
-    <label htmlFor="learning-mode">{t('learningMode')}<select id="learning-mode" value={mode} onChange={updateMode}><option value="kids">{t('kidsMode')}</option><option value="teen">{t('teenMode')}</option><option value="advanced">{t('advancedMode')}</option></select></label>
-    <InstructorHeaderTools languageOnly />
+    <label htmlFor="learning-mode">{t('learningMode')}<select id="learning-mode" value={mode} onChange={updateMode}><option value="kids">{t('kidsMode')}</option><option value="teen">{t('intermediateMode')}</option><option value="advanced">{t('advancedMode')}</option></select></label>
   </div>
 }
 
 export function InstructorThemeToggle() {
   const { t } = useTranslation()
-  const [dark, setDark] = useState(() => {
-    try { return localStorage.getItem('wattarTheme') === 'dark' } catch { return false }
-  })
+  const dispatch = useDispatch()
+  const dark = useSelector((state) => state.ui.theme === 'dark')
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   }, [dark])
   function toggleTheme() {
-    const next = !dark
-    setDark(next)
-    document.documentElement.dataset.theme = next ? 'dark' : 'light'
-    try { localStorage.setItem('wattarTheme', next ? 'dark' : 'light') } catch { /* Theme remains active until reload. */ }
+    dispatch(setTheme(dark ? 'light' : 'dark'))
   }
   return <button className="workspace-theme-toggle" type="button" onClick={toggleTheme} aria-label={t('switchTheme')} aria-pressed={dark}>{dark ? '☀' : '☾'}</button>
 }

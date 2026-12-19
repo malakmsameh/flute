@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../../api/client'
 
-export default function MaterialManager({ lesson }) {
+export default function MaterialManager() {
   const { t } = useTranslation()
+  const lesson = useSelector((state) => state.ui.courseWorkspace?.lessons?.find((item) => item.id === state.ui.materialLessonId))
   const [materials, setMaterials] = useState([])
   const [title, setTitle] = useState('')
   const [type, setType] = useState('document')
@@ -13,6 +15,7 @@ export default function MaterialManager({ lesson }) {
   const [error, setError] = useState('')
 
   const loadMaterials = useCallback(async () => {
+    if (!lesson) return
     try {
       const result = await apiRequest(`/api/v1/lessons/${lesson.id}/materials`)
       setMaterials(apiData(result) || [])
@@ -21,7 +24,7 @@ export default function MaterialManager({ lesson }) {
     } finally {
       setLoading(false)
     }
-  }, [lesson.id])
+  }, [lesson])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadMaterials() }, 0)
@@ -30,7 +33,7 @@ export default function MaterialManager({ lesson }) {
 
   async function upload(event) {
     event.preventDefault()
-    if (!file) return
+    if (!file || !lesson) return
     const form = event.currentTarget
     setSaving(true)
     setError('')
@@ -52,6 +55,7 @@ export default function MaterialManager({ lesson }) {
   }
 
   async function updateMaterial(material, titleValue) {
+    if (!lesson) return
     try {
       const updated = apiData(await apiRequest(`/api/v1/materials/${material.id}`, { method: 'PATCH', body: { title: titleValue } }))
       setMaterials((current) => current.map((item) => item.id === material.id ? { ...item, ...updated } : item))
@@ -61,6 +65,7 @@ export default function MaterialManager({ lesson }) {
   }
 
   async function removeMaterial(material) {
+    if (!lesson) return
     if (!window.confirm(t('confirmDeleteMaterial'))) return
     try {
       await apiRequest(`/api/v1/materials/${material.id}`, { method: 'DELETE' })
@@ -69,6 +74,8 @@ export default function MaterialManager({ lesson }) {
       setError(requestError.message)
     }
   }
+
+  if (!lesson) return null
 
   return (
       <div className="nested-panel">

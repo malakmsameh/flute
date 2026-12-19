@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../../api/client'
-import CertificateCard from '../components/CertificateCard'
+import { renderCertificateCard } from '../components/CertificateCard'
 import '../certificates.css'
 
-export default function MyCertificatesPage({ studentId }) {
-  const { t } = useTranslation()
+export default function MyCertificatesPage() {
+  const { t, i18n } = useTranslation()
+  const { account } = useSelector((state) => state.auth)
+  const studentId = account?.id
   const [certificates, setCertificates] = useState(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
+    if (!studentId) return undefined
     const controller = new AbortController()
     async function loadCertificates() {
       try {
@@ -27,7 +31,7 @@ export default function MyCertificatesPage({ studentId }) {
   if (failed) {
     content = <div className="student-error" role="alert"><p>{t('cert.listError')}</p><button className="student-button" onClick={() => window.location.reload()}>{t('tryAgain')}</button></div>
   } else if (certificates?.length) {
-    content = <div className="student-grid">{certificates.map(certificate => <CertificateCard key={certificate.id} certificate={certificate} />)}</div>
+    content = <div className="student-grid">{certificates.map(certificate => renderCertificateCard(certificate, t, i18n.resolvedLanguage))}</div>
   } else if (certificates) {
     content = <p className="student-card">{t('cert.empty')}</p>
   }

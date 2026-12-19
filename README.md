@@ -15,7 +15,7 @@ Watter is a Laravel and React foundation for a music-learning marketplace. The c
 - Course marketplace schema for categories, instructors, courses, lessons, and lesson materials.
 - Bilingual course and lesson content, instrument/subject categories, featured and popular course catalog endpoints, thumbnail uploads, and an instructor-to-admin course review lifecycle.
 - Learning records for enrollments, lesson progress, lesson-based quizzes, questions, options, attempts, and answers.
-- Financial records for payment attempts and 15% enrollment commissions.
+- Financial records for payment attempts and 10% enrollment commissions.
 - Course and instructor reviews, private conversation/message records, notifications, badges, and certificates.
 - Eloquent models, relationships, factories, seed data, and database documentation.
 
@@ -23,7 +23,7 @@ Watter is a Laravel and React foundation for a music-learning marketplace. The c
 
 - Arabic is the default for first-time visitors; English is available from the responsive, keyboard-accessible header switcher.
 - React translations use i18next resources in `frontend/src/locales/`.
-- The chosen language is saved in browser `localStorage`; guest preference is also held in the Laravel session.
+- The chosen language is managed by Redux and synchronized through `/api/preferences/locale`; guest preference is held in the Laravel session.
 - Authenticated account preference is loaded from and saved to `preferred_locale` on the active account guard.
 - Laravel applies request locale to localized responses and notification delivery. User-generated text is not translated.
 - The locale API is `GET` and `PUT /api/preferences/locale`.
@@ -31,7 +31,7 @@ Watter is a Laravel and React foundation for a music-learning marketplace. The c
 ### Current implementation boundaries
 
 - The React app includes separate instructor and admin sign-in pages, an instructor course workspace, and admin review/catalog/account pages. Instructor tools cover course and lesson management, YouTube lesson URLs, lesson material uploads, quizzes and answers, and course enrollment management.
-- Instructor and admin sign-in use their Laravel session guards. Student registration and password-reset screens, student learning pages, chat UI, and analytics remain outside the implemented screens.
+- Instructor and admin sign-in use their Laravel session guards. Students register with an age-based theme, browse and purchase courses, access My Courses, and message instructors through private Reverb channels. Student password-reset screens remain outside the implemented screens.
 - AI course and quiz generation integrations are not implemented. Unconfirmed AI output is not persisted.
 - Business rules that require cross-record authorization or workflow checks must be enforced by future application services/controllers; see the database business rules documentation.
 

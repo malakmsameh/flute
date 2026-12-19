@@ -1,16 +1,18 @@
 
-import AuthLayout from './AuthLayout'
+import { useState } from 'react'
+import { renderAuthLayout } from './AuthLayout'
 import AuthRoleLinks from './AuthRoleLinks'
 import { useTranslation } from 'react-i18next'
 import { useDispatch, useSelector } from 'react-redux'
 import { registerStudent } from './authSlice'
-import { persistor } from '../store'
+import PasswordEyeIcon from './PasswordEyeIcon'
 
 export default function RegisterPage() {
- const { t } = useTranslation()
+ const { t, i18n } = useTranslation()
  const dispatch = useDispatch()
 const { status, error } = useSelector((state) => state.auth)
 const isLoading = status === 'loading'
+const [visiblePasswords, setVisiblePasswords] = useState({})
 
 async function handleSubmit(event) {
   event.preventDefault()
@@ -21,18 +23,16 @@ async function handleSubmit(event) {
 
   try {
     await dispatch(registerStudent(formData)).unwrap()
-    await persistor.flush()
   window.location.assign('/onboarding')
   } catch {
     // The error message is stored in the Redux state.
   }
 }
 
-  return (
-    <AuthLayout title="Start your music journey.">
-      <p className="auth-description">Choose your role and create your WATTAR profile.</p>
+  return renderAuthLayout(t('studentRegisterTitle'), <>
+      <p className="auth-description">{t('studentRegisterDescription')}</p>
 
-        <AuthRoleLinks active="student" />
+        <AuthRoleLinks />
 
 
         <form onSubmit={handleSubmit}>
@@ -64,25 +64,38 @@ async function handleSubmit(event) {
           </label>
 
           <label>
-            <small>{t('password')}</small>
+            <small>{t('studentAge')}</small>
             <input
-              autoComplete="new-password"
-              minLength={8}
-              name="password"
+              autoComplete="off"
+              inputMode="numeric"
+              max="120"
+              min="5"
+              name="age"
               required
-              type="password"
+              type="number"
             />
           </label>
 
           <label>
+            <small>{t('password')}</small>
+            <span className="password-input-wrap"><input
+              autoComplete="new-password"
+              minLength={8}
+              name="password"
+              required
+              type={visiblePasswords.password ? 'text' : 'password'}
+            /><button className="password-visibility-toggle" type="button" aria-label={visiblePasswords.password ? t('hidePassword') : t('showPassword')} aria-pressed={Boolean(visiblePasswords.password)} onClick={() => setVisiblePasswords((current) => ({ ...current, password: !current.password }))}><PasswordEyeIcon /></button></span>
+          </label>
+
+          <label>
             <small>{t('confirmPassword')}</small>
-            <input
+            <span className="password-input-wrap"><input
               autoComplete="new-password"
               minLength={8}
               name="password_confirmation"
               required
-              type="password"
-            />
+              type={visiblePasswords.confirmation ? 'text' : 'password'}
+            /><button className="password-visibility-toggle" type="button" aria-label={visiblePasswords.confirmation ? t('hidePassword') : t('showPassword')} aria-pressed={Boolean(visiblePasswords.confirmation)} onClick={() => setVisiblePasswords((current) => ({ ...current, confirmation: !current.confirmation }))}><PasswordEyeIcon /></button></span>
           </label>
 
        <button className="btn primary" disabled={isLoading} type="submit">
@@ -94,6 +107,5 @@ async function handleSubmit(event) {
         <a className="btn" href="/login">
           {t('backToSignIn')}
         </a>
-    </AuthLayout>
-  )
+  </>, t, i18n.resolvedLanguage)
 }
