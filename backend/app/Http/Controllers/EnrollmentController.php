@@ -32,7 +32,19 @@ class EnrollmentController extends Controller
             $query->where('course_id', $request->integer('course_id'));
         }
 
-        return ApiResponse::paginated($query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 10)));
+        $includeCertificates = AccountContext::type() === 'instructor' && $request->boolean('certificates');
+        if ($includeCertificates) {
+            abort_unless($account->status === 'active' && $account->approval_status === 'approved', 403);
+            $query->with(['certificate:id,enrollment_id,certificate_number', 'user:id,name,email,status', 'course:id,title,instructor_id,price,currency,status']);
+        }
+        $enrollments = $query->latest('enrolled_at')->paginate((int) $request->integer('per_page', 10));
+        if ($includeCertificates) {
+            foreach ($enrollments as $enrollment) {
+                $enrollment->certificate_eligible = ! $enrollment->certificate && $enrollment->meetsCertificateRequirements();
+            }
+        }
+
+        return ApiResponse::paginated($enrollments);
     }
 
     public function studentIndex(User $student, Request $request): JsonResponse
@@ -185,7 +197,7 @@ class EnrollmentController extends Controller
         $progress->save();
 
         // A lesson can be the last outstanding requirement for the certificate.
-        $enrollment->completeIfEligible();
+        $enrollment->markCompletedIfEligible();
 
         return ApiResponse::success($progress->fresh(), 'Lesson progress updated successfully.');
     }

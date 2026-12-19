@@ -16,8 +16,9 @@ export function useStudentLayoutData() {
     : section === 'courses' ? 'courses'
       : section === 'history' ? 'history'
         : section === 'certificates' ? 'certificates'
-          : section === 'profile' ? 'profile'
-            : 'learning'
+          : section === 'payments' ? 'payments'
+            : section === 'profile' ? 'profile'
+              : 'learning'
   return {
     t,
     page,
@@ -36,6 +37,7 @@ export function renderStudentCourseLayout(content, data) {
     { page: 'courses', href: '/courses', label: t('exploreCourses'), icon: '◈' },
     { page: 'learning', href: '/student/quizzes', label: t('myLearning'), icon: '▤' },
     { page: 'history', href: '/student/history', label: t('student.history'), icon: '↺' },
+    { page: 'payments', href: '/student/payments', label: t('pay.history'), icon: '$' },
     { page: 'certificates', href: '/student/certificates', label: t('cert.mine'), icon: '◇' },
   ]
   const currentPage = page === 'course' ? 'courses' : page
@@ -59,7 +61,7 @@ export function renderStudentCourseLayout(content, data) {
     <div className="student-course-main">
       <header className="student-course-header">
         <button className="student-mobile-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="student-mobile-menu" aria-label={menuOpen ? t('closeMenu') : t('openMenu')} onClick={toggleMenu}><span aria-hidden="true"><i /><i /><i /></span><small>{t('menu')}</small></button>
-        <span>{t('studentWorkspace')} <span aria-hidden="true">/</span> {page === 'home' ? t('home') : page === 'course' ? t('course') : page === 'profile' ? t('myProfile') : page === 'learning' ? t('myLearning') : page === 'history' ? t('student.history') : page === 'certificates' ? t('cert.mine') : t('exploreCourses')}</span>
+        <span>{t('studentWorkspace')} <span aria-hidden="true">/</span> {page === 'home' ? t('home') : page === 'course' ? t('course') : page === 'profile' ? t('myProfile') : page === 'learning' ? t('myLearning') : page === 'history' ? t('student.history') : page === 'payments' ? t('pay.history') : page === 'certificates' ? t('cert.mine') : t('exploreCourses')}</span>
         <a className="student-course-search" href="/courses#catalog-search">⌕ {t('catalogSearch')} <b>↵</b></a>
         <CourseLanguageSwitch />
         {studentName && <a className="student-header-profile" href="/student/profile">{studentName}</a>}

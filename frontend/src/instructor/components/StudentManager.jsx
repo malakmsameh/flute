@@ -18,7 +18,7 @@ export default function StudentManager() {
 
   const loadStudents = useCallback(async () => {
     try {
-      const result = await apiRequest(`/api/v1/enrollments?course_id=${course.id}&per_page=10&page=${page}`)
+      const result = await apiRequest(`/api/v1/enrollments?course_id=${course.id}&certificates=1&per_page=10&page=${page}`)
       setEnrollments(apiData(result) || [])
       setPages({ current_page: result.current_page || 1, last_page: result.last_page || 1, total: result.total || 0 })
     } catch (requestError) {
@@ -65,6 +65,22 @@ export default function StudentManager() {
     }
   }
 
+  async function issueCertificate(enrollment) {
+    if (!window.confirm(t('cert.confirmIssue', { name: enrollment.user?.name }))) return
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      await apiRequest('/api/v1/certificates', { method: 'POST', body: { enrollment_id: enrollment.id } })
+      await loadStudents()
+      setNotice(t('cert.issuedNotice'))
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <section className="course-subsection">
       <div className="subsection-heading"><div><p className="eyebrow">{course.title}</p><h3>{t('courseStudents')}</h3></div><span className="section-count">{pages.total} {t('students')}</span></div>
@@ -75,7 +91,14 @@ export default function StudentManager() {
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="notice-banner" role="status">{notice}<button type="button" aria-label={t('dismiss')} onClick={() => setNotice('')}>×</button></p>}
       {loading ? <div className="loading-panel">{t('loadingStudents')}</div> : enrollments.length === 0 ? <div className="empty-panel compact-empty"><h3>{t('noStudentsYet')}</h3><p>{t('noStudentsDescription')}</p></div> : (
-        <div className="table-wrap"><table className="dashboard-table"><thead><tr><th>{t('student')}</th><th>{t('email')}</th><th>{t('enrollmentStatus')}</th><th>{t('actions')}</th></tr></thead><tbody>{enrollments.map((enrollment) => <tr key={enrollment.id}><td>{enrollment.user?.name}</td><td>{enrollment.user?.email}</td><td><span className={`status-pill status-${enrollment.status}`}>{t(`status_${enrollment.status}`, { defaultValue: enrollment.status })}</span></td><td>{!['blocked', 'completed'].includes(enrollment.status) && <button className="button button-reject" type="button" disabled={saving} onClick={() => void blockStudent(enrollment)}>{t('blockStudent')}</button>}</td></tr>)}</tbody></table></div>
+        <div className="table-wrap"><table className="dashboard-table"><thead><tr><th>{t('student')}</th><th>{t('email')}</th><th>{t('enrollmentStatus')}</th><th>{t('cert.number')}</th><th>{t('actions')}</th></tr></thead><tbody>{enrollments.map((enrollment) => <tr key={enrollment.id}><td>{enrollment.user?.name}</td><td>{enrollment.user?.email}</td><td><span className={`status-pill status-${enrollment.status}`}>{t(`status_${enrollment.status}`, { defaultValue: enrollment.status })}</span></td><td>
+          {enrollment.certificate ? <>
+            {t('cert.statusIssued')}{' '}
+            <a href={'/certificates/verify?number=' + encodeURIComponent(enrollment.certificate.certificate_number)}><bdi>{enrollment.certificate.certificate_number}</bdi></a>
+          </> : t(enrollment.certificate_eligible ? 'cert.eligible' : 'cert.notEligible')}
+        </td><td>
+          <button className="button" type="button" disabled={saving || !enrollment.certificate_eligible || Boolean(enrollment.certificate)} onClick={() => void issueCertificate(enrollment)}>{t('cert.issue')}</button>
+          {!['blocked', 'completed'].includes(enrollment.status) && <button className="button button-reject" type="button" disabled={saving} onClick={() => void blockStudent(enrollment)}>{t('blockStudent')}</button>}</td></tr>)}</tbody></table></div>
       )}
       {renderPagination(pages.current_page, pages.last_page, pages.total, setPage, t)}
     </section>

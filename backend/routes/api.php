@@ -4,7 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AiCourseAssistController;
 use App\Http\Controllers\AiQuizController;
-
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CertificateController;
@@ -20,17 +20,18 @@ use App\Http\Controllers\LessonMaterialController;
 use App\Http\Controllers\LocalePreferenceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionOptionController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReviewController;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StripeCheckoutController;
 use App\Http\Controllers\StudentPreferenceController;
 use Illuminate\Support\Facades\Route;
 
+Route::post('v1/stripe/webhook', [StripeCheckoutController::class, 'webhook']);
 
 Route::middleware('web')->prefix('preferences')->group(function () {
     Route::get('/locale', [LocalePreferenceController::class, 'show']);
@@ -141,8 +142,7 @@ Route::middleware('web')->prefix('v1')->group(function () {
     // Route::put('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
     // Route::post('enrollments/{enrollment}/progress', [EnrollmentController::class, 'updateProgress']);
 
-
-        // Enrollments and progress
+    // Enrollments and progress
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('enrollments', [EnrollmentController::class, 'index']);
         Route::post('enrollments', [EnrollmentController::class, 'store']);
@@ -178,21 +178,18 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::put('options/{option}', [QuestionOptionController::class, 'update']);
     Route::delete('options/{option}', [QuestionOptionController::class, 'destroy']);
 
-    
-// Quiz attempts require a signed-in account.
-Route::middleware('auth:sanctum')->group(function () {
-    Route::post('quizzes/{quiz}/attempts', [QuizAttemptController::class, 'start']);
-    Route::get('quizzes/{quiz}/grades', [QuizAttemptController::class, 'grades']);
-    Route::get('quiz-attempts', [QuizAttemptController::class, 'studentAttempts']);
-    Route::get('quiz-attempts/{attempt}', [QuizAttemptController::class, 'show']);
-    Route::put('quiz-attempts/{attempt}/answers', [QuizAttemptController::class, 'saveAnswers']);
-    Route::post('quiz-attempts/{attempt}/submit', [QuizAttemptController::class, 'submit']);
-});
-
-
-   
+    // Quiz attempts require a signed-in account.
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('quizzes/{quiz}/attempts', [QuizAttemptController::class, 'start']);
+        Route::get('quizzes/{quiz}/grades', [QuizAttemptController::class, 'grades']);
+        Route::get('quiz-attempts', [QuizAttemptController::class, 'studentAttempts']);
+        Route::get('quiz-attempts/{attempt}', [QuizAttemptController::class, 'show']);
+        Route::put('quiz-attempts/{attempt}/answers', [QuizAttemptController::class, 'saveAnswers']);
+        Route::post('quiz-attempts/{attempt}/submit', [QuizAttemptController::class, 'submit']);
+    });
 
     // Payments and commissions
+    Route::post('courses/{course}/checkout', [StripeCheckoutController::class, 'checkout'])->middleware('auth:sanctum');
     Route::get('payments', [PaymentController::class, 'index']);
     Route::get('payments/{payment}', [PaymentController::class, 'show']);
     Route::get('students/{student}/payments', [PaymentController::class, 'studentHistory']);
@@ -249,8 +246,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
-
-//auth
+// auth
 
 Route::prefix('v1/auth')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
@@ -263,25 +259,22 @@ Route::prefix('v1/auth')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
     });
 
-  
-
-
 });
 
 // Protected routes for signed-in accounts
 Route::middleware(['web', 'auth:sanctum'])->prefix('v1')->group(function () {
     Route::get('profile', [ProfileController::class, 'show']);
     Route::patch('profile', [ProfileController::class, 'update']);
-    
-//StudentPreference routes
+
+    // StudentPreference routes
     Route::prefix('student')->group(function () {
         Route::get('preferences', [StudentPreferenceController::class, 'show']);
         Route::put('preferences', [StudentPreferenceController::class, 'update']);
 
- //recomended courses
-    Route::get('recommended-courses', [
-        StudentPreferenceController::class,
-        'recommendedCourses',
-    ])->middleware('onboarding.complete');
+        // recomended courses
+        Route::get('recommended-courses', [
+            StudentPreferenceController::class,
+            'recommendedCourses',
+        ])->middleware('onboarding.complete');
     });
 });

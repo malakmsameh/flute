@@ -9,6 +9,7 @@ import QuizDetails from './pages/QuizDetails'
 import QuizAttempt from './pages/QuizAttempt'
 import QuizResults from './pages/QuizResults'
 import AttemptHistory from './components/AttemptHistory'
+import PaymentsPage from '../payments/PaymentsPage'
 import MyCertificatesPage from '../certificates/pages/MyCertificatesPage'
 import StudentProfilePage from './pages/StudentProfilePage'
 import './student.css'
@@ -43,7 +44,7 @@ export function StudentLogin() {
 
 export default function StudentApp() {
   const layoutData = useStudentLayoutData()
-  const { accountType, isAuthenticated } = useSelector((state) => state.auth)
+  const { account, accountType, isAuthenticated } = useSelector((state) => state.auth)
   const path = location.pathname.replace(/\/$/, '')
   if (!isAuthenticated || accountType !== 'student') {
     window.location.replace('/student/login')
@@ -58,7 +59,8 @@ export default function StudentApp() {
   if (section === 'attempts' && id) page = <QuizAttempt />
   if (section === 'results' && id) page = <QuizResults />
   if (section === 'history') page = <AttemptHistory />
-  if (section === 'certificates') page = <MyCertificatesPage />
+  if (section === 'payments') page = <PaymentsPage paymentId={id} />
+  if (section === 'certificates') page = <MyCertificatesPage studentId={account?.id} />
   if (section === 'profile') page = <StudentProfilePage />
 
   return renderStudentCourseLayout(page, layoutData)
