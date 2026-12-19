@@ -55,6 +55,7 @@ class CertificateTest extends TestCase
 
     private function submitQuiz(Quiz $quiz, bool $correct): void
     {
+        $this->app['auth']->forgetGuards();
         $this->actingAs($this->student, 'web');
         $start = $this->postJson('/api/v1/quizzes/'.$quiz->id.'/attempts')->assertCreated();
         $url = '/api/v1/quiz-attempts/'.$start->json('data.attempt.id');
@@ -65,7 +66,15 @@ class CertificateTest extends TestCase
         $this->postJson($url.'/submit')->assertOk()->assertJsonPath('data.passed', $correct);
     }
 
-    public function test_last_lesson_automatically_issues_one_certificate_without_quizzes(): void
+    private function issue()
+    {
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->enrollment->course->instructor, 'instructor');
+
+        return $this->postJson('/api/v1/certificates', ['enrollment_id' => $this->enrollment->id]);
+    }
+
+    public function test_last_lesson_makes_student_eligible_for_manual_issue(): void
     {
         $other = Lesson::factory()->create(['course_id' => $this->enrollment->course_id, 'status' => 'published', 'order' => 2]);
         Lesson::factory()->create(['course_id' => $this->enrollment->course_id, 'status' => 'draft', 'order' => 3]);
@@ -73,12 +82,20 @@ class CertificateTest extends TestCase
         $this->finishLesson();
         $this->assertDatabaseCount('certificates', 0);
         $this->finishLesson($other);
-        $this->assertDatabaseCount('certificates', 1);
+        $this->assertDatabaseCount('certificates', 0);
         $this->assertSame('completed', $this->enrollment->fresh()->status);
         $this->assertNotNull($this->enrollment->fresh()->completed_at);
+        $this->postJson('/api/v1/certificates', ['enrollment_id' => $this->enrollment->id])->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs(Instructor::factory()->approved()->create(), 'instructor');
+        $this->postJson('/api/v1/certificates', ['enrollment_id' => $this->enrollment->id])->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->enrollment->course->instructor, 'instructor');
+        $this->getJson('/api/v1/enrollments?certificates=1&course_id='.$this->enrollment->course_id)
+            ->assertOk()->assertJsonPath('data.0.certificate_eligible', true);
+        $this->issue()->assertCreated();
         $certificate = $this->enrollment->certificate()->firstOrFail();
-        $this->finishLesson($other);
-        $this->postJson('/api/v1/certificates', ['enrollment_id' => $this->enrollment->id])->assertOk()->assertJsonPath('data.id', $certificate->id);
+        $this->issue()->assertOk()->assertJsonPath('data.id', $certificate->id);
         $this->assertDatabaseCount('certificates', 1);
     }
 
@@ -88,13 +105,14 @@ class CertificateTest extends TestCase
         $second = $this->quiz();
         $this->finishLesson();
         $this->assertSame('active', $this->enrollment->fresh()->status);
-        $this->postJson('/api/v1/certificates', ['enrollment_id' => $this->enrollment->id])->assertUnprocessable();
+        $this->issue()->assertUnprocessable();
         $this->submitQuiz($quiz, false);
         $this->assertDatabaseCount('certificates', 0);
         $this->submitQuiz($quiz, true);
         $this->assertDatabaseCount('certificates', 0);
         $this->submitQuiz($second, true);
-        $this->assertDatabaseCount('certificates', 1);
+        $this->assertDatabaseCount('certificates', 0);
+        $this->issue()->assertCreated();
         $this->assertSame('completed', $this->enrollment->fresh()->status);
     }
 
@@ -102,11 +120,12 @@ class CertificateTest extends TestCase
     {
         $quiz = $this->quiz();
         QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'status' => 'graded', 'score' => 10, 'total_marks' => 10, 'submitted_at' => now()]);
-        $this->assertNull($this->enrollment->completeIfEligible());
+        $this->assertFalse($this->enrollment->meetsCertificateRequirements());
         $this->submitQuiz($quiz, true);
         $this->assertDatabaseCount('certificates', 0);
         $this->finishLesson();
-        $this->assertDatabaseCount('certificates', 1);
+        $this->assertDatabaseCount('certificates', 0);
+        $this->issue()->assertCreated();
     }
 
     public function test_pending_unpaid_and_expired_attempts_are_not_eligible(): void
@@ -118,9 +137,9 @@ class CertificateTest extends TestCase
         $this->enrollment->update(['status' => 'active']);
         $this->enrollment->payments()->update(['status' => 'refunded']);
         QuizAttempt::factory()->create(['quiz_id' => $quiz->id, 'user_id' => $this->student->id, 'status' => 'expired', 'score' => 10, 'total_marks' => 10, 'submitted_at' => now()]);
-        $this->postJson('/api/v1/certificates', ['enrollment_id' => $this->enrollment->id])->assertUnprocessable();
+        $this->issue()->assertUnprocessable();
         $this->enrollment->payments()->update(['status' => 'completed']);
-        $this->postJson('/api/v1/certificates', ['enrollment_id' => $this->enrollment->id])->assertUnprocessable();
+        $this->issue()->assertUnprocessable();
         $this->assertDatabaseCount('certificates', 0);
     }
 
@@ -128,6 +147,9 @@ class CertificateTest extends TestCase
     {
         $this->getJson('/api/v1/students/'.$this->student->id.'/certificates')->assertUnauthorized();
         $this->finishLesson();
+        $this->issue()->assertCreated();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->student, 'web');
         $certificate = $this->enrollment->certificate()->firstOrFail();
         $certificate->update(['certificate_url' => 'private-legacy-file']);
         $url = '/api/v1/certificates/'.$certificate->id;
@@ -160,14 +182,14 @@ class CertificateTest extends TestCase
         $this->getJson('/api/v1/certificates/verify/INVALID')->assertNotFound();
     }
 
-    public function test_existing_certificate_is_not_replaced_and_legacy_completed_enrollment_can_claim(): void
+    public function test_existing_certificate_is_not_replaced_and_instructor_can_issue_for_legacy_completed_enrollment(): void
     {
         $this->enrollment->update(['status' => 'completed', 'completed_at' => now()->subDay()]);
         $this->enrollment->progress()->create(['lesson_id' => $this->lesson->id, 'is_completed' => true, 'completed_at' => now()->subDay()]);
         $this->actingAs($this->student, 'web');
-        $result = $this->postJson('/api/v1/certificates', ['enrollment_id' => $this->enrollment->id])->assertCreated();
+        $result = $this->issue()->assertCreated();
         $this->quiz();
-        $this->postJson('/api/v1/certificates', ['enrollment_id' => $this->enrollment->id])->assertOk()->assertJsonPath('data.id', $result->json('data.id'));
+        $this->issue()->assertOk()->assertJsonPath('data.id', $result->json('data.id'));
         $this->assertDatabaseCount('certificates', 1);
     }
 }

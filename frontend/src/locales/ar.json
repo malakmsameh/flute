@@ -15,6 +15,12 @@
     "refresh": "تحديث"
   },
   "cert": {
+    "issue": "إصدار شهادة",
+    "confirmIssue": "إصدار شهادة للطالب {{name}}؟",
+    "issuedNotice": "تم إصدار الشهادة.",
+    "eligible": "مؤهل",
+    "notEligible": "غير مؤهل",
+    "statusIssued": "صادرة",
     "mine": "شهاداتي",
     "number": "رقم الشهادة",
     "issued": "تاريخ الإصدار",

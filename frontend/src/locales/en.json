@@ -15,6 +15,12 @@
     "refresh": "Refresh"
   },
   "cert": {
+    "issue": "Issue Certificate",
+    "confirmIssue": "Issue a certificate to {{name}}?",
+    "issuedNotice": "Certificate issued.",
+    "eligible": "Eligible",
+    "notEligible": "Not Eligible",
+    "statusIssued": "Issued",
     "mine": "My Certificates",
     "number": "Certificate number",
     "issued": "Issued on",

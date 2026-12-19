@@ -70,7 +70,7 @@ class Enrollment extends Model
     }
 
     // Only published lessons and quizzes are required for a certificate.
-    private function meetsCertificateRequirements(): bool
+    public function meetsCertificateRequirements(): bool
     {
         if (! in_array($this->status, ['active', 'completed'], true)
             || $this->user->status !== 'active' || $this->course->status !== 'published') {
@@ -106,7 +106,17 @@ class Enrollment extends Model
         return true;
     }
 
-    public function completeIfEligible(): ?Certificate
+    public function markCompletedIfEligible(): void
+    {
+        if ($this->meetsCertificateRequirements()) {
+            self::whereKey($this->id)->where('status', 'active')->update([
+                'status' => 'completed',
+                'completed_at' => $this->completed_at ?? now(),
+            ]);
+        }
+    }
+
+    public function issueCertificate(): ?Certificate
     {
         // Lock the enrollment so simultaneous requests cannot issue two certificates.
         return DB::transaction(function () {

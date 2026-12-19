@@ -63,14 +63,12 @@ class CertificateController extends Controller
         $account = $this->activeAccount();
         $validated = $request->validate(['enrollment_id' => ['required', 'integer']]);
         $enrollment = Enrollment::with('course')->findOrFail($validated['enrollment_id']);
-        $allowed = AccountContext::type() === 'admin'
-            || (AccountContext::type() === 'student' && $account->id === $enrollment->user_id)
-            || (AccountContext::type() === 'instructor' && $account->approval_status === 'approved'
-                && $account->id === $enrollment->course->instructor_id);
+        $allowed = AccountContext::type() === 'instructor' && $account->approval_status === 'approved'
+            && $account->id === $enrollment->course->instructor_id;
         abort_unless($allowed, 403, 'You cannot issue a certificate for this enrollment.');
 
         // A retry returns the existing certificate, never a second one.
-        $certificate = $enrollment->completeIfEligible();
+        $certificate = $enrollment->issueCertificate();
         abort_unless($certificate, 422, 'Complete all required lessons and pass every published quiz first.');
 
         return ApiResponse::success($certificate, 'Certificate available.', $certificate->wasRecentlyCreated ? 201 : 200);
