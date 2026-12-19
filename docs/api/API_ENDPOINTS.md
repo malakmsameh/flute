@@ -229,10 +229,14 @@ Message attachments are limited to 10 MB. Sender identity is derived from the au
 | GET | `/api/v1/students/{student}/badges` | Student badges | Student owner or admin | Path ID | Badge array | 403 |
 | POST | `/api/v1/students/{student}/badges` | Award badge | Admin | `{"badge_id":1,"earned_at":"2026-12-17 10:00:00"}` | 201 award | 403,422 |
 | DELETE | `/api/v1/students/{student}/badges/{badge}` | Remove badge award | Admin | Path IDs | Success | 403 |
-| GET | `/api/v1/students/{student}/certificates` | Student certificates | Student owner or admin | Path ID | Certificate array | 403 |
-| GET | `/api/v1/certificates/{certificate}` | Certificate details | Student owner, course instructor, or admin | Path ID | Certificate | 403,404 |
-| GET | `/api/v1/instructors/{instructor}/certificates` | Course certificates | Instructor owner or admin | Path ID | Certificate array | 403 |
-| POST | `/api/v1/certificates` | Issue certificate | Admin or course owner instructor | `{"enrollment_id":1}` | 201 certificate | 403,422 |
+| GET | `/api/v1/students/{student}/certificates` | Student certificates | Student owner or admin | Path ID | Certificate array | 401,403,404 |
+| GET | `/api/v1/certificates/{certificate}` | Private certificate details | Student owner or admin | Path ID | Certificate | 401,403,404 |
+| GET | `/api/v1/certificates/{certificate}/document` | View or download printable HTML certificate | Student owner or admin | Optional `lang=ar/en`, `download=1` | HTML document | 401,403,404 |
+| GET | `/api/v1/instructors/{instructor}/certificates` | Course certificate records | Approved instructor owner or admin | Path ID | Certificate array | 401,403,404 |
+| POST | `/api/v1/certificates` | Claim or issue an eligible certificate | Student owner, admin, or approved course owner instructor | `{"enrollment_id":1}` | 201 new certificate or 200 existing certificate | 401,403,404,422 |
+| GET | `/api/v1/certificates/verify/{certificateNumber}` | Verify authenticity | Public (rate limited) | Unique certificate number | `valid`, certificate number, course title, completion and issue dates | 404,429 |
+
+Certificates are issued automatically when the last required lesson progress or quiz submission is saved. An active or completed enrollment must have completed every published lesson (at least one) and passed every published quiz belonging to a published lesson, using a graded attempt and the existing quiz passing rule. Paid enrollments must have a verified completed payment; active zero-price enrollments do not need a payment. Draft or archived content is not required. An existing certificate is returned unchanged on retry. The unique enrollment constraint and transaction prevent duplicates. The document is rendered privately from stored records; no public storage file URL is returned. Public verification never returns student identity or the private document.
 
 ## Common response and error behavior
 

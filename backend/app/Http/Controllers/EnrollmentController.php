@@ -7,8 +7,8 @@ use App\Models\Enrollment;
 use App\Models\LessonProgress;
 use App\Models\User;
 use App\Support\AccountContext;
-use App\Support\Learning;
 use App\Support\ApiResponse;
+use App\Support\Learning;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -184,11 +184,8 @@ class EnrollmentController extends Controller
         }
         $progress->save();
 
-        $total = $ids->count();
-        $completed = $enrollment->progress()->whereIn('lesson_id', $ids)->where('is_completed', true)->count();
-        if ($paid && $total > 0 && $completed === $total && $enrollment->status !== 'completed') {
-            $enrollment->update(['status' => 'completed', 'completed_at' => now()]);
-        }
+        // A lesson can be the last outstanding requirement for the certificate.
+        $enrollment->completeIfEligible();
 
         return ApiResponse::success($progress->fresh(), 'Lesson progress updated successfully.');
     }

@@ -1,0 +1,10 @@
+.certificate-card { border-block-start: 5px solid #bad664; }
+.certificate-card a:not(.student-button) { color: var(--terracotta); }
+.certificate-verify { max-width: 760px; }
+.certificate-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.certificate-form label { grid-column: 1 / -1; font-weight: 700; }
+.certificate-form input { width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; border: 1px solid var(--muted); border-radius: 10px; }
+.certificate-valid { color: #275936; font-weight: 700; }
+@media (max-width: 540px) {
+  .certificate-form, .certificate-card .student-facts { grid-template-columns: 1fr; }
+}

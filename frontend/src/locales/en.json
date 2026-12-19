@@ -1,4 +1,19 @@
 {
+  "cert": {
+    "mine": "My Certificates",
+    "number": "Certificate number",
+    "issued": "Issued on",
+    "completed": "Completion date",
+    "view": "View certificate",
+    "download": "Download HTML",
+    "verifyTitle": "Verify a certificate",
+    "verify": "Verify",
+    "valid": "Valid certificate",
+    "unknown": "No certificate matches this number. Check the number and try again.",
+    "error": "Verification is unavailable. Please try again.",
+    "listError": "Your certificates could not be loaded.",
+    "empty": "You haven’t earned any certificates yet."
+  },
   "catalogEyebrow": "Course catalog",
   "studentWorkspace": "Student workspace",
   "menu": "Menu",

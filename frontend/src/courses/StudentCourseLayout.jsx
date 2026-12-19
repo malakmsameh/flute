@@ -19,6 +19,7 @@ export default function StudentCourseLayout({ page, children, homeHref = '/' }) 
         <nav className="student-course-nav" aria-label={t('mainNavigation')}>
           <a className={page === 'home' ? 'active' : ''} href={homeHref}><span>⌂</span>{t('home')}</a>
           <a className={page === 'courses' || page === 'course' ? 'active' : ''} href="/courses"><span>◈</span>{t('exploreCourses')}</a>
+          {page === 'home' && <a href="/student/certificates">{t('cert.mine')}</a>}
         </nav>
         <hr />
         <section className="student-rail-note">
@@ -48,6 +49,7 @@ export default function StudentCourseLayout({ page, children, homeHref = '/' }) 
           <nav className="student-mobile-menu" id="student-mobile-menu" aria-label={t('mainNavigation')}>
             <a href={homeHref} onClick={() => setMenuOpen(false)}>{t('home')}</a>
             <a href="/courses" onClick={() => setMenuOpen(false)}>{t('exploreCourses')}</a>
+            {page === 'home' && <a href="/student/certificates">{t('cert.mine')}</a>}
           </nav>
         )}
         <main className="student-course-content">{children}</main>

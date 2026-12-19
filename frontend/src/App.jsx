@@ -7,6 +7,7 @@ import AdminLoginPage from './admin/pages/AdminLoginPage'
 import AdminResourcePage from './admin/pages/AdminResourcePage'
 import AdminApprovalsPage from './admin/pages/AdminApprovalsPage'
 import WorkspacePage from './workspace/WorkspacePage'
+import VerifyCertificatePage from './certificates/pages/VerifyCertificatePage'
 import StudentApp from './student/StudentApp'
 import CourseCatalogPage from './courses/CourseCatalogPage'
 import CourseDetailsPage from './courses/CourseDetailsPage'
@@ -30,6 +31,7 @@ function App() {
   }, [locale])
 
   const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/certificates/verify') return <VerifyCertificatePage />
   if (path === '/student/home') return <StudentCourseHomePage />
   if (path === '/student/login' || path === '/login') return <StudentLoginPage />
   if (path === '/student' || path.startsWith('/student/')) return <StudentApp path={path} />
@@ -40,7 +42,7 @@ function App() {
 if (path === '/register/instructor') return <InstructorRegisterPage />
 // Show the student onboarding page.
 if (path === '/onboarding') return <StudentOnboardingPage />
-  
+
   if (courseDetailsMatch) return <CourseDetailsPage courseId={courseDetailsMatch[1]} />
   if (path === '/courses' || path === '/explore') return <CourseCatalogPage />
   if (path === '/instructor/login') return <InstructorLoginPage />
