@@ -5,7 +5,6 @@ namespace App\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
-use RuntimeException;
 
 class AiContentService
 {
@@ -32,10 +31,14 @@ class AiContentService
             abort(502, 'The AI provider could not complete the request. Please try again.');
         }
         $content = $response->json('choices.0.message.content');
-        $decoded = is_string($content) ? json_decode($content, true) : null;
-        if (! is_array($decoded)) {
-            throw new RuntimeException('The AI provider returned invalid JSON.');
+        if (is_string($content)) {
+            $content = trim($content);
+            if (preg_match('/^```(?:json)?\s*(.*?)\s*```$/is', $content, $matches)) {
+                $content = $matches[1];
+            }
         }
+        $decoded = is_string($content) ? json_decode($content, true) : null;
+        abort_unless(is_array($decoded), 502, 'The AI provider returned invalid JSON. Please try again.');
 
         return $decoded;
     }
