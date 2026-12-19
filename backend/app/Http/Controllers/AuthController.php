@@ -127,6 +127,9 @@ class AuthController extends Controller
                 Rule::unique('admins', 'email'),
             ],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'qualifications' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'experience_years' => ['sometimes', 'integer', 'between:0,60'],
         ]);
 
         if ($data['account_type'] === 'instructor') {
@@ -136,6 +139,7 @@ class AuthController extends Controller
                 'qualifications' => ['required', 'string', 'max:1000'],
                 'experience_years' => ['required', 'integer', 'between:0,80'],
                 'certificate' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:5120'],
+
             ]);
 
             // Keep certificates private and let Laravel generate the filename.

@@ -5,6 +5,7 @@ import StudentAccountActions from './StudentAccountActions'
 import { fetchStudentPreferences, saveStudentPreferences } from './preferencesSlice'
 import './StudentOnboardingPage.css'
 
+
 const MAX_INSTRUMENTS = 6
 const levels = [
   { value: 'beginner', label: 'Beginner', description: 'I’m just getting started.' },
@@ -79,6 +80,7 @@ export default function StudentOnboardingPage() {
             <li aria-current={step === 1 ? 'step' : undefined}><span>1</span> Your level</li>
             <li aria-current={step === 2 ? 'step' : undefined}><span>2</span> Your instruments</li>
           </ol>
+
 
 
           {error && <p className="auth-alert" role="alert">{error}</p>}

@@ -9,7 +9,6 @@ const resourceEndpoints = {
   payments: '/api/v1/payments',
   rewards: '/api/v1/badges',
   reports: '/api/v1/admin/reported-reviews',
-  moderation: '/api/v1/admin/reported-reviews',
 }
 
 async function requireAdmin() {
@@ -41,16 +40,18 @@ export const fetchAdminOverview = createAsyncThunk('admin/fetchOverview', async 
   }
 })
 
-export const fetchAdminApprovals = createAsyncThunk('admin/fetchApprovals', async (_, { rejectWithValue }) => {
+export const fetchAdminApprovals = createAsyncThunk('admin/fetchApprovals', async ({ coursePage = 1, instructorPage = 1 } = {}, { rejectWithValue }) => {
   try {
     await requireAdmin()
     const [coursesResult, instructorsResult] = await Promise.all([
-      apiRequest('/api/v1/courses?status=pending_review&per_page=50&sort=date&direction=asc'),
-      apiRequest('/api/v1/instructors?approval_status=pending&per_page=50'),
+      apiRequest(`/api/v1/courses?status=pending_review&per_page=10&page=${coursePage}&sort=date&direction=asc`),
+      apiRequest(`/api/v1/instructors?approval_status=pending&per_page=10&page=${instructorPage}`),
     ])
     return {
       courses: apiData(coursesResult) || [],
       instructors: apiData(instructorsResult) || [],
+      coursePagination: { current_page: coursesResult.current_page || 1, last_page: coursesResult.last_page || 1, total: coursesResult.total || 0 },
+      instructorPagination: { current_page: instructorsResult.current_page || 1, last_page: instructorsResult.last_page || 1, total: instructorsResult.total || 0 },
     }
   } catch (error) {
     return rejectRequest(rejectWithValue, error)
@@ -64,7 +65,7 @@ export const fetchAdminResources = createAsyncThunk('admin/fetchResource', async
     if (!endpoint) throw new Error('This admin section is not available.')
 
     const query = new URLSearchParams({ page: String(page), per_page: '10' })
-    if (search.trim() && ['students', 'instructors', 'courses', 'categories', 'rewards'].includes(resource)) {
+    if (search.trim() && ['students', 'instructors', 'courses', 'categories', 'rewards', 'reports'].includes(resource)) {
       query.set('search', search.trim())
     }
     const result = await apiRequest(`${endpoint}?${query.toString()}`)
@@ -151,7 +152,7 @@ export const createAdminCategory = createAsyncThunk('admin/createCategory', asyn
   }
 })
 
-export const moderateReportedReview = createAsyncThunk('admin/moderateReview', async ({ reviewId, decision }, { rejectWithValue }) => {
+export const resolveReportedReview = createAsyncThunk('admin/resolveReportedReview', async ({ reviewId, decision }, { rejectWithValue }) => {
   try {
     await apiRequest(`/api/v1/reviews/${reviewId}/moderate`, { method: 'POST', body: { decision } })
     return reviewId
@@ -165,7 +166,12 @@ const adminSlice = createSlice({
   initialState: {
     session: { account: null, loading: false, error: '' },
     overview: { data: null, loading: false, error: '' },
-    approvals: { courses: [], instructors: [], loading: false, error: '' },
+    approvals: {
+      courses: [], instructors: [],
+      coursePagination: { current_page: 1, last_page: 1, total: 0 },
+      instructorPagination: { current_page: 1, last_page: 1, total: 0 },
+      loading: false, error: '',
+    },
     courseCategories: [],
     resources: {},
   },
@@ -219,6 +225,8 @@ const adminSlice = createSlice({
         state.approvals.loading = false
         state.approvals.courses = action.payload.courses
         state.approvals.instructors = action.payload.instructors
+        state.approvals.coursePagination = action.payload.coursePagination
+        state.approvals.instructorPagination = action.payload.instructorPagination
       })
       .addCase(fetchAdminApprovals.rejected, (state, action) => {
         state.approvals.loading = false
@@ -245,9 +253,13 @@ const adminSlice = createSlice({
       })
       .addCase(reviewAdminCourse.fulfilled, (state, action) => {
         state.approvals.courses = state.approvals.courses.filter((course) => course.id !== action.payload.courseId)
+        state.approvals.coursePagination.total = Math.max(0, state.approvals.coursePagination.total - 1)
+        state.approvals.coursePagination.last_page = Math.max(1, Math.ceil(state.approvals.coursePagination.total / 10))
       })
       .addCase(reviewAdminInstructor.fulfilled, (state, action) => {
         state.approvals.instructors = state.approvals.instructors.filter((instructor) => instructor.id !== action.payload.instructorId)
+        state.approvals.instructorPagination.total = Math.max(0, state.approvals.instructorPagination.total - 1)
+        state.approvals.instructorPagination.last_page = Math.max(1, Math.ceil(state.approvals.instructorPagination.total / 10))
       })
       .addCase(updateAdminRecord.fulfilled, (state, action) => {
         const { resource, item } = action.payload
@@ -268,13 +280,11 @@ const adminSlice = createSlice({
           section.pagination.total += 1
         }
       })
-      .addCase(moderateReportedReview.fulfilled, (state, action) => {
-        for (const key of ['reports', 'moderation']) {
-          const section = state.resources[key]
-          if (section) {
-            section.items = section.items.filter((item) => item.id !== action.payload)
-            section.pagination.total = Math.max(0, section.pagination.total - 1)
-          }
+      .addCase(resolveReportedReview.fulfilled, (state, action) => {
+        const section = state.resources.reports
+        if (section) {
+          section.items = section.items.filter((item) => item.id !== action.payload)
+          section.pagination.total = Math.max(0, section.pagination.total - 1)
         }
       })
   },

@@ -30,6 +30,7 @@ export default function InstructorRegisterPage() {
     } finally {
       setSubmitting(false)
     }
+
   }
 
   // A pending application does not start a signed-in session.
@@ -38,6 +39,7 @@ export default function InstructorRegisterPage() {
   return (
     <AuthLayout title="Teach on WATTAR.">
       <p className="auth-description">Apply to publish courses and lead live sessions.</p>
+
 
       <AuthRoleLinks active="instructor" />
 
@@ -119,5 +121,6 @@ export default function InstructorRegisterPage() {
         Back to sign in
       </a>
     </AuthLayout>
+
   )
 }

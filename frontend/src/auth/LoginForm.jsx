@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../api/client'
+import AuthNavigation from './AuthNavigation'
+import './auth-pages.css'
 
 export default function LoginForm({ role }) {
   const { t, i18n } = useTranslation()
@@ -10,7 +12,8 @@ export default function LoginForm({ role }) {
   const [loading, setLoading] = useState(false)
   const isAdmin = role === 'admin'
   const isStudent = role === 'student'
-  const dashboardUrl = '/' + role
+  const isInstructor = role === 'instructor'
+  const dashboardUrl = role === 'student' ? '/student/home' : '/' + role
   let titleKey = 'instructorLoginTitle'
   let labelKey = 'instructorLoginLabel'
   let descriptionKey = 'instructorLoginDescription'
@@ -41,7 +44,9 @@ export default function LoginForm({ role }) {
   }
 
   return (
-    <main className="login-shell">
+    <div className="wattar-auth-page wattar-login-page">
+      <AuthNavigation />
+      <main className="login-shell">
       <section className="login-art-panel">
         <a className="login-brand" href="/">♫ <span>{t('brand')}</span></a>
         <div className="login-art-copy"><span className="login-art-note">♫</span><p>{t('loginArtEyebrow')}</p><h1>{t(titleKey)}</h1><span className="login-art-line" /></div>
@@ -65,9 +70,11 @@ export default function LoginForm({ role }) {
             </a>
           )}
           <a className="login-role-switch" href={isStudent || isAdmin ? '/instructor/login' : '/admin/login'}>{t(isStudent || isAdmin ? 'instructorLoginLink' : 'adminLoginLink')}</a>
+
           {!isStudent && <a className="login-role-switch" href="/student/login">{t('student.signIn')}</a>}
         </div>
       </section>
-    </main>
+      </main>
+    </div>
   )
 }

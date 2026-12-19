@@ -15,6 +15,7 @@
   color: #18211c;
   direction: ltr;
   font-family: 'Wattar Inter', Arial, sans-serif;
+
 }
 
 .auth-register-page *,
@@ -24,6 +25,7 @@
 }
 
 .auth-register-page .poster {
+
   position: relative;
   min-height: 720px;
   overflow: hidden;
@@ -110,7 +112,7 @@
 
 .auth-register-page .register-main {
   width: min(100%, 480px);
-  padding: 92px 0 24px;
+  padding: 28px 0 24px;
 }
 
 .auth-register-page .heading {
@@ -216,6 +218,7 @@
 
   .auth-register-page .auth-record {
     width: 48%;
+
   }
 
   .auth-register-page .register-main {
@@ -316,4 +319,5 @@
   padding: 19px;
   margin-bottom: 34px;
   overflow-wrap: anywhere;
+
 }

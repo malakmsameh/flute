@@ -1,20 +1,24 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { apiData, apiRequest } from '../api/client'
 
-export const fetchCoursePage = createAsyncThunk('coursePage/fetch', async (id) => {
+export const fetchCoursePage = createAsyncThunk('coursePage/fetch', async (id, { getState }) => {
+  const { token, accountType } = getState().auth
   const [courseResult, reviewsResult, session] = await Promise.all([
     apiRequest(`/api/v1/courses/${id}`),
     apiRequest(`/api/v1/courses/${id}/reviews?per_page=10`),
-    apiRequest('/api/v1/session').then((result) => apiData(result)).catch(() => null),
+    (token
+      ? apiRequest('/api/v1/auth/me', { token }).then((result) => ({ ...result, role: result.account_type, name: result.account?.name }))
+      : apiRequest('/api/v1/session').then((result) => apiData(result))
+    ).catch(() => null),
   ])
 
   let enrollment = null
   let ownReview = null
-  if (session?.role === 'student') {
-    const result = await apiRequest(`/api/v1/enrollments?course_id=${id}&per_page=100`)
+  if (session?.role === 'student' || accountType === 'student') {
+    const result = await apiRequest(`/api/v1/enrollments?course_id=${id}&per_page=100`, { token })
     enrollment = (apiData(result) || [])[0] || null
     if (['active', 'completed'].includes(enrollment?.status)) {
-      const reviewResult = await apiRequest(`/api/v1/courses/${id}/my-review`)
+      const reviewResult = await apiRequest(`/api/v1/courses/${id}/my-review`, { token })
       ownReview = apiData(reviewResult)
     }
   }
@@ -30,31 +34,35 @@ export const fetchCoursePage = createAsyncThunk('coursePage/fetch', async (id) =
   }
 })
 
-export const submitCourseReview = createAsyncThunk('coursePage/submitReview', async ({ courseId, rating, comment }) => {
+export const submitCourseReview = createAsyncThunk('coursePage/submitReview', async ({ courseId, rating, comment }, { getState }) => {
   return apiData(await apiRequest(`/api/v1/courses/${courseId}/reviews`, {
     method: 'POST',
     body: { rating: Number(rating), comment: comment.trim() || null },
+    token: getState().auth.token,
   }))
 })
 
-export const updateCourseReview = createAsyncThunk('coursePage/updateReview', async ({ reviewId, rating, comment }) => {
+export const updateCourseReview = createAsyncThunk('coursePage/updateReview', async ({ reviewId, rating, comment }, { getState }) => {
   return apiData(await apiRequest(`/api/v1/reviews/${reviewId}`, {
     method: 'PATCH',
     body: { rating: Number(rating), comment: comment.trim() || null },
+    token: getState().auth.token,
   }))
 })
 
-export const reportCourseReview = createAsyncThunk('coursePage/reportReview', async ({ reviewId, reason }) => {
+export const reportCourseReview = createAsyncThunk('coursePage/reportReview', async ({ reviewId, reason }, { getState }) => {
   return apiData(await apiRequest(`/api/v1/reviews/${reviewId}/report`, {
     method: 'POST',
     body: { reason: reason.trim() },
+    token: getState().auth.token,
   }))
 })
 
-export const enrollInCourse = createAsyncThunk('coursePage/enroll', async (courseId) => {
+export const enrollInCourse = createAsyncThunk('coursePage/enroll', async (courseId, { getState }) => {
   return apiData(await apiRequest('/api/v1/enrollments', {
     method: 'POST',
     body: { course_id: courseId },
+    token: getState().auth.token,
   }))
 })
 

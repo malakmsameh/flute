@@ -1,18 +1,22 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { apiData, apiRequest } from '../api/client'
 
-export const fetchHomeDiscovery = createAsyncThunk('homeDiscovery/fetch', async () => {
+export const fetchHomeDiscovery = createAsyncThunk('homeDiscovery/fetch', async (_, { getState }) => {
+  const { token, accountType } = getState().auth
   const [featuredResult, popularResult, categoriesResult, session] = await Promise.all([
     apiRequest('/api/v1/courses/featured?per_page=4'),
     apiRequest('/api/v1/courses/popular?per_page=4'),
     apiRequest('/api/v1/categories?category_type=instrument&per_page=100'),
-    apiRequest('/api/v1/session').then((result) => apiData(result)).catch(() => null),
+    (token && accountType === 'student'
+      ? apiRequest('/api/v1/auth/me', { token }).then((result) => ({ ...result, role: result.account_type }))
+      : apiRequest('/api/v1/session').then((result) => apiData(result))
+    ).catch(() => null),
   ])
 
   let recommended = []
   if (session?.role === 'student') {
     try {
-      recommended = apiData(await apiRequest('/api/v1/courses/recommended?per_page=4')) || []
+      recommended = apiData(await apiRequest('/api/v1/courses/recommended?per_page=4', { token })) || []
     } catch {
       recommended = apiData(popularResult) || []
     }

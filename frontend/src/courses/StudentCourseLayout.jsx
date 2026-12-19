@@ -1,9 +1,23 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import SignOutButton from '../auth/SignOutButton'
 import CourseLanguageSwitch from './CourseLanguageSwitch'
 import './student-course-layout.css'
 
-export default function StudentCourseLayout({ page, children }) {
+export default function StudentCourseLayout({ page, children, homeHref = '/', studentName = '', signedIn = false }) {
   const { t } = useTranslation()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const links = [
+    { page: 'home', href: homeHref, label: t('home'), icon: '⌂' },
+    { page: 'courses', href: '/courses', label: t('exploreCourses'), icon: '◈' },
+    { page: 'learning', href: '/student/quizzes', label: t('myLearning'), icon: '▤' },
+    { page: 'history', href: '/student/history', label: t('student.history'), icon: '↺' },
+    { page: 'certificates', href: '/student/certificates', label: t('cert.mine'), icon: '◇' },
+  ]
+  const currentPage = page === 'course' ? 'courses' : page
+  const accountLink = signedIn
+    ? { page: 'profile', href: '/student/profile', label: t('myProfile'), icon: '◉' }
+    : { page: 'login', href: '/student/login', label: t('signIn'), icon: '↪' }
 
   return (
     <div className="student-course-app">
@@ -15,29 +29,56 @@ export default function StudentCourseLayout({ page, children }) {
         </a>
         <small className="rail-label">{t('studentWorkspace')}</small>
         <nav className="student-course-nav" aria-label={t('mainNavigation')}>
-          <a className={page === 'home' ? 'active' : ''} href="/"><span>⌂</span>{t('home')}</a>
-          <a className={page === 'courses' || page === 'course' ? 'active' : ''} href="/courses"><span>◈</span>{t('exploreCourses')}</a>
+          {links.map((link) => <a key={link.page} className={currentPage === link.page ? 'active' : ''}
+            href={link.href} aria-current={currentPage === link.page ? 'page' : undefined}>
+            <span aria-hidden="true">{link.icon}</span>{link.label}
+          </a>)}
         </nav>
         <hr />
+        <small className="rail-label">{t('account')}</small>
+        <nav className="student-course-nav" aria-label={t('account')}>
+          <a className={currentPage === 'profile' ? 'active' : ''} href={accountLink.href}
+            aria-current={currentPage === 'profile' ? 'page' : undefined}>
+            <span aria-hidden="true">{accountLink.icon}</span>{accountLink.label}
+          </a>
+        </nav>
         <section className="student-rail-note">
           <small>{t('learnAtYourOwnPace')}</small>
           <a href="/courses">{t('browseAllCourses')} ↗</a>
         </section>
+        {signedIn && <div className="student-rail-account">
+          <span>{studentName}</span>
+          <SignOutButton role="student" />
+        </div>}
       </aside>
 
       <div className="student-course-main">
         <header className="student-course-header">
-          <span>{t('studentWorkspace')} <span aria-hidden="true">/</span> {page === 'course' ? t('course') : t('exploreCourses')}</span>
+          <button
+            className="student-mobile-menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="student-mobile-menu"
+            aria-label={menuOpen ? t('closeMenu') : t('openMenu')}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span aria-hidden="true"><i /><i /><i /></span>
+            <small>{t('menu')}</small>
+          </button>
+          <span>{t('studentWorkspace')} <span aria-hidden="true">/</span> {page === 'home' ? t('home') : page === 'course' ? t('course') : page === 'profile' ? t('myProfile') : page === 'learning' ? t('myLearning') : page === 'history' ? t('student.history') : page === 'certificates' ? t('cert.mine') : t('exploreCourses')}</span>
           <a className="student-course-search" href="/courses#catalog-search">⌕ {t('catalogSearch')} <b>↵</b></a>
           <CourseLanguageSwitch />
+          {studentName && <a className="student-header-profile" href="/student/profile">{studentName}</a>}
+          {menuOpen && <nav className="student-mobile-menu" id="student-mobile-menu" aria-label={t('mainNavigation')}>
+            {links.map((link) => <a key={link.page} href={link.href} aria-current={currentPage === link.page ? 'page' : undefined}
+              onClick={() => setMenuOpen(false)}>{link.label}</a>)}
+            <a href={accountLink.href} aria-current={currentPage === 'profile' ? 'page' : undefined}
+              onClick={() => setMenuOpen(false)}>{accountLink.label}</a>
+            {signedIn && <SignOutButton role="student" />}
+          </nav>}
         </header>
         <main className="student-course-content">{children}</main>
       </div>
-
-      <nav className="student-course-mobile-nav" aria-label={t('mainNavigation')}>
-        <a href="/"><strong>⌂</strong>{t('home')}</a>
-        <a href="/courses"><strong>◈</strong>{t('exploreCourses')}</a>
-      </nav>
     </div>
   )
 }

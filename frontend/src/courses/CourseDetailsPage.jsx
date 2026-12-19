@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { enrollInCourse, fetchCoursePage } from './coursePageSlice'
 import StudentCourseLayout from './StudentCourseLayout'
 import CourseReviewPanel from './CourseReviewPanel'
+import CourseChat from '../chat/CourseChat'
 import './discovery.css'
 
 export default function CourseDetailsPage({ courseId }) {
@@ -82,7 +83,7 @@ export default function CourseDetailsPage({ courseId }) {
                     <span className="curriculum-order">{String(index + 1).padStart(2, '0')}</span>
                     <div>
                       <strong>{lesson.title}</strong>
-                      <small>{lesson.duration ? `${lesson.duration} ${t('minutes')}` : t('selfPacedLesson')}</small>
+                    <small>{lesson.duration ? `${Math.round(Number(lesson.duration) / 60)} ${t('minutes')}` : t('selfPacedLesson')}</small>
                     </div>
                   </li>
                 ))}
@@ -131,6 +132,9 @@ export default function CourseDetailsPage({ courseId }) {
               </p>
             )}
             {enrollError && <p className="catalog-error" role="alert">{enrollError}</p>}
+            {student && enrollment && ['active', 'completed'].includes(enrollment.status) && (
+              <CourseChat courseId={course.id} />
+            )}
             <a className="text-link" href="/courses">{t('backToCatalog')}</a>
           </section>
         </aside>

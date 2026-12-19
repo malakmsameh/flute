@@ -1,11 +1,14 @@
 
 import AuthLayout from './AuthLayout'
 import AuthRoleLinks from './AuthRoleLinks'
+import { useTranslation } from 'react-i18next'
 import { useDispatch, useSelector } from 'react-redux'
 import { registerStudent } from './authSlice'
 import { persistor } from '../store'
+import AuthNavigation from './AuthNavigation'
 
 export default function RegisterPage() {
+ const { t } = useTranslation()
  const dispatch = useDispatch()
 const { status, error } = useSelector((state) => state.auth)
 const isLoading = status === 'loading'
@@ -32,16 +35,17 @@ async function handleSubmit(event) {
 
         <AuthRoleLinks active="student" />
 
+
         <form onSubmit={handleSubmit}>
           {error && <p className="auth-alert" role="alert">{error}</p>}
 
 {status === 'succeeded' && (
-  <p role="status">Account created. Onboarding is the next step.</p>
+  <p role="status">{t('studentAccountCreated')}</p>
 )}
           <input type="hidden" name="account_type" value="student" />
 
           <label>
-            <small>Display name</small>
+            <small>{t('displayName')}</small>
             <input
               autoComplete="name"
               name="name"
@@ -51,7 +55,7 @@ async function handleSubmit(event) {
           </label>
 
           <label>
-            <small>Email address</small>
+            <small>{t('email')}</small>
             <input
               autoComplete="email"
               name="email"
@@ -61,7 +65,7 @@ async function handleSubmit(event) {
           </label>
 
           <label>
-            <small>Password</small>
+            <small>{t('password')}</small>
             <input
               autoComplete="new-password"
               minLength={8}
@@ -72,7 +76,7 @@ async function handleSubmit(event) {
           </label>
 
           <label>
-            <small>Confirm password</small>
+            <small>{t('confirmPassword')}</small>
             <input
               autoComplete="new-password"
               minLength={8}
@@ -83,13 +87,13 @@ async function handleSubmit(event) {
           </label>
 
        <button className="btn primary" disabled={isLoading} type="submit">
-      {isLoading ? 'Creating account...' : 'Create student account →'}
+      {isLoading ? t('creatingAccount') : `${t('createStudentAccount')} →`}
       </button>
           
         </form>
 
         <a className="btn" href="/login">
-          Back to sign in
+          {t('backToSignIn')}
         </a>
     </AuthLayout>
   )

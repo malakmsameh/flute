@@ -7,7 +7,9 @@ import AdminLoginPage from './admin/pages/AdminLoginPage'
 import AdminResourcePage from './admin/pages/AdminResourcePage'
 import AdminApprovalsPage from './admin/pages/AdminApprovalsPage'
 import WorkspacePage from './workspace/WorkspacePage'
+import VerifyCertificatePage from './certificates/pages/VerifyCertificatePage'
 import StudentApp from './student/StudentApp'
+import StudentCourseHomePage from './courses/StudentCourseHomePage'
 import CourseCatalogPage from './courses/CourseCatalogPage'
 import CourseDetailsPage from './courses/CourseDetailsPage'
 import HomeDiscovery from './courses/HomeDiscovery'
@@ -40,6 +42,8 @@ function App() {
   }, [locale])
 
   const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/certificates/verify') return <VerifyCertificatePage />
+  if (path === '/student/home') return <StudentCourseHomePage />
   if (path === '/profile') return <StudentProfilePage />
   if (path === '/student/login') return <AccountLoginPage workspace />
   if (path === '/student' || path.startsWith('/student/')) return <StudentApp path={path} />
@@ -239,3 +243,4 @@ function LandingPage() {
 }
 
 export default App
+
