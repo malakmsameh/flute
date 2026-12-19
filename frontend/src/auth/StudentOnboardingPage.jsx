@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { renderAuthLayout } from './AuthLayout'
+import { useTranslation } from 'react-i18next'
 import StudentAccountActions from './StudentAccountActions'
 import { fetchStudentPreferences, saveStudentPreferences } from './preferencesSlice'
 import { catalogUrlForPreferences } from '../courses/catalogPreferences'
@@ -8,13 +9,10 @@ import './StudentOnboardingPage.css'
 
 
 const MAX_INSTRUMENTS = 6
-const levels = [
-  { value: 'beginner', label: 'Beginner', description: 'I’m just getting started.' },
-  { value: 'intermediate', label: 'Intermediate', description: 'I know the basics and want to improve.' },
-  { value: 'advanced', label: 'Advanced', description: 'I play confidently and want a challenge.' },
-]
+const levels = ['beginner', 'intermediate', 'advanced']
 
 export default function StudentOnboardingPage() {
+  const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
   const { isAuthenticated, accountType } = useSelector((state) => state.auth)
   const { categories, selectedCategoryIds, learningLevel, fetchStatus, saveStatus, error } =
@@ -88,26 +86,26 @@ export default function StudentOnboardingPage() {
     }
   }
 
-  return renderAuthLayout(isEditing ? 'Edit your music preferences.' : 'Make it sound like you.', <>
+  return renderAuthLayout(t(isEditing ? 'onboardingEditTitle' : 'onboardingTitle'), <>
       <StudentAccountActions />
       {!isStudent ? (
-        <a className="btn primary" href="/login">Sign in as a student</a>
+        <a className="btn primary" href="/login">{t('onboardingStudentSignIn')}</a>
       ) : (
-        <section className="onboarding-steps" aria-label="Set up your music profile">
-          <ol className="onboarding-progress" aria-label="Setup steps">
-            <li aria-current={step === 1 ? 'step' : undefined}><span>1</span> Your level</li>
-            <li aria-current={step === 2 ? 'step' : undefined}><span>2</span> Your instruments</li>
+        <section className="onboarding-steps" aria-label={t('onboardingProfileLabel')}>
+          <ol className="onboarding-progress" aria-label={t('onboardingStepsLabel')}>
+            <li aria-current={step === 1 ? 'step' : undefined}><span>1</span> {t('onboardingLevel')}</li>
+            <li aria-current={step === 2 ? 'step' : undefined}><span>2</span> {t('onboardingInstruments')}</li>
           </ol>
 
 
 
           {error && <p className="auth-alert" role="alert">{error}</p>}
           {(fetchStatus === 'idle' || fetchStatus === 'loading') && (
-            <p role="status">Loading your preferences…</p>
+            <p role="status">{t('onboardingLoading')}</p>
           )}
           {fetchStatus === 'failed' && (
             <button className="btn" type="button" onClick={() => void dispatch(fetchStudentPreferences())}>
-              Try again
+              {t('onboardingRetry')}
             </button>
           )}
 
@@ -115,10 +113,10 @@ export default function StudentOnboardingPage() {
             <form onSubmit={handleSubmit} aria-busy={isSaving}>
               {step === 1 ? (
                 <fieldset>
-                  <legend>What’s your current level?</legend>
-                  <p>Choose the option that best describes you.</p>
+                  <legend>{t('onboardingLevelQuestion')}</legend>
+                  <p>{t('onboardingLevelHelp')}</p>
                   <div className="onboarding-options">
-                    {levels.map(({ value, label, description }) => (
+                    {levels.map((value) => (
                       <label className="onboarding-option" key={value}>
                         <input
                           name="learning_level"
@@ -127,17 +125,17 @@ export default function StudentOnboardingPage() {
                           checked={selectedLevel === value}
                           onChange={() => setDraftLevel(value)}
                         />
-                        <span><strong>{label}</strong><small>{description}</small></span>
+                        <span><strong>{t(`level_${value}`)}</strong><small>{t(`onboarding${value[0].toUpperCase()}${value.slice(1)}Description`)}</small></span>
                       </label>
                     ))}
                   </div>
                 </fieldset>
               ) : (
                 <fieldset disabled={isSaving}>
-                  <legend>What would you like to learn?</legend>
-                  <p>Select 1 to {MAX_INSTRUMENTS} instruments.</p>
+                  <legend>{t('onboardingInstrumentQuestion')}</legend>
+                  <p>{t('onboardingInstrumentLimit', { limit: MAX_INSTRUMENTS })}</p>
                   {categories.length === 0 ? (
-                    <p role="status">There are no available instruments right now.</p>
+                    <p role="status">{t('onboardingNoInstruments')}</p>
                   ) : (
                     <div className="onboarding-options onboarding-instruments">
                       {categories.map(({ id, name, slug }) => {
@@ -157,26 +155,26 @@ export default function StudentOnboardingPage() {
                       })}
                     </div>
                   )}
-                  <p role="status">{selectedIds.length} of {MAX_INSTRUMENTS} selected</p>
+                  <p role="status">{t('onboardingSelectedCount', { count: selectedIds.length, limit: MAX_INSTRUMENTS })}</p>
                 </fieldset>
               )}
 
               <div className="onboarding-actions">
-                {fromProfile && !isSaving && <a className="btn" href="/profile">Cancel</a>}
+                {fromProfile && !isSaving && <a className="btn" href="/profile">{t('onboardingCancel')}</a>}
                 {step === 2 && (
-                  <button className="btn" type="button" disabled={isSaving} onClick={() => setStep(1)}>Back</button>
+                  <button className="btn" type="button" disabled={isSaving} onClick={() => setStep(1)}>{t('onboardingBack')}</button>
                 )}
                 <button
                   className="btn primary"
                   type="submit"
                   disabled={isSaving || !selectedLevel || (step === 2 && selectedIds.length === 0)}
                 >
-                  {step === 1 ? 'Continue' : isSaving ? 'Saving…' : 'Save and finish'}
+                  {step === 1 ? t('onboardingContinue') : isSaving ? t('onboardingSaving') : t('onboardingSaveFinish')}
                 </button>
               </div>
             </form>
           )}
         </section>
       )}
-  </>)
+  </>, t, i18n.resolvedLanguage)
 }

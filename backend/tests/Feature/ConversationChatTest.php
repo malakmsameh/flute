@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Support\ConversationAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Auth;
@@ -62,6 +63,7 @@ class ConversationChatTest extends TestCase
         Event::assertDispatched(MessageSent::class, fn (MessageSent $event) => $event->message->id === $saved['id']);
 
         $event = new MessageSent(\App\Models\Message::findOrFail($saved['id']));
+        $this->assertInstanceOf(ShouldBroadcastNow::class, $event);
         $this->assertSame('private-conversations.'.$first['id'], $event->broadcastOn()[0]->name);
         $this->assertSame($saved['id'], $event->broadcastWith()['id']);
 

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Payment;
+use App\Models\Admin;
 use App\Models\User;
 use App\Support\Learning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -120,5 +121,20 @@ class StripePaymentTest extends TestCase
         $this->assertTrue(Learning::entitled($enrollment->fresh()));
         $this->assertDatabaseCount('enrollments', 1);
         $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseHas('commissions', [
+            'enrollment_id' => $enrollment->id,
+            'gross_amount' => '20.00',
+            'commission_rate' => '10.00',
+            'commission_amount' => '2.00',
+            'instructor_amount' => '18.00',
+        ]);
+        $enrollment->course->update(['status' => 'published', 'price' => 20, 'currency' => 'USD']);
+        $this->actingAs($enrollment->user, 'web')
+            ->postJson('/api/v1/courses/'.$enrollment->course_id.'/checkout')
+            ->assertConflict();
+        $this->actingAs(Admin::factory()->create(), 'admin')
+            ->getJson('/api/v1/payments')
+            ->assertOk()
+            ->assertJsonPath('data.0.enrollment.commission.commission_rate', '10.00');
     }
 }

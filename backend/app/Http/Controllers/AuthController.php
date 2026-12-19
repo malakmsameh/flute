@@ -95,11 +95,16 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return ApiResponse::success([
+        $sessionAccount = [
             'id' => $account->id,
             'name' => $account->name,
             'role' => $guard === 'web' ? 'student' : $guard,
-        ], 'Signed in successfully.');
+        ];
+        if ($account instanceof User) {
+            $sessionAccount['age'] = $account->age;
+        }
+
+        return ApiResponse::success($sessionAccount, 'Signed in successfully.');
     }
 
     private function sessionLogout(Request $request, string $guard): JsonResponse
@@ -126,6 +131,7 @@ class AuthController extends Controller
                 Rule::unique('instructors', 'email'),
                 Rule::unique('admins', 'email'),
             ],
+            'age' => ['required_if:account_type,student', 'prohibited_if:account_type,instructor', 'integer', 'min:5', 'max:120'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
             'qualifications' => ['sometimes', 'nullable', 'string', 'max:5000'],
@@ -176,6 +182,7 @@ class AuthController extends Controller
         $account = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
+            'age' => $data['age'],
             'password' => $data['password'],
             'status' => 'active',
         ]);

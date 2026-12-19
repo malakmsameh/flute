@@ -1,0 +1,454 @@
+@font-face {
+  font-family: Inter;
+  src: url('../learning/inter.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --cream: #f3f4eb;
+  --ink: #18211c;
+  --muted: #506056;
+  --green: #42640a;
+  --green-dark: #314d08;
+  --terracotta: #42640a;
+  --line: #dbe1d1;
+  --card: #fff;
+  --art-bg: #e9ece0;
+  --accent: #42640a;
+  --accent-soft: #e9ece0;
+  --focus: #42640a;
+  --dash-primary: #18211c;
+  --dash-secondary: #42640a;
+  --dash-muted: #506056;
+  --dash-line: #dbe1d1;
+  --dash-card: #fff;
+}
+
+:root[data-learning-mode='kids'] {
+  --cream: #fff9f0;
+  --ink: #271f47;
+  --muted: #61577a;
+  --green: #59379b;
+  --green-dark: #42277d;
+  --terracotta: #59379b;
+  --line: #e1d9ef;
+  --card: #fff;
+  --art-bg: #f3ebff;
+  --accent: #59379b;
+  --accent-soft: #f3ebff;
+  --focus: #59379b;
+  --dash-primary: #271f47;
+  --dash-secondary: #59379b;
+  --dash-muted: #61577a;
+  --dash-line: #e1d9ef;
+  --dash-card: #fff;
+}
+
+:root[data-learning-mode='teen'] {
+  --cream: #f3f6fd;
+  --ink: #172a45;
+  --muted: #526883;
+  --green: #426fd0;
+  --green-dark: #3158af;
+  --terracotta: #315f9e;
+  --line: #d4deed;
+  --card: #fff;
+  --art-bg: #e9effb;
+  --accent: #426fd0;
+  --accent-soft: #e9effb;
+  --focus: #426fd0;
+  --dash-primary: #172a45;
+  --dash-secondary: #426fd0;
+  --dash-muted: #526883;
+  --dash-line: #d4deed;
+  --dash-card: #fff;
+}
+
+:root[data-learning-mode='advanced'] {
+  color-scheme: light;
+}
+
+html[data-learning-mode] body {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+#root,
+#root * {
+  font-family: Inter, Tahoma, Arial, sans-serif !important;
+}
+
+#root :is(button, .button, .btn, .primary-link, .secondary-link, .student-button, .language-switch, input, select, textarea) {
+  border-width: 1px;
+}
+
+#root :is(button, .button, .btn, .primary-link, .secondary-link):not(:disabled) {
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease, filter 160ms ease;
+}
+
+#root :is(button, .button, .btn, .primary-link, .secondary-link):not(:disabled):hover {
+  transform: translateY(-1px);
+  filter: brightness(.97);
+  box-shadow: 0 7px 18px rgb(24 33 28 / 10%);
+}
+
+#root :is(button, .button, .btn, .primary-link, .secondary-link):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#root :is(.button-primary, .button-approve, .btn.primary, .primary-link, .student-button) {
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+}
+
+#root :is(.button-primary, .button-approve):hover:not(:disabled),
+#root .btn.primary:hover {
+  background: var(--green-dark);
+  color: #fff;
+}
+
+#root .button-outline,
+#root .secondary-link,
+#root .language-switch {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+#root .button-soft {
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+#root .button-reject {
+  border: 1px solid #ead8d4;
+  background: #fff8f6;
+  color: #87433b;
+}
+
+#root :is(input, select, textarea) {
+  border-color: var(--line);
+  border-radius: 9px;
+}
+
+#root :is(.catalog-card, .course-price-card, .review-card, .catalog-filters, .metric-card, .workspace-card, .my-course-card, .payment-history-card, .student-profile-form, .student-rail-note) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 12px 34px rgb(24 33 28 / 5%);
+}
+
+#root .catalog-card {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+#root .catalog-card-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+#root .catalog-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+#root .catalog-card-footer {
+  align-items: center;
+  margin-top: auto;
+}
+
+#root .catalog-card-image,
+#root .catalog-card-placeholder {
+  height: 176px;
+  background: var(--art-bg);
+}
+
+#root .catalog-page-frame,
+#root .home-discovery,
+#root .course-details-shell,
+#root .student-profile-page,
+#root .my-courses-page,
+#root .payment-history-page {
+  color: var(--ink);
+}
+
+#root .student-course-app {
+  --wattar-bg: var(--cream);
+  --wattar-rail: var(--accent-soft);
+  --wattar-panel: var(--card);
+  --wattar-text: var(--ink);
+  --wattar-muted: var(--muted);
+  --wattar-line: var(--line);
+  --wattar-green: var(--accent);
+  --wattar-lime: #dffb65;
+}
+
+#root .student-course-app .student-course-header,
+#root .student-course-app .student-course-rail {
+  border-color: var(--line);
+}
+
+#root .student-course-app .student-course-nav a.active,
+#root .student-course-app .student-course-nav a:hover {
+  background: var(--card);
+  color: var(--accent);
+}
+
+#root .student-home-actions,
+#root .payment-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+#root .secondary-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#root .my-courses-page,
+#root .payment-history-page {
+  width: min(1180px, 100%);
+  margin-inline: auto;
+}
+
+#root .my-courses-heading,
+#root .payment-history-heading {
+  margin-bottom: 24px;
+}
+
+#root .my-courses-heading h1,
+#root .payment-history-heading h1 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -.035em;
+}
+
+#root .my-courses-heading > p:last-child,
+#root .payment-history-heading > p:last-child {
+  max-width: 680px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+#root .my-course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+
+#root .my-course-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#root .my-course-art {
+  display: grid;
+  width: 100%;
+  height: 190px;
+  flex: 0 0 190px;
+  place-items: center;
+  object-fit: cover;
+  background: var(--art-bg);
+  color: var(--accent);
+  font-size: 48px;
+}
+
+#root .my-course-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 20px;
+}
+
+#root .my-course-body h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+#root .my-course-instructor,
+#root .my-course-body small {
+  margin: 0;
+  color: var(--muted);
+}
+
+#root .my-course-status {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#root .my-course-body .primary-link {
+  margin-top: auto;
+  text-decoration: none;
+}
+
+#root .my-courses-empty {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  padding: clamp(28px, 6vw, 64px) 20px;
+  background: var(--card);
+  text-align: center;
+}
+
+#root .my-courses-empty h2,
+#root .my-courses-empty p {
+  margin: 0;
+}
+
+#root .my-courses-empty p {
+  max-width: 480px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+#root .my-courses-empty-mark {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 17px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 28px;
+}
+
+#root .payment-history-card {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: clamp(16px, 3vw, 24px);
+}
+
+#root .payment-history-card h2 {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 20px;
+}
+
+#root .payment-history-card p,
+#root .payment-history-card small {
+  margin: 0;
+  color: var(--muted);
+}
+
+#root .payment-history-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+#root .payment-message {
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+#root .payment-message.success {
+  background: #eaf5e8;
+  color: #315b35;
+}
+
+#root .payment-message.error,
+#root .my-courses-message.error {
+  color: #87433b;
+}
+
+#root .payment-history-actions .primary-link,
+#root .payment-history-actions .secondary-link,
+#root .my-course-body .primary-link,
+#root .my-courses-empty .primary-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-weight: 700;
+}
+
+#root .admin-payment-table {
+  min-width: 840px;
+}
+
+#root .admin-payment-table td {
+  vertical-align: top;
+}
+
+#root .admin-payment-table .admin-cell-note {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+#root .dashboard-content .welcome-row h1,
+#root .section-heading h2,
+#root .metric-card strong {
+  font-family: Inter, Tahoma, Arial, sans-serif !important;
+}
+
+@media (max-width: 760px) {
+  #root .my-course-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #root .my-course-art {
+    height: 170px;
+    flex-basis: 170px;
+  }
+
+  #root .payment-history-card-heading {
+    align-items: flex-start;
+  }
+
+  #root .student-course-app .student-course-header {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root * {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

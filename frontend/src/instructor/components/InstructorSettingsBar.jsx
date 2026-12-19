@@ -11,7 +11,7 @@ export function InstructorSettingsBar() {
     dispatch(setLearningMode(event.target.value))
   }
   return <div className="instructor-settings">
-    <label htmlFor="learning-mode">{t('learningMode')}<select id="learning-mode" value={mode} onChange={updateMode}><option value="kids">{t('kidsMode')}</option><option value="teen">{t('teenMode')}</option><option value="advanced">{t('advancedMode')}</option></select></label>
+    <label htmlFor="learning-mode">{t('learningMode')}<select id="learning-mode" value={mode} onChange={updateMode}><option value="kids">{t('kidsMode')}</option><option value="teen">{t('intermediateMode')}</option><option value="advanced">{t('advancedMode')}</option></select></label>
   </div>
 }
 

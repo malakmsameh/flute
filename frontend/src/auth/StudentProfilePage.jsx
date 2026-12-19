@@ -143,7 +143,7 @@ export default function StudentProfilePage() {
     <main className="student-profile" dir={ar ? 'rtl' : 'ltr'}>
       <div className="sp-wrap">
         <header>
-          <a href="/" className="sp-brand">WATTAR <span>وتّر</span></a>
+          <a href="/" className="sp-brand">WATTAR {ar && <span>وتّر</span>}</a>
           <a href="/" className="sp-link">{ar ? 'الرئيسية' : 'Home'}</a>
         </header>
         <small>{ar ? 'الحساب / الطالب' : 'Account / Student'}</small>

@@ -49,6 +49,7 @@ erDiagram
         bigint id PK
         string name
         string email UK
+        smallint age
         string password
         string phone
         string profile_image

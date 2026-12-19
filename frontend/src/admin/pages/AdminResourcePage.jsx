@@ -204,6 +204,21 @@ export default function AdminResourcePage() {
           <thead><tr><th scope="col">{t('course')}</th><th scope="col">{t('student')}</th><th scope="col">{t('ratingOutOfFive')}</th><th scope="col">{t('reviewText')}</th><th scope="col">{t('reportReason')}</th><th scope="col">{t('reportDate')}</th><th scope="col">{t('courseStatus')}</th><th scope="col">{t('actions')}</th></tr></thead>
           <tbody>{filtered.map((report) => renderReportRow(report, saving === String(report.id), resolveReport, t))}</tbody>
         </table></div>
+          : !error && resource === 'payments' ? <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table admin-payment-table">
+            <thead><tr><th scope="col">{t('paymentRecord')}</th><th scope="col">{t('student')}</th><th scope="col">{t('course')}</th><th scope="col">{t('courseCost')}</th><th scope="col">{t('commission')}</th><th scope="col">{t('instructorNet')}</th><th scope="col">{t('courseStatus')}</th></tr></thead>
+            <tbody>{filtered.map((item) => {
+              const commission = item.enrollment?.commission
+              return <tr key={item.id}>
+                <td className="admin-record-name">#{item.id}<small className="admin-cell-note">{item.payment_method} · {item.paid_at ? new Date(item.paid_at).toLocaleString() : t('notPaid')}</small></td>
+                <td>{item.enrollment?.user?.name || t('student')}<small className="admin-cell-note">{item.enrollment?.user?.email || ''}</small></td>
+                <td className="admin-table-detail">{item.enrollment?.course?.title || '—'}</td>
+                <td><bdi>{item.amount} {item.currency}</bdi></td>
+                <td>{commission ? <><bdi>{commission.commission_amount} {commission.currency}</bdi><small className="admin-cell-note">{commission.commission_rate}%</small></> : '—'}</td>
+                <td>{commission ? <bdi>{commission.instructor_amount} {commission.currency}</bdi> : '—'}</td>
+                <td><span className={`status-pill status-${String(item.status).toLowerCase()}`}>{t(`status_${item.status}`, { defaultValue: item.status })}</span><small className="admin-cell-note">{commission ? t(`status_${commission.status}`, { defaultValue: commission.status }) : t('commissionPending')}</small></td>
+              </tr>
+            })}</tbody>
+          </table></div>
           : !error && <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table">
             <thead><tr><th scope="col">{t('record')}</th><th scope="col">{t('details')}</th><th scope="col">{t('additionalDetails')}</th><th scope="col">{t('courseStatus')}</th><th scope="col">{t('actions')}</th></tr></thead>
             <tbody>{filtered.map((item) => {

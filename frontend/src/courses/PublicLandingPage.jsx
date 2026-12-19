@@ -7,7 +7,7 @@ import HomeDiscovery from './HomeDiscovery'
 import './public-landing.css'
 
 export default function PublicLandingPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { isAuthenticated, accountType, account } = useSelector((state) => state.auth)
   const locale = useSelector((state) => state.ui.locale)
   const features = t('features', { returnObjects: true })
@@ -26,7 +26,7 @@ export default function PublicLandingPage() {
         <a className="public-brand" href="/" aria-label={t('brandHome')}>
           <span className="public-brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
           <strong>WATTAR</strong>
-          <small lang="ar">وتّر</small>
+          {i18n.resolvedLanguage?.startsWith('ar') && <small lang="ar">وتّر</small>}
         </a>
         <nav className="public-navigation" aria-label={t('mainNavigation')}>
           <a href={courseHref}>{t('coursesNav')}</a>

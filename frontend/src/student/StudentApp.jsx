@@ -8,10 +8,11 @@ import QuizLibrary from './pages/QuizLibrary'
 import QuizDetails from './pages/QuizDetails'
 import QuizAttempt from './pages/QuizAttempt'
 import QuizResults from './pages/QuizResults'
-import AttemptHistory from './components/AttemptHistory'
+import StudentMeetings from './pages/StudentMeetings'
 import PaymentsPage from '../payments/PaymentsPage'
 import MyCertificatesPage from '../certificates/pages/MyCertificatesPage'
 import StudentProfilePage from './pages/StudentProfilePage'
+import StudentCoursesPage from './pages/StudentCoursesPage'
 import './student.css'
 
 export function StudentLanguageButton() {
@@ -55,10 +56,12 @@ export default function StudentApp() {
   const section = parts[2]
   const id = parts[3]
   let page = <QuizLibrary />
+  if (section === 'courses') page = <StudentCoursesPage />
   if (section === 'quizzes' && id) page = <QuizDetails />
   if (section === 'attempts' && id) page = <QuizAttempt />
   if (section === 'results' && id) page = <QuizResults />
-  if (section === 'history') page = <AttemptHistory />
+  if (section === 'exams') page = <QuizLibrary />
+  if (section === 'meetings') page = <StudentMeetings />
   if (section === 'payments') page = <PaymentsPage paymentId={id} />
   if (section === 'certificates') page = <MyCertificatesPage studentId={account?.id} />
   if (section === 'profile') page = <StudentProfilePage />

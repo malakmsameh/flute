@@ -15,6 +15,15 @@ use Illuminate\Support\Str;
 
 class InstructorMeetingController extends Controller
 {
+    public function studentIndex(): JsonResponse
+    {
+        $student = AccountContext::requireAccount();
+        abort_unless(AccountContext::type() === 'student' && $student instanceof User, 403);
+        $meetings = InstructorMeeting::query()->where('student_id', $student->id)->where('status', 'scheduled')
+            ->with('instructor:id,name')->orderBy('scheduled_at')->get();
+        return ApiResponse::success($meetings);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $instructor = $this->instructor();

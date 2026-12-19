@@ -21,6 +21,9 @@ class AccountController extends Controller
             'name' => $account->name,
             'role' => AccountContext::type(),
         ];
+        if ($account instanceof User) {
+            $data['age'] = $account->age;
+        }
         if ($account instanceof Instructor) {
             $data['approval_status'] = $account->approval_status;
             $data['status'] = $account->status;

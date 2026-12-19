@@ -93,6 +93,7 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::get('meetings/students', [InstructorMeetingController::class, 'students']);
     Route::post('meetings', [InstructorMeetingController::class, 'store']);
     Route::post('meetings/{meeting}/cancel', [InstructorMeetingController::class, 'cancel']);
+    Route::get('student/meetings', [InstructorMeetingController::class, 'studentIndex']);
 
     Route::get('courses/{course}/learning', [LessonController::class, 'learning']);
     Route::get('materials/{material}/file', [LessonMaterialController::class, 'file']);

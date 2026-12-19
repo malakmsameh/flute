@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
+import { useTranslation } from 'react-i18next'
 
 const shapes = {
   Open: [0, 0, 0, 0, 0, 0],
@@ -59,6 +60,7 @@ function tone(ctx, freq, mode, delay = 0) {
 }
 
 export default function PracticeKit() {
+  const { t } = useTranslation()
   const instrument = useSelector((state) => state.ui.practiceInstrument)
   const guitar = instrument === 'guitar'
   const [shape, setShape] = useState('Open')
@@ -85,7 +87,7 @@ export default function PracticeKit() {
     try {
       const ctx = (context.current ??= new AudioContext())
       if (ctx.state === 'suspended')
-        ctx.resume().catch(() => setError('Allow audio to play this exercise.'))
+        ctx.resume().catch(() => setError(t('instrumentAudioExercisePermission')))
       if (!guitar) {
         tone(ctx, [145, 255, 255, 0, 205][i], drums[i])
         return
@@ -100,7 +102,7 @@ export default function PracticeKit() {
           )
       })
     } catch {
-      setError('Audio is unavailable in this browser.')
+      setError(t('instrumentAudioUnavailableShort'))
     }
   }
   useEffect(
@@ -114,22 +116,22 @@ export default function PracticeKit() {
       {guitar && (
         <div className="tools">
           <label>
-            Chord
+            {t('instrumentChord')}
             <select value={shape} onChange={(e) => setShape(e.target.value)}>
               {Object.keys(shapes).map((name) => (
-                <option key={name}>{name}</option>
+                <option key={name} value={name}>{t(`instrumentShape_${name}`)}</option>
               ))}
             </select>
           </label>
           <label>
-            Technique
+            {t('instrumentTechnique')}
             <select value={mode} onChange={(e) => setMode(e.target.value)}>
               {techniques.map((name) => (
-                <option key={name}>{name}</option>
+                <option key={name} value={name}>{t(`instrumentTechnique_${name}`)}</option>
               ))}
             </select>
           </label>
-          <button onClick={() => play(-1)}>Strum ↓</button>
+          <button onClick={() => play(-1)}>{t('instrumentStrum')} ↓</button>
         </div>
       )}
       <div className={guitar ? 'strings' : 'pads'}>
@@ -152,19 +154,17 @@ export default function PracticeKit() {
               {guitar ? (
                 <>
                   <span style={{ height: 1 + index * 0.65 }} />
-                  {note === null ? 'Muted' : pitches[note % 12]}
+                  {note === null ? t('instrumentMuted') : pitches[note % 12]}
                 </>
-              ) : (
-                drums[i]
-              )}
+              ) : t(`instrumentDrum_${drums[i]}`)}
             </button>
           )
         })}
       </div>
       <small>
         {guitar
-          ? 'Pick a string or use 1–6, from high E to low E.'
-          : 'Tap the pads or use A S D F G. Both snare pads play the same drum.'}
+          ? t('instrumentGuitarHint')
+          : t('instrumentDrumHintShort')}
       </small>
       <span hidden ref={anchor} />
       {error && <p role="alert">{error}</p>}

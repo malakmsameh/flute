@@ -19,7 +19,7 @@ function normalizeJordanPhone(value) {
 }
 
 export default function InstructorRegisterPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
   const [submitting, setSubmitting] = useState(false)
   const application = useSelector((state) => state.ui.instructorApplication)
@@ -50,7 +50,7 @@ export default function InstructorRegisterPage() {
       const { account } = await apiRequest('/api/v1/auth/register', { method: 'POST', body })
       dispatch(setInstructorApplication(account))
     } catch (err) {
-      setError(err.message || 'Could not submit your application. Please try again.')
+      setError(err.message || t('instructorSubmitError'))
     } finally {
       setSubmitting(false)
     }
@@ -60,8 +60,8 @@ export default function InstructorRegisterPage() {
   // A pending application does not start a signed-in session.
   if (application) return <InstructorPending />
 
-  return renderAuthLayout('Teach on WATTAR.', <>
-      <p className="auth-description">Apply to publish courses and lead live sessions.</p>
+  return renderAuthLayout(t('instructorRegisterTitle'), <>
+      <p className="auth-description">{t('instructorRegisterDescription')}</p>
 
 
       <AuthRoleLinks />
@@ -70,28 +70,27 @@ export default function InstructorRegisterPage() {
         <input type="hidden" name="account_type" value="instructor" />
 
         <label>
-          <small>Display name</small>
+          <small>{t('displayName')}</small>
           <input autoComplete="name" name="name" required type="text" />
         </label>
 
         <label>
-          <small>Email address</small>
+          <small>{t('emailAddress')}</small>
           <input autoComplete="email" name="email" required type="email" />
         </label>
 
         <label>
           <small>{t('phone')}</small>
-          <input autoComplete="tel" inputMode="tel" maxLength={30} name="phone" type="tel" aria-describedby="jordan-phone-help" />
-          <small id="jordan-phone-help" className="field-help">{t('jordanPhoneFormat')}</small>
+          <input autoComplete="tel" inputMode="tel" maxLength={30} name="phone" type="tel" />
         </label>
 
         <label>
-          <small>Teaching specialty</small>
+          <small>{t('instructorTeachingSpecialty')}</small>
           <input maxLength={1000} name="qualifications" required type="text" />
         </label>
 
         <label>
-          <small>Years of teaching experience</small>
+          <small>{t('instructorExperienceYears')}</small>
           <input
             max="80"
             min="0"
@@ -102,7 +101,7 @@ export default function InstructorRegisterPage() {
         </label>
 
         <label>
-          <small>Password</small>
+          <small>{t('password')}</small>
           <span className="password-input-wrap"><input
             autoComplete="new-password"
             minLength={8}
@@ -113,7 +112,7 @@ export default function InstructorRegisterPage() {
         </label>
 
         <label>
-          <small>Confirm password</small>
+          <small>{t('confirmPassword')}</small>
           <span className="password-input-wrap"><input
             autoComplete="new-password"
             minLength={8}
@@ -124,7 +123,7 @@ export default function InstructorRegisterPage() {
         </label>
 
         <label>
-          <small>Teaching certificate (PDF, JPG or PNG, up to 5 MB)</small>
+          <small>{t('instructorCertificate')}</small>
           <input
             accept=".pdf,.jpg,.jpeg,.png"
             name="certificate"
@@ -139,10 +138,10 @@ export default function InstructorRegisterPage() {
         </button>
       </form>
 
-      <p>An administrator will review your application before you can sign in.</p>
+      <p>{t('instructorApprovalPending')}</p>
 
       <a className="btn" href="/instructor/login">
-        Back to sign in
+        {t('instructorBackToSignIn')}
       </a>
-  </>)
+  </>, t, i18n.resolvedLanguage)
 }

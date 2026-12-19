@@ -20,7 +20,10 @@ export default function StudentCourseHomePage() {
       <p className="eyebrow">{t('studentWorkspace')}</p>
       <h1>{t('studentHomeTitle', { name: account?.name || '' })}</h1>
       <p>{t('studentHomeDescription')}</p>
+      <div className="student-home-actions">
+      <a className="secondary-link" href="/student/courses">{t('myCourses')}</a>
       <a className="primary-link" href="/courses">{t('exploreCourses')} ↗</a>
+      </div>
     </header>
     <HomeDiscovery />
   </>, layoutData)

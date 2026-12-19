@@ -8,7 +8,7 @@ import { registerStudent } from './authSlice'
 import PasswordEyeIcon from './PasswordEyeIcon'
 
 export default function RegisterPage() {
- const { t } = useTranslation()
+ const { t, i18n } = useTranslation()
  const dispatch = useDispatch()
 const { status, error } = useSelector((state) => state.auth)
 const isLoading = status === 'loading'
@@ -29,8 +29,8 @@ async function handleSubmit(event) {
   }
 }
 
-  return renderAuthLayout('Start your music journey.', <>
-      <p className="auth-description">Choose your role and create your WATTAR profile.</p>
+  return renderAuthLayout(t('studentRegisterTitle'), <>
+      <p className="auth-description">{t('studentRegisterDescription')}</p>
 
         <AuthRoleLinks />
 
@@ -60,6 +60,19 @@ async function handleSubmit(event) {
               name="email"
               required
               type="email"
+            />
+          </label>
+
+          <label>
+            <small>{t('studentAge')}</small>
+            <input
+              autoComplete="off"
+              inputMode="numeric"
+              max="120"
+              min="5"
+              name="age"
+              required
+              type="number"
             />
           </label>
 
@@ -94,5 +107,5 @@ async function handleSubmit(event) {
         <a className="btn" href="/login">
           {t('backToSignIn')}
         </a>
-  </>)
+  </>, t, i18n.resolvedLanguage)
 }

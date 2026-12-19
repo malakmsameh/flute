@@ -126,7 +126,11 @@ export default function CourseDetailsPage() {
                 {t(purchaseLabel)}
               </button>
             )}
-            {!canEnroll && <p className="enrollment-status" role="status">{t('alreadyEnrolled')}</p>}
+            {!canEnroll && <>
+              <p className="enrollment-status" role="status">{t('alreadyEnrolled')}</p>
+              {['active', 'completed'].includes(enrollment?.status) && <a className="primary-link" href={`/courses/${course.id}/learn`}>{t('continueLearning')}</a>}
+              <a className="text-link" href="/student/courses">{t('myCourses')}</a>
+            </>}
             {(localNotice || notice) && (
               <p className="enrollment-status" role="status">
                 {localNotice || t(notice)}

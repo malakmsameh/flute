@@ -12,37 +12,78 @@ export default function PaymentsPage({ paymentId }) {
 
   useEffect(() => {
     const controller = new AbortController()
+    let timer
+    let elapsed = 0
+    let nextConfirmationAt = 0
     async function load() {
       try {
-        let url = '/api/v1/payments?page=' + page
-        if (paymentId) url = '/api/v1/payments/' + encodeURIComponent(paymentId)
+        const confirmPayment = paymentId && !cancelled && Date.now() >= nextConfirmationAt
+        const url = paymentId
+          ? '/api/v1/payments/' + encodeURIComponent(paymentId) + (confirmPayment ? '?confirm=1' : '')
+          : '/api/v1/payments?page=' + page
         const response = await apiRequest(url, { signal: controller.signal })
-        setPayments(paymentId ? [response.data] : response.data)
+        if (controller.signal.aborted) return
+        if (confirmPayment) nextConfirmationAt = Date.now() + 10000
+        const result = paymentId ? [response.data] : response.data
+        setPayments(result)
+        setError(false)
         setLastPage(response.last_page || 1)
+        if (paymentId && !cancelled && result[0]?.status === 'completed') {
+          window.location.replace('/student/courses')
+          return
+        }
+        if (paymentId && !cancelled && result[0]?.status === 'pending' && elapsed < 120000) {
+          timer = window.setTimeout(() => {
+            elapsed += 2000
+            void load()
+          }, 2000)
+        }
       } catch {
         if (!controller.signal.aborted) setError(true)
       }
     }
-    load()
-    return () => controller.abort()
-  }, [paymentId, page])
+    void load()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [paymentId, page, cancelled])
 
-  return <section>
-    <h1>{t(paymentId ? 'pay.result' : 'pay.history')}</h1>
-    {error && <p role="alert">{t('pay.error')}</p>}
+  return <section className="payment-history-page">
+    <header className="payment-history-heading">
+      <p className="eyebrow">{t('studentWorkspace')}</p>
+      <h1>{t(paymentId ? 'pay.result' : 'pay.history')}</h1>
+      {paymentId && <p>{t('paymentConfirmationDescription')}</p>}
+    </header>
+    {error && <p className="payment-message error" role="alert">{t('pay.error')}</p>}
     {!error && !payments && <p role="status">{t('student.loading')}</p>}
     {payments?.length === 0 && <p>{t('pay.empty')}</p>}
-    {payments?.map(payment => <article className="student-card" key={payment.id}>
-      <h2>{payment.enrollment.course.title}</h2>
-      <p><bdi>#{payment.id} · {payment.amount} {payment.currency}</bdi></p>
-      <p>{new Date(payment.paid_at || payment.created_at).toLocaleDateString(i18n.resolvedLanguage)}</p>
-      {cancelled && payment.status === 'pending' && <p>{t('pay.abandoned')}</p>}
-      <p role="status">{t('pay.' + payment.status, { defaultValue: payment.status })}</p>
-      <a href={'/courses/' + payment.enrollment.course.id}>{t('pay.course')}</a>
-    </article>)}
+    {payments?.map((payment) => {
+      const course = payment.enrollment?.course
+      const confirmed = payment.status === 'completed'
+      return <article className="payment-history-card" key={payment.id}>
+        <div className="payment-history-card-heading">
+          <div>
+            <small>{t('paymentTransaction', { id: payment.id })}</small>
+            <h2>{course?.title || t('course')}</h2>
+          </div>
+          <span className={`my-course-status status-${payment.status}`}>{t('pay.' + payment.status, { defaultValue: payment.status })}</span>
+        </div>
+        <p><bdi>{payment.amount} {payment.currency}</bdi></p>
+        <p>{new Date(payment.paid_at || payment.created_at).toLocaleDateString(i18n.resolvedLanguage)}</p>
+        {cancelled && payment.status === 'pending' && <p>{t('pay.abandoned')}</p>}
+        {paymentId && payment.status === 'pending' && !cancelled && <p className="payment-message" role="status">{t('paymentConfirming')}</p>}
+        {confirmed && <p className="payment-message success" role="status">{t('paymentAddedToCourses')}</p>}
+        <div className="payment-history-actions">
+          {confirmed && course?.id && <a className="primary-link" href={`/courses/${course.id}/learn`}>{t('continueLearning')}</a>}
+          {confirmed && <a className="secondary-link" href="/student/courses">{t('myCourses')}</a>}
+          {course?.id && <a className="text-link" href={'/courses/' + course.id}>{t('pay.course')}</a>}
+          {paymentId && <a className="text-link" href="/student/payments">{t('pay.history')}</a>}
+        </div>
+      </article>
+    })}
     <div className="student-actions">
       <button className="student-button" onClick={() => window.location.reload()}>{t('pay.refresh')}</button>
-      {paymentId && <a href="/student/payments">{t('pay.history')}</a>}
       {page > 1 && <a href={'?page=' + (page - 1)}>{t('previous')}</a>}
       {page < lastPage && <a href={'?page=' + (page + 1)}>{t('next')}</a>}
     </div>

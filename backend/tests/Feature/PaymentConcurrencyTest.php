@@ -45,6 +45,8 @@ PHP;
             }
             $this->assertSame('completed', Payment::sole()->status);
             $this->assertSame('active', Enrollment::sole()->status);
+            $this->assertSame(1, DB::table('commissions')->count());
+            $this->assertEquals(1.00, (float) DB::table('commissions')->value('commission_amount'));
         } finally {
             DB::purge('sqlite');
             config(['database.connections.sqlite' => $original]);

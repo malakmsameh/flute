@@ -27,7 +27,7 @@ class AiContentService
         abort_if(blank($key) || blank($endpoint) || blank($model), 503, 'AI assistance is not configured. Set AI_API_KEY, AI_ENDPOINT, and AI_MODEL.');
 
         try {
-            $client = Http::withToken($key)->acceptJson()->timeout(180);
+            $client = Http::withToken($key)->acceptJson()->timeout(120);
             if ($localOnly) {
                 $client->withoutRedirecting();
             }

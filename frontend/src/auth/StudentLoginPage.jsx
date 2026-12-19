@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import { loginAccount } from './authSlice'
 import { fetchStudentPreferences } from './preferencesSlice'
@@ -7,6 +8,7 @@ import PasswordEyeIcon from './PasswordEyeIcon'
 import { catalogUrlForPreferences } from '../courses/catalogPreferences'
 
 export default function AccountLoginPage() {
+  const { t, i18n } = useTranslation()
   const path = window.location.pathname
   const role = path === '/instructor/login' ? 'instructor' : 'student'
   const workspace = path === '/student/login'
@@ -47,29 +49,25 @@ export default function AccountLoginPage() {
 
       window.location.assign(nextPath)
     } catch (requestError) {
-      setError(
-        typeof requestError === 'string'
-          ? requestError
-          : requestError?.message || 'Unable to sign in. Please try again.',
-      )
+      setError(t(instructor ? 'instructorSignInError' : 'studentSignInError'))
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  return renderAuthLayout(instructor ? 'Instructor sign in' : 'Student sign in', <>
-      <p className="auth-description">{instructor ? 'Open your teaching dashboard.' : 'Pick up where you left off.'}</p>
+  return renderAuthLayout(t(instructor ? 'instructorLoginTitle' : 'studentLoginTitle'), <>
+      <p className="auth-description">{t(instructor ? 'instructorLoginDescription' : 'studentLoginDescription')}</p>
 
-      <nav className="row auth-roles" aria-label="Sign in as">
-        <a href="/login" aria-current={!instructor ? 'page' : undefined} className={instructor ? 'btn' : 'btn primary'}>Student</a>
-        <a href="/instructor/login" aria-current={instructor ? 'page' : undefined} className={instructor ? 'btn primary' : 'btn'}>Instructor</a>
+      <nav className="row auth-roles" aria-label={t('signInAs')}>
+        <a href="/login" aria-current={!instructor ? 'page' : undefined} className={instructor ? 'btn' : 'btn primary'}>{t('studentRole')}</a>
+        <a href="/instructor/login" aria-current={instructor ? 'page' : undefined} className={instructor ? 'btn primary' : 'btn'}>{t('instructorRole')}</a>
       </nav>
 
       <form onSubmit={handleSubmit}>
         {error && <p className="auth-alert" role="alert">{error}</p>}
 
         <label>
-          <small>Email address</small>
+          <small>{t('emailAddress')}</small>
           <input
             autoComplete="email"
             name="email"
@@ -79,25 +77,25 @@ export default function AccountLoginPage() {
         </label>
 
         <label>
-          <small>Password</small>
+          <small>{t('password')}</small>
           <span className="password-input-wrap"><input
             autoComplete="current-password"
             name="password"
             required
             type={showPassword ? 'text' : 'password'}
-          /><button className="password-visibility-toggle" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)}><PasswordEyeIcon /></button></span>
+          /><button className="password-visibility-toggle" type="button" aria-label={showPassword ? t('hidePassword') : t('showPassword')} aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)}><PasswordEyeIcon /></button></span>
         </label>
 
         <div style={{ height: 22 }} />
 
         <button className="btn primary" disabled={isSubmitting} type="submit">
-          {isSubmitting ? 'Signing in...' : 'Sign in →'}
+          {isSubmitting ? t('signingIn') : t('signInAction')}
         </button>
       </form>
 
       <a className="btn" href={instructor ? '/register/instructor' : '/register'}>
-        Create an account
+        {t('createAccount')}
       </a>
-  </>)
+  </>, t, i18n.resolvedLanguage)
 
 }

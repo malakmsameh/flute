@@ -25,6 +25,7 @@ class User extends Authenticatable implements HasLocalePreference
     protected $fillable = [
         'name',
         'email',
+        'age',
         'password',
         'phone',
         'profile_image',
@@ -51,6 +52,7 @@ class User extends Authenticatable implements HasLocalePreference
     {
         return [
             'email_verified_at' => 'datetime',
+            'age' => 'integer',
             'password' => 'hashed',
         ];
     }

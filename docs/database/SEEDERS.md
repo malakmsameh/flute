@@ -19,7 +19,7 @@ The repeatable seeder creates:
 - lesson progress
 - quiz attempts and answers
 - completed, pending and failed payment examples
-- 15% commissions for successful paid enrollments
+- 10% commissions for successful paid enrollments
 - course/instructor reviews
 - a private conversation and two messages
 - badges and badge assignments

@@ -13,7 +13,6 @@
   padding: 20px;
   background: #f3f4eb;
   color: #18211c;
-  direction: ltr;
   font-family: 'Wattar Inter', Arial, sans-serif;
 
 }
@@ -257,6 +256,12 @@
 .auth-register-page .register-main {
   align-self: center;
   padding: 32px 0;
+}
+
+.auth-register-page .auth-language-control {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
 }
 
 .auth-register-page .register-main h1 {
