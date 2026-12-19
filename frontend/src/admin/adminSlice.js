@@ -9,7 +9,6 @@ const resourceEndpoints = {
   payments: '/api/v1/payments',
   rewards: '/api/v1/badges',
   reports: '/api/v1/admin/reported-reviews',
-  moderation: '/api/v1/admin/reported-reviews',
 }
 
 async function requireAdmin() {
@@ -66,7 +65,7 @@ export const fetchAdminResources = createAsyncThunk('admin/fetchResource', async
     if (!endpoint) throw new Error('This admin section is not available.')
 
     const query = new URLSearchParams({ page: String(page), per_page: '10' })
-    if (search.trim() && ['students', 'instructors', 'courses', 'categories', 'rewards', 'reports', 'moderation'].includes(resource)) {
+    if (search.trim() && ['students', 'instructors', 'courses', 'categories', 'rewards', 'reports'].includes(resource)) {
       query.set('search', search.trim())
     }
     const result = await apiRequest(`${endpoint}?${query.toString()}`)
@@ -153,7 +152,7 @@ export const createAdminCategory = createAsyncThunk('admin/createCategory', asyn
   }
 })
 
-export const moderateReportedReview = createAsyncThunk('admin/moderateReview', async ({ reviewId, decision }, { rejectWithValue }) => {
+export const resolveReportedReview = createAsyncThunk('admin/resolveReportedReview', async ({ reviewId, decision }, { rejectWithValue }) => {
   try {
     await apiRequest(`/api/v1/reviews/${reviewId}/moderate`, { method: 'POST', body: { decision } })
     return reviewId
@@ -281,13 +280,11 @@ const adminSlice = createSlice({
           section.pagination.total += 1
         }
       })
-      .addCase(moderateReportedReview.fulfilled, (state, action) => {
-        for (const key of ['reports', 'moderation']) {
-          const section = state.resources[key]
-          if (section) {
-            section.items = section.items.filter((item) => item.id !== action.payload)
-            section.pagination.total = Math.max(0, section.pagination.total - 1)
-          }
+      .addCase(resolveReportedReview.fulfilled, (state, action) => {
+        const section = state.resources.reports
+        if (section) {
+          section.items = section.items.filter((item) => item.id !== action.payload)
+          section.pagination.total = Math.max(0, section.pagination.total - 1)
         }
       })
   },

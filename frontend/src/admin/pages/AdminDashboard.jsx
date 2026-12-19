@@ -41,7 +41,7 @@ export default function AdminDashboard() {
         <MetricCard icon="♧" label={t('totalUsers')} value={(data.users?.total ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('activeUsersCount', { count: activeUsers })} />
         <MetricCard icon="✓" label={t('pendingInstructors')} value={(data.instructors?.pending ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('awaitingInstructorReview')} />
         <MetricCard icon="♫" label={t('publishedCourses')} value={(data.courses?.published ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('visibleToLearners')} />
-        <MetricCard icon="⚑" label={t('openReviewReports')} value={(data.pending_review_reports ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('awaitingModeration')} />
+        <MetricCard icon="⚑" label={t('openReviewReports')} value={(data.pending_review_reports ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('awaitingReview')} />
         <MetricCard icon="◈" label={t('activeEnrollments')} value={(data.enrollments?.active ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('enrollmentsAcrossPlatform')} />
         <MetricCard icon="$" label={t('completedPayments')} value={(data.payments?.completed ?? 0).toLocaleString(i18n.resolvedLanguage)} detail={t('verifiedTransactions')} />
       </section>

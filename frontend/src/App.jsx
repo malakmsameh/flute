@@ -60,7 +60,11 @@ if (path === '/onboarding') return <StudentOnboardingPage />
   if (path === '/admin') return <AdminDashboard />
   if (path.startsWith('/admin/')) {
     const resource = path.split('/')[2]
-    return <AdminResourcePage resource={resource === 'users' ? 'students' : resource} />
+    const adminResource = resource === 'users' ? 'students' : resource
+    if (['courses', 'instructors', 'students', 'categories', 'payments', 'rewards', 'reports'].includes(adminResource)) {
+      return <AdminResourcePage resource={adminResource} />
+    }
+    return <AdminDashboard />
   }
   return <PublicLandingPage />
 }

@@ -347,18 +347,6 @@
 .admin-create-form { display: grid; grid-template-columns: minmax(140px, .8fr) minmax(180px, 1fr) auto; align-items: end; gap: 12px; margin-bottom: 16px; border: 1px solid var(--dash-line); border-radius: 12px; padding: 16px; background: white; }
 .admin-search { display: flex; max-width: 440px; min-height: 42px; align-items: center; gap: 10px; margin-bottom: 16px; border: 1px solid var(--dash-line); border-radius: 9px; padding: 0 12px; background: white; color: var(--dash-muted); }
 .admin-search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--dash-primary); font: inherit; font-size: 12px; }
-.moderation-list { display: grid; gap: 12px; }
-.moderation-card { display: grid; gap: 12px; border: 1px solid var(--dash-line); border-radius: 14px; padding: 18px; background: white; }
-.moderation-card-heading, .moderation-review-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.moderation-card-heading h3 { margin: 0; color: var(--dash-primary); font-family: Georgia, serif; font-size: 18px; }
-.moderation-review { border-inline-start: 3px solid #e8c59d; padding-inline-start: 12px; }
-.moderation-review-meta strong { color: var(--dash-primary); font-size: 12px; }
-.moderation-review-meta span { color: var(--dash-secondary); }
-.moderation-review p { margin: 7px 0 0; color: var(--dash-muted); font-size: 12px; line-height: 1.65; white-space: pre-wrap; }
-.moderation-reason { display: grid; gap: 5px; margin: 0; border-radius: 9px; padding: 11px; background: #fff8f3; font-size: 11px; }
-.moderation-reason dt { color: var(--dash-secondary); font-weight: 700; }
-.moderation-reason dd { margin: 0; color: var(--dash-primary); white-space: pre-wrap; }
-.moderation-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .instructor-summary-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .dashboard-trend-panel { margin-bottom: 26px; }
 .enrollment-trend-bars { display: flex; min-height: 160px; align-items: end; justify-content: space-around; gap: 10px; padding: 14px 4px 0; }
@@ -503,6 +491,5 @@
   .breadcrumb { gap: 6px; font-size: 10px; }
   .review-title-row { flex-wrap: wrap; }
   .admin-shortcuts { grid-template-columns: 1fr; }
-  .moderation-actions .button { flex: 1; }
   .form-card, .lesson-form { padding: 16px; }
 }

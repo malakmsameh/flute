@@ -11,7 +11,7 @@ import {
   deleteAdminCategory,
   fetchAdminResources,
   fetchCourseCategories,
-  moderateReportedReview,
+  resolveReportedReview,
   updateAdminRecord,
 } from '../adminSlice'
 
@@ -24,7 +24,7 @@ const resourceConfig = {
   rewards: { key: 'adminRewards', title: (item) => item.name, subtitle: (item) => item.description || item.criteria, state: () => 'available' },
 }
 
-function ReportRow({ report, saving, onModerate, t }) {
+function ReportRow({ report, saving, onResolve, t }) {
   const course = report.enrollment?.course
   const student = report.enrollment?.user
   return <tr>
@@ -36,8 +36,8 @@ function ReportRow({ report, saving, onModerate, t }) {
     <td>{report.reported_at ? new Date(report.reported_at).toLocaleString() : '—'}</td>
     <td><span className="status-pill status-pending">{t('reportPending')}</span></td>
     <td><div className="admin-resource-actions">
-      <button className="button button-outline" type="button" disabled={saving} onClick={() => void onModerate(report, 'dismiss')}>{t('dismissReport')}</button>
-      <button className="button button-reject" type="button" disabled={saving} onClick={() => void onModerate(report, 'hide')}>{t('hideReview')}</button>
+      <button className="button button-outline" type="button" disabled={saving} onClick={() => void onResolve(report, 'dismiss')}>{t('dismissReport')}</button>
+      <button className="button button-reject" type="button" disabled={saving} onClick={() => void onResolve(report, 'hide')}>{t('hideReview')}</button>
     </div></td>
   </tr>
 }
@@ -73,7 +73,7 @@ export default function AdminResourcePage({ resource }) {
   const pagination = section?.pagination || { current_page: 1, last_page: 1, total: 0 }
   const loading = section?.loading ?? true
   const error = localError || section?.error || ''
-  const isModerationQueue = resource === 'reports' || resource === 'moderation'
+  const isReportsPage = resource === 'reports'
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -142,11 +142,11 @@ export default function AdminResourcePage({ resource }) {
     }
   }
 
-  async function moderate(report, decision) {
+  async function resolveReport(report, decision) {
     setSaving(String(report.id))
     setLocalError('')
     try {
-      await dispatch(moderateReportedReview({ reviewId: report.id, decision })).unwrap()
+      await dispatch(resolveReportedReview({ reviewId: report.id, decision })).unwrap()
       setNotice(t(decision === 'hide' ? 'reviewHiddenNotice' : 'reportDismissedNotice'))
       if (records.length === 1 && page > 1) setPage(page - 1)
       else void dispatch(fetchAdminResources({ resource, page, search }))
@@ -175,22 +175,22 @@ export default function AdminResourcePage({ resource }) {
     return <span className="muted-note">{t('readOnly')}</span>
   }
 
-  const title = resource === 'reports' ? 'adminReports' : resource === 'moderation' ? 'adminModeration' : config?.key || 'adminCourses'
+  const title = isReportsPage ? 'adminReports' : config?.key || 'adminCourses'
 
   return <AdminLayout title={title}>
     <section className="welcome-row">
-      <div><p className="eyebrow">{t('administration')}</p><h1>{t(title)}</h1><p className="page-subtitle">{t(isModerationQueue ? 'reportsSubtitle' : 'adminResourceSubtitle')}</p></div>
+      <div><p className="eyebrow">{t('administration')}</p><h1>{t(title)}</h1><p className="page-subtitle">{t(isReportsPage ? 'reportsSubtitle' : 'adminResourceSubtitle')}</p></div>
       <button className="button button-outline" type="button" onClick={refresh} disabled={loading}>{t('refresh')}</button>
     </section>
     {notice && <p className="notice-banner" role="status">{notice}<button className="icon-button" type="button" aria-label={t('dismiss')} onClick={() => setNotice('')}>×</button></p>}
     {resource === 'categories' && <form className="admin-create-form" onSubmit={createCategory}><label className="field"><span>{t('categoryName')}</span><input required value={categoryName} onChange={(event) => setCategoryName(event.target.value)} /></label><label className="field"><span>{t('description')}</span><input value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)} /></label><button className="button button-primary" type="submit" disabled={saving === 'new'}>{t('createCategory')}</button></form>}
-    <label className="admin-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder={t(isModerationQueue ? 'searchReports' : 'searchRecords')} /></label>
+    <label className="admin-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder={t(isReportsPage ? 'searchReports' : 'searchRecords')} /></label>
     {error && <div className="error-panel" role="alert"><span>{error}</span><button className="button button-outline" onClick={refresh} type="button">{t('tryAgain')}</button></div>}
-    {loading ? <div className="loading-panel" role="status">{t(isModerationQueue ? 'loadingReports' : 'loadingRecords')}</div>
-      : !error && filtered.length === 0 ? <div className="empty-panel compact-empty"><h3>{t(isModerationQueue ? 'noPendingReports' : 'noRecords')}</h3></div>
-        : !error && isModerationQueue ? <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table admin-report-table">
+    {loading ? <div className="loading-panel" role="status">{t(isReportsPage ? 'loadingReports' : 'loadingRecords')}</div>
+      : !error && filtered.length === 0 ? <div className="empty-panel compact-empty"><h3>{t(isReportsPage ? 'noPendingReports' : 'noRecords')}</h3></div>
+        : !error && isReportsPage ? <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table admin-report-table">
           <thead><tr><th scope="col">{t('course')}</th><th scope="col">{t('student')}</th><th scope="col">{t('ratingOutOfFive')}</th><th scope="col">{t('reviewText')}</th><th scope="col">{t('reportReason')}</th><th scope="col">{t('reportDate')}</th><th scope="col">{t('courseStatus')}</th><th scope="col">{t('actions')}</th></tr></thead>
-          <tbody>{filtered.map((report) => <ReportRow key={report.id} report={report} saving={saving === String(report.id)} onModerate={moderate} t={t} />)}</tbody>
+          <tbody>{filtered.map((report) => <ReportRow key={report.id} report={report} saving={saving === String(report.id)} onResolve={resolveReport} t={t} />)}</tbody>
         </table></div>
           : !error && <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table">
             <thead><tr><th scope="col">{t('record')}</th><th scope="col">{t('details')}</th><th scope="col">{t('additionalDetails')}</th><th scope="col">{t('courseStatus')}</th><th scope="col">{t('actions')}</th></tr></thead>
