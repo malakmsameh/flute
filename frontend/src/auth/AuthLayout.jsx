@@ -1,22 +1,24 @@
 import './RegisterPage.css'
+import AuthNavigation from './AuthNavigation'
+import { useTranslation } from 'react-i18next'
+import WattarLogo from '../components/WattarLogo'
 
 export default function AuthLayout({ title, children }) {
+  const { t } = useTranslation()
   return (
-    <div className="auth-register-page" dir="ltr" lang="en">
+    <div className="auth-register-page">
+      <AuthNavigation />
       <aside className="poster">
-        <a className="logo" href="/" aria-label="WATTAR home">
-          <span className="mark" aria-hidden="true"><i /><i /><i /><i /></span>
-          WATTAR <span className="auth-arabic" lang="ar" dir="rtl">وتّر</span>
-        </a>
-        <small>The music learning studio</small>
-        <div className="slogan">Learn it.<br />Play it.<br />Make it yours.</div>
+        <WattarLogo className="logo" label={t('brandHome')} />
+        <small>{t('authTagline')}</small>
+        <div className="slogan">{t('authSloganOne')}<br />{t('authSloganTwo')}<br />{t('authSloganThree')}</div>
         <div className="auth-record" aria-hidden="true" />
       </aside>
       <main className="register-main">
         <h1>{title}</h1>
         {children}
-        <nav aria-label="Return to home">
-          <a className="btn" href="/">← Back to home</a>
+        <nav aria-label={t('returnToHome')}>
+          <a className="btn" href="/">← {t('backToHome')}</a>
         </nav>
       </main>
     </div>

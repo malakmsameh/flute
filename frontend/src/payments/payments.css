@@ -1,0 +1,15 @@
+.payment-checkout-page { display:grid; gap:18px; }
+.payment-checkout-page > header h1 { margin:6px 0; color:var(--wattar-text); font-family:Inter,Vazirmatn,sans-serif; font-size:clamp(30px,4vw,44px); }
+.payment-checkout-page > header > p:last-child { color:var(--wattar-muted); }
+.payment-checkout-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr); align-items:start; gap:18px; }
+.payment-course-card,.payment-summary-card { display:grid; gap:15px; min-width:0; border:1px solid var(--wattar-line); border-radius:14px; padding:18px; background:var(--wattar-panel); }
+.payment-course-card { grid-template-columns:minmax(140px,240px) minmax(0,1fr); align-items:center; }
+.payment-course-card > img,.payment-course-art { display:block; width:100%; min-height:150px; border-radius:10px; object-fit:cover; }
+.payment-course-card h2,.payment-summary-card h2 { margin:4px 0; color:var(--wattar-text); overflow-wrap:anywhere; }
+.payment-course-card p { color:var(--wattar-muted); }
+.payment-summary-card > div { display:flex; justify-content:space-between; gap:14px; color:var(--wattar-muted); }
+.payment-summary-card > div strong { color:var(--wattar-text); white-space:nowrap; }
+.payment-summary-card hr { width:100%; border:0; border-top:1px solid var(--wattar-line); }
+.payment-provider-note { border-radius:9px; padding:12px; color:var(--wattar-text); background:var(--wattar-rail); line-height:1.6; }
+.payment-summary-card .student-button { width:100%; }
+@media(max-width:760px) { .payment-checkout-layout { grid-template-columns:1fr; } .payment-course-card { grid-template-columns:1fr; } .payment-course-card > img,.payment-course-art { min-height:190px; } }

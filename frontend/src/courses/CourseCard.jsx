@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import CourseArtwork from './CourseArtwork'
 
 export default function CourseCard({ course }) {
   const { t, i18n } = useTranslation()
@@ -15,7 +16,7 @@ export default function CourseCard({ course }) {
       <a className="catalog-card-link" href={`/courses/${course.id}`}>
         {thumbnail
           ? <img className="catalog-card-image" src={thumbnail} alt="" loading="lazy" />
-          : <div className="catalog-card-placeholder" aria-hidden="true">♫</div>}
+          : <CourseArtwork course={course} className="catalog-card-image" />}
         <div className="catalog-card-body">
           <span className="catalog-tag">{categoryName}</span>
           <h3>{course.title}</h3>

@@ -8,6 +8,7 @@
 }
 
 .site-header {
+  position: relative;
   min-height: 92px;
   display: flex;
   align-items: center;
@@ -17,26 +18,7 @@
 }
 
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  font-family: var(--serif);
-  font-size: 23px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.brand-mark {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--green);
-  color: var(--cream);
-  font-family: var(--sans);
-  font-size: 23px;
+  font-size: 22px;
 }
 
 .main-nav {
@@ -54,6 +36,10 @@
 .main-nav a:hover,
 .main-nav a:focus-visible {
   color: var(--green);
+}
+
+.site-menu-toggle {
+  display: none;
 }
 
 .language-switch {
@@ -79,10 +65,10 @@
 
 .sync-error {
   margin-block: 16px 0;
-  border-inline-start: 3px solid #a34a30;
+  border-inline-start: 3px solid var(--wattar-error);
   padding: 10px 14px;
-  color: #813a25;
-  background: #fae9df;
+  color: var(--wattar-error);
+  background: var(--wattar-error-bg);
   font-size: 14px;
 }
 
@@ -144,10 +130,11 @@ h1 {
   min-height: 52px;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border: 1px solid transparent;
+  border-radius: 9px;
   padding-inline: 24px;
-  background: var(--green);
-  color: white;
+  background: var(--lime);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -157,6 +144,7 @@ h1 {
 .primary-link:hover {
   transform: translateY(-2px);
   background: var(--green-dark);
+  color: white;
 }
 
 .hero-art {
@@ -165,8 +153,8 @@ h1 {
   min-height: 380px;
   place-items: center;
   overflow: hidden;
-  border-radius: 48% 48% 8px 8px;
-  background: var(--art-bg);
+  border-radius: 18px;
+  background: var(--lime);
 }
 
 .record {
@@ -174,11 +162,10 @@ h1 {
   width: clamp(220px, 27vw, 330px);
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid rgb(244 237 217 / 25%);
+  border: 1px solid rgb(245 246 236 / 15%);
   border-radius: 50%;
   background:
-    radial-gradient(circle, transparent 0 27%, rgb(244 237 217 / 10%) 27.3% 27.6%, transparent 27.9% 38%, rgb(244 237 217 / 10%) 38.3% 38.6%, transparent 38.9% 50%, rgb(244 237 217 / 10%) 50.3% 50.6%, transparent 50.9%),
-    #203d35;
+    repeating-radial-gradient(circle, #242c27 0 2px, #353e37 3px 5px);
   box-shadow: 0 28px 55px rgb(22 35 30 / 25%);
 }
 
@@ -187,10 +174,10 @@ h1 {
   width: 31%;
   aspect-ratio: 1;
   place-items: center;
-  border: 8px solid #d88a55;
+  border: 8px solid var(--lime);
   border-radius: 50%;
-  background: var(--cream);
-  color: var(--green-dark);
+  background: var(--ink);
+  color: var(--lime);
   font-family: var(--serif);
   font-size: 13px;
   font-weight: 700;
@@ -200,7 +187,7 @@ h1 {
 .music-note {
   position: absolute;
   z-index: 1;
-  color: #d98b59;
+  color: var(--green);
   font-family: var(--serif);
   line-height: 1;
 }
@@ -223,7 +210,7 @@ h1 {
   position: absolute;
   inset-inline-end: 16px;
   bottom: 18px;
-  color: rgb(255 255 255 / 73%);
+  color: var(--ink);
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -300,27 +287,71 @@ h2 {
   font-size: 12px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 850px) {
   .site-shell {
     width: min(100% - 36px, 560px);
   }
 
   .site-header {
     min-height: 76px;
-    gap: 12px;
+    gap: 9px;
   }
 
   .brand {
     font-size: 19px;
   }
 
-  .brand-mark {
-    width: 34px;
-    height: 34px;
-  }
-
   .main-nav {
     display: none;
+  }
+
+  .site-menu-toggle {
+    display: inline-flex;
+    min-height: 40px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 0 9px;
+    background: var(--card);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .site-menu-toggle > span:first-child {
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .main-nav.main-nav-open {
+    position: absolute;
+    z-index: 10;
+    inset-block-start: calc(100% + 8px);
+    inset-inline: 0;
+    display: grid;
+    gap: 2px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px;
+    background: var(--card);
+    box-shadow: 0 14px 32px rgb(22 35 30 / 14%);
+  }
+
+  .main-nav.main-nav-open a {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    padding-inline: 12px;
+  }
+
+  .main-nav.main-nav-open a:hover,
+  .main-nav.main-nav-open a:focus-visible {
+    background: var(--rail);
   }
 
   .language-switch {
@@ -368,5 +399,39 @@ h2 {
   .site-footer {
     flex-direction: column;
     gap: 6px;
+  }
+}
+
+@media (max-width: 360px) {
+  .site-header {
+    gap: 4px;
+  }
+
+  .brand {
+    gap: 6px;
+    font-size: 17px;
+  }
+
+  .brand .wattar-logo-arabic { display: none; }
+
+  .site-menu-toggle > span:last-child {
+    display: none;
+  }
+
+  .site-menu-toggle {
+    width: 40px;
+    padding: 0;
+  }
+
+  .site-header > .language-switch {
+    gap: 5px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .site-header > .wattar-theme-toggle {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
   }
 }

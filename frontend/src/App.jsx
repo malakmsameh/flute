@@ -20,7 +20,10 @@ import AccountLoginPage from './auth/StudentLoginPage'
 import StudentOnboardingPage from './auth/StudentOnboardingPage'
 import StudentAccountActions from './auth/StudentAccountActions'
 import StudentCoursesLink from './auth/StudentCoursesLink'
+import ThemeToggle from './components/ThemeToggle'
+import WattarLogo from './components/WattarLogo'
 import InstructorSettingsPage from './instructor/pages/InstructorSettingsPage'
+import PasswordRecoveryPage from './auth/PasswordRecoveryPage'
 import './App.css'
 import './dashboard.css'
 
@@ -50,6 +53,8 @@ function App() {
   const courseDetailsMatch = path.match(/^\/courses\/(\d+)$/)
   //dana register : Show the student registration page.
   if (path === '/register') return <RegisterPage />
+  if (path === '/forgot-password') return <PasswordRecoveryPage />
+  if (path === '/reset-password') return <PasswordRecoveryPage reset />
   // Show the instructor registration page.
 if (path === '/register/instructor') return <InstructorRegisterPage />
 // Show the student login page.
@@ -82,6 +87,7 @@ if (path === '/onboarding') return <StudentOnboardingPage />
 function LandingPage() {
   const { t } = useTranslation()
   const locale = i18n.resolvedLanguage || 'ar'
+  const [menuOpen, setMenuOpen] = useState(false)
   const [syncError, setSyncError] = useState(false)
   const features = t('features', { returnObjects: true })
 
@@ -164,18 +170,30 @@ function LandingPage() {
   return (
     <main className="site-shell">
       <header className="site-header">
-        <a className="brand" href="/" aria-label={t('brandHome')}>
-          <span className="brand-mark" aria-hidden="true">♪</span>
-          <span>{t('brand')}</span>
-        </a>
-        <nav className="main-nav" aria-label={t('mainNavigation')}>
-          <a href="/courses">{t('coursesNav')}</a>
-          <a href="#how-it-works">{t('howItWorksNav')}</a>
-          <a href="/instructor">{t('instructorDashboard')}</a>
-          <a href="/admin">{t('adminDashboard')}</a>
-          <a href="/student">{t('studentWorkspace')}</a>
-          <a href="/instructor/login">{t('instructorSignIn')}</a>
-          <a href="/admin/login">{t('adminSignIn')}</a>
+        <WattarLogo className="brand" label={t('brandHome')} />
+        <button
+          className="site-menu-toggle"
+          type="button"
+          aria-expanded={menuOpen}
+          aria-controls="site-main-nav"
+          aria-label={menuOpen ? t('closeMenu') : t('openMenu')}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span aria-hidden="true">{menuOpen ? '×' : '☰'}</span>
+          <span>{t('menu')}</span>
+        </button>
+        <nav
+          className={`main-nav${menuOpen ? ' main-nav-open' : ''}`}
+          id="site-main-nav"
+          aria-label={t('mainNavigation')}
+        >
+          <a href="/courses" onClick={() => setMenuOpen(false)}>{t('coursesNav')}</a>
+          <a href="#how-it-works" onClick={() => setMenuOpen(false)}>{t('howItWorksNav')}</a>
+          <a href="/instructor" onClick={() => setMenuOpen(false)}>{t('instructorDashboard')}</a>
+          <a href="/admin" onClick={() => setMenuOpen(false)}>{t('adminDashboard')}</a>
+          <a href="/student" onClick={() => setMenuOpen(false)}>{t('studentWorkspace')}</a>
+          <a href="/instructor/login" onClick={() => setMenuOpen(false)}>{t('instructorSignIn')}</a>
+          <a href="/admin/login" onClick={() => setMenuOpen(false)}>{t('adminSignIn')}</a>
         </nav>
         <button
           className="language-switch"
@@ -186,6 +204,7 @@ function LandingPage() {
           <span aria-hidden="true">文</span>
           {locale === 'ar' ? t('english') : t('arabic')}
         </button>
+        <ThemeToggle />
       </header>
       <StudentAccountActions showSignIn />
 

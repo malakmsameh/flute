@@ -12,23 +12,146 @@
 }
 
 .home-discovery .catalog-card {
-  border-color: #dbe1d1;
-  background: #fff;
-  color: #18211c;
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
 }
 
 .home-discovery .catalog-tag {
-  background: #e9ece0;
-  color: #42640a;
+  background: var(--rail);
+  color: var(--green);
 }
 
 .home-discovery .catalog-card-body p,
 .home-discovery .catalog-card-body small {
-  color: #506056;
+  color: var(--muted);
 }
 
 .home-discovery .catalog-view-link {
-  color: #42640a;
+  color: var(--green);
+}
+
+.wattar-course-art {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #bbd8c7;
+  background-image: repeating-linear-gradient(transparent 0 22px, rgb(36 57 43 / 14%) 22px 23px);
+}
+
+.wattar-course-art::before,
+.wattar-course-art::after,
+.wattar-art-lines,
+.wattar-art-pattern {
+  position: absolute;
+  display: block;
+  content: '';
+}
+
+.wattar-art-lines {
+  inset: 0 auto 0 26%;
+  width: 82%;
+  transform: skewX(-20deg);
+  background: repeating-linear-gradient(90deg, #214a3d 0 1px, #f6f7eb 1px 26px, #214a3d 26px 27px, transparent 27px 29px, #214a3d 29px 30px, #e5efdf 30px 55px, #214a3d 55px 56px, transparent 56px 58px);
+}
+
+.wattar-course-art.art-strings {
+  background-color: #d9c1eb;
+  background-image: none;
+}
+
+.wattar-course-art.art-strings .wattar-art-lines {
+  inset-inline-start: 7%;
+  width: 100%;
+  transform: skewX(-24deg);
+  background: repeating-linear-gradient(90deg, #422951 0 2px, transparent 2px 30px);
+}
+
+.wattar-course-art.art-strings::before {
+  inset: 14% auto auto 0;
+  width: 120%;
+  height: 75%;
+  transform: rotate(12deg);
+  background: repeating-linear-gradient(#f4e3ff 0 2px, transparent 2px 22px);
+}
+
+.wattar-course-art.art-keys {
+  background-color: #bbd8c7;
+}
+
+.wattar-course-art.art-keys .wattar-art-lines {
+  inset-inline-start: 23%;
+}
+
+.wattar-course-art.art-keys::before {
+  inset: 0 auto auto 32%;
+  width: 44%;
+  height: 42%;
+  background: repeating-linear-gradient(90deg, #174c3c 0 12px, transparent 12px 26px);
+}
+
+.wattar-course-art.art-rhythm {
+  background-color: #f5c6a3;
+  background-image: none;
+}
+
+.wattar-course-art.art-rhythm .wattar-art-pattern {
+  inset: 13% auto auto 8%;
+  width: 90%;
+  height: 78%;
+  background: repeating-linear-gradient(90deg, transparent 0 12%, #a96347 12% 14%, transparent 14% 20%), repeating-linear-gradient(0deg, transparent 0 28%, #a96347 28% 32%, transparent 32% 40%);
+  opacity: .9;
+}
+
+.wattar-course-art.art-rhythm::before {
+  inset: 20% auto auto 17%;
+  width: 14%;
+  aspect-ratio: 1;
+  border: 8px solid #ffe4ca;
+  border-radius: 50%;
+  background: #a96347;
+  box-shadow: 140px 26px 0 -4px #a96347, 140px 26px 0 4px #ffe4ca;
+}
+
+.wattar-course-art.art-theory {
+  background-color: #e9ece0;
+  background-image: repeating-linear-gradient(transparent 0 18px, #77952b38 18px 19px);
+}
+
+.wattar-course-art.art-theory .wattar-art-lines {
+  inset-inline-start: 12%;
+  width: 76%;
+  transform: none;
+  background: radial-gradient(ellipse at 20% 22%, #42640a 0 5%, transparent 5.5%), radial-gradient(ellipse at 60% 46%, #42640a 0 5%, transparent 5.5%), radial-gradient(ellipse at 82% 65%, #42640a 0 5%, transparent 5.5%);
+}
+
+.wattar-art-label {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  inset-inline-start: 12px;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  border-radius: 5px;
+  padding: 5px 8px;
+  background: #17271f;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-detail-art {
+  min-height: 300px;
+  border-radius: 10px;
+}
+
+.course-detail-art .wattar-art-label {
+  top: 20px;
+  inset-inline-start: 20px;
+  font-size: 12px;
 }
 
 .course-section-heading {

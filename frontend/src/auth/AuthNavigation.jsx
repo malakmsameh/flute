@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import CourseLanguageSwitch from '../courses/CourseLanguageSwitch'
+import ThemeToggle from '../components/ThemeToggle'
+import WattarLogo from '../components/WattarLogo'
 import './auth-pages.css'
 
 export default function AuthNavigation() {
@@ -7,15 +9,13 @@ export default function AuthNavigation() {
 
   return (
     <header className="auth-top-navigation">
-      <a className="auth-top-brand" href="/" aria-label={t('brandHome')}>
-        <span className="auth-top-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-        <strong>WATTAR</strong><small lang="ar">وتر</small>
-      </a>
+      <WattarLogo className="auth-top-brand" label={t('brandHome')} />
       <nav aria-label={t('mainNavigation')}>
         <a href="/">{t('home')}</a>
         <a href="/courses">{t('coursesNav')}</a>
       </nav>
       <CourseLanguageSwitch />
+      <ThemeToggle />
     </header>
   )
 }

@@ -3,9 +3,9 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { enrollInCourse, fetchCoursePage } from './coursePageSlice'
 import StudentCourseLayout from './StudentCourseLayout'
-import { apiRequest } from '../api/client'
 import CourseReviewPanel from './CourseReviewPanel'
 import CourseChat from '../chat/CourseChat'
+import CourseArtwork from './CourseArtwork'
 import './discovery.css'
 
 export default function CourseDetailsPage({ courseId }) {
@@ -15,7 +15,6 @@ export default function CourseDetailsPage({ courseId }) {
   const { course, student, enrollment, loading, enrolling, loadError, enrollError, notice } =
     useSelector((state) => state.coursePage)
   const [localNotice, setLocalNotice] = useState('')
-  const [buying, setBuying] = useState(false)
   const lessons = course?.lessons || []
 
   useEffect(() => {
@@ -29,15 +28,7 @@ export default function CourseDetailsPage({ courseId }) {
       return
     }
     if (Number(course.price) > 0) {
-      if (buying) return
-      setBuying(true)
-      try {
-        const response = await apiRequest('/api/v1/courses/' + course.id + '/checkout', { method: 'POST' })
-        window.location.assign(response.data.url)
-      } catch {
-        setLocalNotice(t('pay.error'))
-        setBuying(false)
-      }
+      window.location.assign(`/student/checkout/${course.id}`)
       return
     }
     await dispatch(enrollInCourse(course.id))
@@ -62,7 +53,7 @@ export default function CourseDetailsPage({ courseId }) {
   const canEnroll = !enrollment || enrollment.status === 'pending'
   let purchaseLabel = 'enrollFreeCourse'
   if (Number(course.price) > 0) purchaseLabel = 'continueToCheckout'
-  if (enrolling || buying) purchaseLabel = 'student.loading'
+  if (enrolling) purchaseLabel = 'student.loading'
   const instructor = course.instructor || {}
 
   return (
@@ -79,7 +70,7 @@ export default function CourseDetailsPage({ courseId }) {
         <div className="course-detail-main">
           {course.thumbnail
             ? <img className="course-detail-image" src={course.thumbnail} alt="" />
-            : <div className="course-detail-placeholder" aria-hidden="true">♫</div>}
+            : <CourseArtwork course={course} className="course-detail-art" />}
 
           <section className="detail-section">
             <p className="eyebrow">{t('aboutCourse')}</p>
@@ -125,9 +116,12 @@ export default function CourseDetailsPage({ courseId }) {
               </div>
             </div>
             {canEnroll && (
-              <button className="primary-link" type="button" disabled={buying || enrolling} onClick={enroll}>
-                {t(purchaseLabel)}
-              </button>
+              <>
+                <button className="primary-link" type="button" disabled={enrolling} onClick={enroll}>
+                  {t(purchaseLabel)}
+                </button>
+                {Number(course.price) > 0 && <p className="paid-enrollment-help">{t('paidEnrollmentHelp')}</p>}
+              </>
             )}
             {!canEnroll && <p className="enrollment-status" role="status">{t('alreadyEnrolled')}</p>}
             {(localNotice || notice) && (

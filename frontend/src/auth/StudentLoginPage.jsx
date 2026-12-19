@@ -4,8 +4,10 @@ import { persistor } from '../store'
 import { loginAccount } from './authSlice'
 import { fetchStudentPreferences } from './preferencesSlice'
 import AuthLayout from './AuthLayout'
+import { useTranslation } from 'react-i18next'
 
 export default function AccountLoginPage({ role = 'student', workspace = false }) {
+  const { t } = useTranslation()
   const instructor = role === 'instructor'
   const dispatch = useDispatch()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -52,19 +54,19 @@ export default function AccountLoginPage({ role = 'student', workspace = false }
   }
 
   return (
-    <AuthLayout title={instructor ? 'Instructor sign in' : 'Student sign in'}>
-      <p className="auth-description">{instructor ? 'Open your teaching dashboard.' : 'Pick up where you left off.'}</p>
+    <AuthLayout title={t(instructor ? 'instructorLoginTitle' : 'studentLoginTitle')}>
+      <p className="auth-description">{t(instructor ? 'instructorLoginDescription' : 'studentLoginDescription')}</p>
 
-      <nav className="row auth-roles" aria-label="Sign in as">
-        <a href="/login" aria-current={!instructor ? 'page' : undefined} className={instructor ? 'btn' : 'btn primary'}>Student</a>
-        <a href="/instructor/login" aria-current={instructor ? 'page' : undefined} className={instructor ? 'btn primary' : 'btn'}>Instructor</a>
+      <nav className="row auth-roles" aria-label={t('signInAs')}>
+        <a href="/login" aria-current={!instructor ? 'page' : undefined} className={instructor ? 'btn' : 'btn primary'}>{t('accountRole_student')}</a>
+        <a href="/instructor/login" aria-current={instructor ? 'page' : undefined} className={instructor ? 'btn primary' : 'btn'}>{t('accountRole_instructor')}</a>
       </nav>
 
       <form onSubmit={handleSubmit}>
         {error && <p className="auth-alert" role="alert">{error}</p>}
 
         <label>
-          <small>Email address</small>
+          <small>{t('email')}</small>
           <input
             autoComplete="email"
             name="email"
@@ -74,7 +76,7 @@ export default function AccountLoginPage({ role = 'student', workspace = false }
         </label>
 
         <label>
-          <small>Password</small>
+          <small>{t('password')}</small>
           <input
             autoComplete="current-password"
             name="password"
@@ -83,19 +85,17 @@ export default function AccountLoginPage({ role = 'student', workspace = false }
           />
         </label>
 
-        <a className="btn" href="/forgot-password">
-          Reset password
-        </a>
+        <a className="btn auth-reset-link" href="/forgot-password">{t('forgotPasswordLink')}</a>
 
         <div style={{ height: 22 }} />
 
         <button className="btn primary" disabled={isSubmitting} type="submit">
-          {isSubmitting ? 'Signing in...' : 'Sign in →'}
+          {isSubmitting ? t('signingIn') : `${t('signIn')} →`}
         </button>
       </form>
 
       <a className="btn" href={instructor ? '/register/instructor' : '/register'}>
-        Create an account
+        {t('createAccount')}
       </a>
     </AuthLayout>
   )

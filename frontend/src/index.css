@@ -1,20 +1,97 @@
 :root {
+  --wattar-bg: #f3f4eb;
+  --wattar-rail: #e9ece0;
+  --wattar-panel: #ffffff;
+  --wattar-text: #18211c;
+  --wattar-muted: #506056;
+  --wattar-line: #dbe1d1;
+  --wattar-subtle: #e8efd6;
+  --wattar-green: #42640a;
+  --wattar-green-dark: #304b05;
+  --wattar-lime: #dffb65;
+  --wattar-purple: #e9e3f5;
+  --wattar-violet: #574184;
+  --wattar-error: #933021;
+  --wattar-error-bg: #ffe2db;
+  --wattar-success: #315b35;
+  --wattar-success-bg: #e0efd1;
+  --wattar-warning: #8a5b17;
+  --wattar-warning-bg: #fff0d8;
+  --wattar-focus: #574184;
+  --wattar-shadow: 0 12px 34px rgb(24 33 28 / 8%);
+  --sans: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
+  --serif: var(--sans);
   font-family: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
-  color: #001f34;
-  background: #fff8f3;
+  color: var(--wattar-text);
+  background: var(--wattar-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --cream: #fff8f3;
-  --ink: #001f34;
-  --muted: #667580;
-  --green: #001f34;
-  --green-dark: #00314f;
-  --terracotta: #8e4e00;
-  --line: #f0e5dc;
-  --card: #ffffff;
-  --art-bg: #f7e5d2;
+  --cream: var(--wattar-bg);
+  --ink: var(--wattar-text);
+  --muted: var(--wattar-muted);
+  --green: var(--wattar-green);
+  --green-dark: var(--wattar-green-dark);
+  --terracotta: var(--wattar-green);
+  --line: var(--wattar-line);
+  --card: var(--wattar-panel);
+  --art-bg: var(--wattar-rail);
+  --rail: var(--wattar-rail);
+  --lime: var(--wattar-lime);
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('./auth/wattar-inter.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Vazirmatn;
+  src: url('./assets/wattar-arabic.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --wattar-bg: #101414;
+  --wattar-rail: #141a1a;
+  --wattar-panel: #1b2222;
+  --wattar-text: #f5f6ec;
+  --wattar-muted: #a4b2aa;
+  --wattar-line: #2b3434;
+  --wattar-subtle: #293425;
+  --wattar-green: #dffb65;
+  --wattar-green-dark: #c9ed43;
+  --wattar-lime: #dffb65;
+  --wattar-purple: #242136;
+  --wattar-violet: #d7c5fc;
+  --wattar-error: #ffb7a6;
+  --wattar-error-bg: #4b2c2c;
+  --wattar-success: #b8dfb9;
+  --wattar-success-bg: #263a2c;
+  --wattar-warning: #f0c889;
+  --wattar-warning-bg: #3b3321;
+  --wattar-focus: #d7c5fc;
+  --wattar-shadow: 0 12px 34px rgb(0 0 0 / 22%);
+  --cream: var(--wattar-bg);
+  --ink: var(--wattar-text);
+  --muted: var(--wattar-muted);
+  --green: var(--wattar-green);
+  --green-dark: var(--wattar-green-dark);
+  --terracotta: var(--wattar-green);
+  --line: var(--wattar-line);
+  --card: var(--wattar-panel);
+  --art-bg: #26352e;
+  --rail: var(--wattar-rail);
+  --lime: var(--wattar-lime);
+  background: var(--wattar-bg);
+  color: var(--wattar-text);
 }
 
 * {
@@ -22,14 +99,14 @@
 }
 
 html {
-  min-width: 320px;
   scroll-behavior: smooth;
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  background: var(--cream);
+  color: var(--ink);
 }
 
 button,
@@ -41,18 +118,74 @@ textarea {
 }
 
 button:focus-visible,
-a:focus-visible {
-  outline: 3px solid #8e4e00;
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--wattar-focus);
   outline-offset: 3px;
 }
 
 ::selection {
-  color: white;
-  background: #001f34;
+  color: var(--wattar-text);
+  background: var(--wattar-lime);
 }
 
+.wattar-logo {
+  display: inline-flex;
+  min-width: max-content;
+  align-items: center;
+  gap: 9px;
+  color: var(--wattar-text);
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-decoration: none;
+}
+
+.wattar-logo-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  color: var(--wattar-green);
+}
+
+.wattar-logo-mark i {
+  width: 4px;
+  height: 11px;
+  border-radius: 4px;
+  background: currentColor;
+}
+
+.wattar-logo-mark i:nth-child(2) { height: 24px; }
+.wattar-logo-mark i:nth-child(3) { height: 17px; }
+.wattar-logo-mark i:last-child { height: 8px; }
+
+.wattar-logo-word { font: inherit; letter-spacing: .04em; }
+.wattar-logo-arabic { align-self: flex-end; color: var(--wattar-muted); font-size: 11px; font-weight: 600; }
+
+[data-theme='dark'] .wattar-logo-arabic { color: var(--wattar-text); }
+
 [dir="rtl"] body {
-  font-family: Tahoma, Arial, sans-serif;
+  font-family: Vazirmatn, Inter, Tahoma, Arial, sans-serif;
+}
+
+[dir="rtl"] .workspace-shell,
+[dir="rtl"] .student-course-app,
+[dir="rtl"] .auth-register-page,
+[dir="rtl"] .wattar-login-page {
+  font-family: Vazirmatn, Inter, Tahoma, Arial, sans-serif;
+}
+
+[dir="rtl"] .workspace-shell h1,
+[dir="rtl"] .workspace-shell h2,
+[dir="rtl"] .workspace-shell h3,
+[dir="rtl"] .dashboard-app h1,
+[dir="rtl"] .dashboard-app h2,
+[dir="rtl"] .dashboard-app h3 {
+  font-family: Vazirmatn, Inter, Tahoma, Arial, sans-serif;
 }
 
 [dir="rtl"] .eyebrow {

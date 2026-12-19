@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import PracticeKit from './PracticeKit'
 import Piano from './Piano'
+import WattarLogo from '../components/WattarLogo'
 import './learning.css'
 
 async function api(path, method = 'GET', body) {
@@ -140,9 +141,7 @@ export default function Learning({ courseId, editing }) {
   return (
     <div className="learning" dir="ltr">
       <header>
-        <a href="/" className="brand">
-          <b>▮▥▮</b> WATTAR <small lang="ar">وتّر</small>
-        </a>
+        <WattarLogo className="brand" />
         <span>{editing ? 'Instructor workspace' : 'My learning'}</span>
         {data.can_manage && (
           <a href={'/' + course + (editing ? '/learn' : '/lessons/edit')}>

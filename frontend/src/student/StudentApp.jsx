@@ -12,6 +12,9 @@ import AttemptHistory from './components/AttemptHistory'
 import PaymentsPage from '../payments/PaymentsPage'
 import MyCertificatesPage from '../certificates/pages/MyCertificatesPage'
 import StudentProfilePage from './pages/StudentProfilePage'
+import StudentRewardsPage from './pages/StudentRewardsPage'
+import PracticeLabPage from './pages/PracticeLabPage'
+import PaymentCheckoutPage from '../payments/PaymentCheckoutPage'
 import './student.css'
 
 export function StudentLanguageButton() {
@@ -94,8 +97,11 @@ export default function StudentApp({ path }) {
   if (section === 'payments') page = <PaymentsPage paymentId={id} />
   if (section === 'certificates') page = <MyCertificatesPage studentId={account.id} />
   if (section === 'profile') page = <StudentProfilePage />
+  if (section === 'rewards') page = <StudentRewardsPage studentId={account.id} />
+  if (section === 'practice') page = <PracticeLabPage />
+  if (section === 'checkout' && id) page = <PaymentCheckoutPage courseId={id} />
 
-  const layoutPage = section === 'history' || section === 'certificates' || section === 'profile' || section === 'payments'
+  const layoutPage = section === 'history' || section === 'certificates' || section === 'profile' || section === 'payments' || section === 'rewards' || section === 'practice' || section === 'checkout'
     ? section
     : 'learning'
 

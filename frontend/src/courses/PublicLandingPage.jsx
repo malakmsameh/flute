@@ -4,6 +4,7 @@ import { apiRequest } from '../api/client'
 import i18n, { isLocale, saveLocale } from '../i18n'
 import CourseLanguageSwitch from './CourseLanguageSwitch'
 import HomeDiscovery from './HomeDiscovery'
+import WattarLogo from '../components/WattarLogo'
 import './public-landing.css'
 
 export default function PublicLandingPage() {
@@ -52,11 +53,7 @@ export default function PublicLandingPage() {
   return (
     <main className="public-landing">
       <header className="public-header">
-        <a className="public-brand" href="/" aria-label={t('brandHome')}>
-          <span className="public-brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-          <strong>WATTAR</strong>
-          <small lang="ar">وتّر</small>
-        </a>
+        <WattarLogo className="public-brand" label={t('brandHome')} />
         <nav className="public-navigation" aria-label={t('mainNavigation')}>
           <a href="/courses">{t('coursesNav')}</a>
           <a href="#how-it-works">{t('howItWorksNav')}</a>

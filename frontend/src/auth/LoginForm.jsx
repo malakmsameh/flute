@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../api/client'
 import AuthNavigation from './AuthNavigation'
+import WattarLogo from '../components/WattarLogo'
 import './auth-pages.css'
 
 export default function LoginForm({ role }) {
@@ -47,7 +48,7 @@ export default function LoginForm({ role }) {
       <AuthNavigation />
       <main className="login-shell">
       <section className="login-art-panel">
-        <a className="login-brand" href="/">♫ <span>{t('brand')}</span></a>
+        <WattarLogo className="login-brand" label={t('brandHome')} />
         <div className="login-art-copy"><span className="login-art-note">♫</span><p>{t('loginArtEyebrow')}</p><h1>{t(titleKey)}</h1><span className="login-art-line" /></div>
         <p className="login-art-footer">{t('loginArtFooter')}</p>
       </section>

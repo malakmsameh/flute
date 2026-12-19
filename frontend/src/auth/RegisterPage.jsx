@@ -29,8 +29,8 @@ async function handleSubmit(event) {
 }
 
   return (
-    <AuthLayout title="Start your music journey.">
-      <p className="auth-description">Choose your role and create your WATTAR profile.</p>
+    <AuthLayout title={t('studentRegisterTitle')}>
+      <p className="auth-description">{t('studentRegisterDescription')}</p>
 
         <AuthRoleLinks active="student" />
 

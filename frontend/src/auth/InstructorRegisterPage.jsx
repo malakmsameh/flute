@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { apiRequest } from '../api/client'
 import InstructorPending from './InstructorPending'
 import AuthLayout from './AuthLayout'
 import AuthRoleLinks from './AuthRoleLinks'
 
 export default function InstructorRegisterPage() {
+  const { t } = useTranslation()
   const [submitting, setSubmitting] = useState(false)
   const [application, setApplication] = useState(null)
   const [error, setError] = useState('')
@@ -16,7 +18,7 @@ export default function InstructorRegisterPage() {
     // FormData sends the certificate and the form fields together.
     const body = new FormData(event.currentTarget)
     if (body.get('certificate').size > 5 * 1024 * 1024) {
-      setError('Choose a certificate up to 5 MB.')
+      setError(t('certificateSizeError'))
       return
     }
 
@@ -26,7 +28,7 @@ export default function InstructorRegisterPage() {
       const { account } = await apiRequest('/api/v1/auth/register', { method: 'POST', body })
       setApplication(account)
     } catch (err) {
-      setError(err.message || 'Could not submit your application. Please try again.')
+      setError(err.message || t('instructorSubmitError'))
     } finally {
       setSubmitting(false)
     }
@@ -37,8 +39,8 @@ export default function InstructorRegisterPage() {
   if (application) return <InstructorPending account={application} />
 
   return (
-    <AuthLayout title="Teach on WATTAR.">
-      <p className="auth-description">Apply to publish courses and lead live sessions.</p>
+    <AuthLayout title={t('instructorRegisterTitle')}>
+      <p className="auth-description">{t('instructorRegisterDescription')}</p>
 
 
       <AuthRoleLinks active="instructor" />
@@ -47,27 +49,27 @@ export default function InstructorRegisterPage() {
         <input type="hidden" name="account_type" value="instructor" />
 
         <label>
-          <small>Display name</small>
+          <small>{t('displayName')}</small>
           <input autoComplete="name" name="name" required type="text" />
         </label>
 
         <label>
-          <small>Email address</small>
+          <small>{t('emailAddress')}</small>
           <input autoComplete="email" name="email" required type="email" />
         </label>
 
         <label>
-          <small>Phone number</small>
+          <small>{t('instructorPhoneLabel')}</small>
           <input autoComplete="tel" maxLength={30} name="phone" type="tel" />
         </label>
 
         <label>
-          <small>Teaching specialty</small>
+          <small>{t('instructorSpecialtyLabel')}</small>
           <input maxLength={1000} name="qualifications" required type="text" />
         </label>
 
         <label>
-          <small>Years of teaching experience</small>
+          <small>{t('experienceYearsLabel')}</small>
           <input
             max="80"
             min="0"
@@ -78,7 +80,7 @@ export default function InstructorRegisterPage() {
         </label>
 
         <label>
-          <small>Password</small>
+          <small>{t('password')}</small>
           <input
             autoComplete="new-password"
             minLength={8}
@@ -89,7 +91,7 @@ export default function InstructorRegisterPage() {
         </label>
 
         <label>
-          <small>Confirm password</small>
+          <small>{t('confirmPassword')}</small>
           <input
             autoComplete="new-password"
             minLength={8}
@@ -100,7 +102,7 @@ export default function InstructorRegisterPage() {
         </label>
 
         <label>
-          <small>Teaching certificate (PDF, JPG or PNG, up to 5 MB)</small>
+          <small>{t('instructorCertificateLabel')}</small>
           <input
             accept=".pdf,.jpg,.jpeg,.png"
             name="certificate"
@@ -111,14 +113,14 @@ export default function InstructorRegisterPage() {
 
         {error && <p className="auth-alert" role="alert">{error}</p>}
         <button className="btn primary" type="submit" disabled={submitting}>
-          {submitting ? 'Submitting...' : 'Submit for approval →'}
+          {submitting ? t('submittingApplication') : `${t('submitForApproval')} →`}
         </button>
       </form>
 
-      <p>An administrator will review your application before you can sign in.</p>
+      <p>{t('instructorApprovalCopy')}</p>
 
       <a className="btn" href="/instructor/login">
-        Back to sign in
+        {t('backToSignIn')}
       </a>
     </AuthLayout>
 

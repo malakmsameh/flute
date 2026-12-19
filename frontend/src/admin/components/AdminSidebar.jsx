@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import SignOutButton from '../../auth/SignOutButton'
+import WattarLogo from '../../components/WattarLogo'
 
 const links = [
   { label: 'adminDashboard', icon: '◷', href: '/admin' },
@@ -14,20 +16,19 @@ const links = [
 
 export default function AdminSidebar({ account }) {
   const { t } = useTranslation()
+  const [menuOpen, setMenuOpen] = useState(false)
   const pathname = window.location.pathname.replace(/\/$/, '') || '/admin'
 
   return (
     <aside className="workspace-sidebar admin-sidebar">
-      <a className="workspace-brand" href="/" aria-label={t('brandHome')}>
-        <span className="workspace-wave-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-        <span>{t('brand')}</span>
-      </a>
+      <WattarLogo className="workspace-brand" label={t('brandHome')} />
+      <button className="workspace-mobile-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="admin-mobile-nav" aria-label={menuOpen ? t('closeMenu') : t('openMenu')} onClick={() => setMenuOpen((open) => !open)}><span aria-hidden="true">{menuOpen ? '×' : '☰'}</span></button>
       <p>{t('administration')}</p>
-      <nav aria-label={t('mainNavigation')}>
+      <nav id="admin-mobile-nav" className={menuOpen ? 'workspace-mobile-nav-open' : ''} aria-label={t('mainNavigation')}>
         {links.map((link) => {
           const isActive = pathname === link.href || (link.href !== '/admin' && pathname.startsWith(`${link.href}/`))
           return (
-            <a className={isActive ? 'active' : ''} href={link.href} key={link.href} aria-current={isActive ? 'page' : undefined}>
+            <a className={isActive ? 'active' : ''} href={link.href} key={link.href} aria-current={isActive ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
               <span aria-hidden="true">{link.icon}</span>
               {t(link.label)}
             </a>

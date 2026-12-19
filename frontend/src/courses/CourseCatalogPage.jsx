@@ -72,7 +72,7 @@ export default function CourseCatalogPage() {
           <p>{t('catalogDescription')}</p>
         </div>
         <div className="catalog-layout">
-          <aside>
+          <section className="catalog-results" aria-label={t('catalogTitle')}>
             {categoryError && (
               <div className="catalog-error" role="alert">
                 <p>{categoryError}</p>
@@ -81,8 +81,6 @@ export default function CourseCatalogPage() {
             )}
             <CatalogFilters values={draft} categories={categories} onChange={setDraft}
               onApply={applyFilters} onClear={clearFilters} />
-          </aside>
-          <section className="catalog-results" aria-label={t('catalogTitle')}>
             {loading ? (
               <p role="status">{t('loadingCourses')}</p>
             ) : error ? (

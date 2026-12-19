@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
 import { StudentLanguageButton } from '../../student/StudentApp'
+import WattarLogo from '../../components/WattarLogo'
 import '../certificates.css'
 
 export default function VerifyCertificatePage() {
@@ -45,7 +46,7 @@ export default function VerifyCertificatePage() {
   }
 
   return <div className="student-shell">
-    <header className="student-header"><a className="student-brand" href="/">{t('brand')}</a><StudentLanguageButton /></header>
+    <header className="student-header"><WattarLogo className="student-brand" label={t('brandHome')} /><StudentLanguageButton /></header>
     <main className="student-content certificate-verify">
       <h1>{t('cert.verifyTitle')}</h1>
       <form className="student-card certificate-form" onSubmit={handleSubmit}>

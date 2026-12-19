@@ -88,6 +88,10 @@ async function check(browser, mobile) {
   }
   const base = 'http://wattar.test'
   await page.goto(base)
+  // The assertions below use English accessible labels. Choose English for
+  // this test after the page has a real origin; the app default remains Arabic.
+  await page.evaluate(() => localStorage.setItem('watter.preferred-locale', 'en'))
+  await page.reload()
   await page.locator('h1').first().waitFor()
   await fits()
   await page.goto(base + '/courses/1/learn')
