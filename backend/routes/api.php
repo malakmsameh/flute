@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AiCourseAssistController;
+use App\Http\Controllers\AiQuizController;
 
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\CategoryController;
@@ -153,6 +154,8 @@ Route::middleware('web')->prefix('v1')->group(function () {
     });
 
     // Quizzes and questions
+    Route::post('lessons/{lesson}/quizzes/ai/generate', [AiQuizController::class, 'generate'])->middleware('throttle:5,1');
+    Route::post('lessons/{lesson}/quizzes/ai/save', [AiQuizController::class, 'save']);
     Route::get('lessons/{lesson}/quizzes', [QuizController::class, 'index']);
     Route::post('lessons/{lesson}/quizzes', [QuizController::class, 'store']);
     Route::get('quizzes/{quiz}', [QuizController::class, 'show']);

@@ -8,6 +8,6 @@ class QuestionFactory extends Factory
 {
     public function definition(): array
     {
-        return ['quiz_id'=>Quiz::factory(),'question_text'=>fake()->sentence().'?', 'question_type'=>'multiple_choice','marks'=>10,'explanation'=>fake()->sentence(),'order'=>1];
+        return ['quiz_id'=>Quiz::factory(),'question_text'=>fake()->sentence().'?', 'question_type'=>'multiple_choice','difficulty'=>'medium','marks'=>10,'explanation'=>fake()->sentence(),'order'=>1];
     }
 }

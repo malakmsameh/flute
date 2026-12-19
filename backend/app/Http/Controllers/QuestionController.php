@@ -24,6 +24,7 @@ class QuestionController extends Controller
         $validated = $request->validate([
             'question_text' => ['required', 'string'],
             'question_type' => ['required', 'in:multiple_choice,true_false,short_answer'],
+            'difficulty' => ['sometimes', 'in:easy,medium,hard'],
             'marks' => ['sometimes', 'integer', 'min:1'],
             'explanation' => ['nullable', 'string'],
             'order' => ['required', 'integer', 'min:1'],
@@ -47,6 +48,7 @@ class QuestionController extends Controller
         $validated = $request->validate([
             'question_text' => ['sometimes', 'string'],
             'question_type' => ['sometimes', 'in:multiple_choice,true_false,short_answer'],
+            'difficulty' => ['sometimes', 'in:easy,medium,hard'],
             'marks' => ['sometimes', 'integer', 'min:1'],
             'explanation' => ['nullable', 'string'],
             'order' => ['sometimes', 'integer', 'min:1'],

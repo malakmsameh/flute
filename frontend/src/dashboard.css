@@ -262,6 +262,17 @@
 .material-upload input[type="file"] { padding: 7px; }
 .material-upload > .button { justify-self: start; }
 .quiz-manager { padding: 20px; }
+.quiz-ai-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 1px solid var(--dash-line); border-radius: 10px; padding: 14px; background: #fffdfa; }
+.quiz-ai-toolbar > div { min-width: 0; }
+.quiz-ai-toolbar .muted-note { margin: 5px 0 0; }
+.quiz-ai-form, .quiz-ai-review { min-width: 0; }
+.quiz-ai-types, .quiz-ai-lessons { display: flex; flex-wrap: wrap; gap: 9px 16px; min-width: 0; margin: 0; border: 1px solid var(--dash-line); border-radius: 8px; padding: 10px 12px; }
+.quiz-ai-types legend, .quiz-ai-lessons legend { padding-inline: 5px; color: var(--dash-muted); font-size: 11px; font-weight: 700; }
+.quiz-ai-types label, .quiz-ai-lessons label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--dash-primary); font-size: 12px; }
+.quiz-ai-question { min-width: 0; }
+.quiz-ai-question .section-heading { align-items: center; }
+.quiz-ai-question .quiz-action-row { justify-content: flex-end; }
+.quiz-ai-question .quiz-action-row .text-button { min-height: 32px; }
 .quiz-list { display: grid; gap: 7px; margin-bottom: 12px; }
 .quiz-list-item { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--dash-line); border-radius: 8px; padding: 11px; background: white; color: var(--dash-primary); text-align: start; cursor: pointer; }
 .quiz-list-item > span:first-child { display: grid; gap: 4px; }
@@ -305,6 +316,9 @@
   .quiz-manager .quiz-option > input { flex-basis: 100%; }
   .quiz-manager .section-heading { flex-wrap: wrap; gap: 8px; }
   .quiz-manager .quiz-action-row { justify-content: flex-start; }
+  .quiz-ai-toolbar { align-items: stretch; flex-direction: column; }
+  .quiz-ai-question > .section-heading { align-items: flex-start; flex-direction: column; }
+  .quiz-ai-question .quiz-action-row { justify-content: flex-start; }
 }
 
 .login-shell { display: grid; min-height: 100vh; grid-template-columns: minmax(300px, .8fr) 1.2fr; background: #fff; }
