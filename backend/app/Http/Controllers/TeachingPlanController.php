@@ -85,7 +85,8 @@ class TeachingPlanController extends Controller
                 'ages' => $ages[$input['audience']], 'level' => $input['level'],
                 'lesson_count' => (int) $input['lesson_count'], 'goal' => $input['goal'] ?? '',
             ],
-            $input['language'] === 'ar' ? 'gemma3:4b' : null
+            $input['language'] === 'ar' ? 'gemma3:4b' : null,
+            localOnly: true
         );
         $validator = Validator::make($plan, $this->rules($input['lesson_count']));
         abort_if($validator->fails(), 502, 'Incomplete teaching plan. Please try again.');

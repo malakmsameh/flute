@@ -68,8 +68,8 @@ export default function TeachingPlanner({
         err.status === 422
           ? err.message
           : say(
-              'تعذّر توليد خطة كاملة. جرّب عدد حصص أقل وتأكد من تشغيل خدمة الذكاء الاصطناعي.',
-              'Could not generate a complete plan. Try fewer lessons or check the AI service.',
+              'تعذّر إعداد الخطة. تأكد من تشغيل Ollama محليًا ثم حاول مجددًا.',
+              'Could not generate a plan. Check that Ollama is running locally and try again.',
             ),
       )
     } finally {
@@ -142,7 +142,7 @@ export default function TeachingPlanner({
       <div className="tp-head">
         <div>
           <small>
-            ✦ {say('مساعد التدريس بالذكاء الاصطناعي', 'AI teaching assistant')}
+            ✦ {say('مساعد التدريس المجاني', 'Free AI teaching assistant')}
           </small>
           <h2>
             {firstCourse
@@ -151,8 +151,8 @@ export default function TeachingPlanner({
           </h2>
           <p>
             {say(
-              'اقترح تسلسل الحصص والتمارين حسب الآلة وعمر الطلاب ومستواهم.',
-              'Get a lesson sequence and exercises tailored to your instrument, age group and skill level.',
+              'اختر الآلة وعمر الطلاب ومستواهم لتحصل على خطة من ثلاث حصص.',
+              'Choose an instrument, age group and level for a three-lesson plan.',
             )}
           </p>
         </div>
@@ -215,31 +215,34 @@ export default function TeachingPlanner({
                 <option value="advanced">{say('متقدم', 'Advanced')}</option>
               </select>
             </label>
-            <label>
-              {say('عدد الحصص', 'Lessons')}
-              <input
-                name="lesson_count"
-                type="number"
-                required
-                min={2}
-                max={8}
-                defaultValue={3}
-              />
-            </label>
-            <label className="tp-wide">
-              {say(
-                'ماذا تريد أن يتقن الطالب؟ (اختياري)',
-                'What should the student achieve? (optional)',
-              )}
-              <input
-                name="goal"
-                maxLength={300}
-                placeholder={say(
-                  'مثلاً، عزف لحن قصير بإيقاع ثابت',
-                  'For example, play a short melody with a steady beat',
+            <details className="tp-wide">
+              <summary>{say('تخصيص الخطة (اختياري)', 'Customize plan (optional)')}</summary>
+              <label>
+                {say('عدد الحصص', 'Lessons')}
+                <input
+                  name="lesson_count"
+                  type="number"
+                  required
+                  min={2}
+                  max={8}
+                  defaultValue={3}
+                />
+              </label>
+              <label className="tp-wide">
+                {say(
+                  'ماذا تريد أن يتقن الطالب؟ (اختياري)',
+                  'What should the student achieve? (optional)',
                 )}
-              />
-            </label>
+                <input
+                  name="goal"
+                  maxLength={300}
+                  placeholder={say(
+                    'مثلاً، عزف لحن قصير بإيقاع ثابت',
+                    'For example, play a short melody with a steady beat',
+                  )}
+                />
+              </label>
+            </details>
           </fieldset>
           <p aria-live="polite">
             {say('ستُكتب الخطة بالعربية.', 'Your plan will be written in English.')}

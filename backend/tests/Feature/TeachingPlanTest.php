@@ -35,10 +35,15 @@ class TeachingPlanTest extends TestCase
         $teacher = Instructor::factory()->approved()->create();
         $step = ['title' => 'دو', 'objective' => 'تمييز النغمة', 'demonstration' => 'اعزف دو', 'practice' => 'كرّر مرتين', 'check' => 'حدّد المفتاح'];
         $plan = ['title' => 'بيانو', 'description' => 'نغمات', 'lessons' => [$step, ['title' => 'ري'] + $step]];
-        Http::fake(['ai.test/*' => Http::response(['choices' => [['message' => ['content' => json_encode($plan)]]]])]);
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/v1/models' => Http::response(['data' => []]),
+            'http://127.0.0.1:11434/v1/chat/completions' => Http::response(['choices' => [['message' => ['content' => json_encode($plan)]]]])]);
         $this->actingAs($teacher, 'instructor')->postJson(self::URL, $input)
             ->assertOk()->assertJsonPath('data.plan.lessons.1.title', 'ري');
         Http::assertSent(function ($request) {
+            if ($request->method() !== 'POST') {
+                return false;
+            }
             $data = json_decode($request['messages'][1]['content'], true);
 
             return $data['instrument'] === 'Piano' && $data['ages'] === '5–12' && $data['language'] === 'Arabic';
@@ -55,7 +60,8 @@ class TeachingPlanTest extends TestCase
         $this->assertSame(2, $course->lessons()->where('status', 'draft')->count());
         $this->assertSame('piano', $course->lessons()->first()->practice_instrument);
         $this->assertSame('ري', $course->lessons()->where('order', 2)->first()->title);
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'ai.test'));
     }
 
     public function test_student_cannot_generate_or_save(): void
@@ -69,7 +75,9 @@ class TeachingPlanTest extends TestCase
     public function test_incomplete_provider_response_is_rejected(): void
     {
         config(['services.ai.api_key' => 'test', 'services.ai.endpoint' => 'https://ai.test/v1', 'services.ai.model' => 'test']);
-        Http::fake(['ai.test/*' => Http::response(['choices' => [['message' => ['content' => '{"lessons":[]}']]]])]);
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/v1/models' => Http::response(['data' => []]),
+            'http://127.0.0.1:11434/v1/chat/completions' => Http::response(['choices' => [['message' => ['content' => '{"lessons":[]}']]]])]);
         $this->actingAs(Instructor::factory()->approved()->create(), 'instructor')
             ->postJson(self::URL, $this->settings())->assertStatus(502);
         $this->assertDatabaseCount('courses', 0);
