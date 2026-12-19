@@ -55,7 +55,10 @@ class Learning
         $available = $lessons->where('locked', false);
 
         return [
-            'course' => $course->only('id', 'title'),
+            'course' => [
+                'id' => $course->id,
+                'title' => $course->localizedTitle('ar'),
+            ],
             'can_manage' => $manage,
             'role' => AccountContext::type(),
             'has_access' => $access || $manage,

@@ -24,14 +24,14 @@
   backdrop-filter: blur(12px);
 }
 .public-brand { display: flex; align-items: center; gap: 8px; color: var(--landing-ink); text-decoration: none; }
-.public-brand strong { font-size: 20px; letter-spacing: .05em; }
+.public-brand strong { font-size: 20px; letter-spacing: 0; }
 .public-brand small { align-self: end; color: var(--landing-green); }
 .public-brand .wattar-logo-mark { color: var(--landing-green); }
 .public-navigation { display: flex; align-items: center; gap: 24px; margin-inline: auto; }
 .public-navigation a, .public-secondary-link { color: var(--landing-muted); text-decoration: none; }
 .public-navigation a:hover, .public-secondary-link:hover { color: var(--landing-green); }
 .public-account-actions { display: flex; align-items: center; gap: 10px; }
-.public-account-actions .language-switch { border-color: var(--landing-line); background: var(--landing-panel); color: var(--landing-ink); }
+.public-menu-toggle { display: none; }
 .public-sign-in, .public-register, .public-primary-button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 9px 15px; font: inherit; font-weight: 700; text-decoration: none; }
 .public-sign-in { border: 1px solid var(--landing-line); color: var(--landing-ink); }
 .public-register, .public-primary-button { border: 1px solid var(--landing-lime); background: var(--landing-lime); color: var(--landing-ink); }
@@ -67,14 +67,18 @@
 .student-home-state { display: grid; min-height: 240px; place-content: center; gap: 12px; text-align: center; }
 @media (max-width: 850px) {
   .public-header { flex-wrap: wrap; gap: 12px; }
-  .public-navigation { order: 3; width: 100%; justify-content: center; gap: 18px; }
+  .public-menu-toggle { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; margin-inline-start: auto; border: 1px solid var(--landing-line); border-radius: 9px; padding-inline: 12px; background: var(--landing-panel); color: var(--landing-ink); font: inherit; }
+  .public-navigation { display: none; order: 3; width: 100%; flex-direction: column; align-items: stretch; gap: 0; margin: 0; border: 1px solid var(--landing-line); border-radius: 12px; padding: 8px; background: var(--landing-panel); }
+  .public-navigation.is-open { display: flex; }
+  .public-navigation a { padding: 12px; }
   .public-account-actions { margin-inline-start: auto; }
   .public-hero { grid-template-columns: 1fr; }
   .public-hero-art { min-height: 300px; }
 }
 @media (max-width: 560px) {
   .public-header { padding-block: 10px; }
-  .public-navigation { justify-content: flex-start; overflow-x: auto; font-size: 14px; }
+  .public-menu-toggle { margin-inline-start: 0; }
+  .public-navigation { font-size: 14px; }
   .public-account-actions { gap: 6px; }
   .public-sign-in, .public-register { min-height: 36px; padding: 7px 9px; font-size: 13px; }
   .public-hero { min-height: 0; padding-block: 32px; }

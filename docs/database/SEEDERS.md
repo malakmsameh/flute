@@ -50,6 +50,17 @@ Each development student is assigned one seeded instrument interest through `stu
 
 `DatabaseSeeder` also runs `DemoAccountsSeeder`, which creates two additional students, an approved instructor with two published courses, one free-course enrollment for the first student, and a demo admin. The second student is intentionally not enrolled in those courses. These credentials are development-only and must never be used in production.
 
+`DatabaseSeeder` also runs `TestInstructorSeeder`. It creates or updates the approved `test@gmail.com` instructor, three published free courses, and two test students enrolled across those courses. All records are idempotent and safe to seed repeatedly.
+
+| Account | Email | Password | Login type |
+| --- | --- | --- | --- |
+| Test admin | `admin@gmail.com` | `admin@12345` | Admin |
+| Test instructor | `test@gmail.com` | `test@12345` | Instructor |
+| Test student 1 | `student.test1@gmail.com` | `student.test1@12345` | Student |
+| Test student 2 | `student.test2@gmail.com` | `student.test2@12345` | Student |
+
+These accounts and passwords are development-only. Never use them in production.
+
 | Account | Email | Password | Login guard |
 |---|---|---|---|
 | Student 1 (enrolled in Piano Basics with Maya) | `amina@gmail.com` | `amina@12345` | `web` |

@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import CourseLanguageSwitch from '../courses/CourseLanguageSwitch'
 import ThemeToggle from '../components/ThemeToggle'
 import WattarLogo from '../components/WattarLogo'
 import './auth-pages.css'
@@ -14,7 +13,6 @@ export default function AuthNavigation() {
         <a href="/">{t('home')}</a>
         <a href="/courses">{t('coursesNav')}</a>
       </nav>
-      <CourseLanguageSwitch />
       <ThemeToggle />
     </header>
   )

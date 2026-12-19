@@ -32,6 +32,10 @@ class Course extends Model
     public function localizedTitle(?string $locale = null): string
     {
         $locale ??= app()->getLocale();
+        if ($locale === 'ar') {
+            $title = $this->title_ar ?: $this->title;
+            return is_string($title) && preg_match('/\p{Arabic}/u', $title) ? $title : 'دورة موسيقية';
+        }
         if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
             return $this->{'title_'.$this->source_locale} ?: $this->title;
         }
@@ -42,6 +46,10 @@ class Course extends Model
     public function localizedDescription(?string $locale = null): string
     {
         $locale ??= app()->getLocale();
+        if ($locale === 'ar') {
+            $description = $this->description_ar ?: $this->description;
+            return is_string($description) && preg_match('/\p{Arabic}/u', $description) ? $description : 'لا يتوفر وصف عربي لهذه الدورة حالياً.';
+        }
         if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
             return $this->{'description_'.$this->source_locale} ?: $this->description;
         }

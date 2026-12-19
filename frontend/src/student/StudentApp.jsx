@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../api/client'
-import appI18n, { isLocale, readLocale, saveLocale } from '../i18n'
-import LoginForm from '../auth/LoginForm'
 import StudentCourseLayout from '../courses/StudentCourseLayout'
 import QuizLibrary from './pages/QuizLibrary'
 import QuizDetails from './pages/QuizDetails'
@@ -16,34 +14,6 @@ import StudentRewardsPage from './pages/StudentRewardsPage'
 import PracticeLabPage from './pages/PracticeLabPage'
 import PaymentCheckoutPage from '../payments/PaymentCheckoutPage'
 import './student.css'
-
-export function StudentLanguageButton() {
-  const { t, i18n } = useTranslation()
-  const [error, setError] = useState('')
-  async function switchLanguage() {
-    const locale = readLocale() === 'ar' ? 'en' : 'ar'
-    try {
-      await apiRequest('/api/preferences/locale')
-      await apiRequest('/api/preferences/locale', { method: 'PUT', body: { locale } })
-      saveLocale(locale)
-      await i18n.changeLanguage(locale)
-      setError('')
-    } catch {
-      setError(t('syncError'))
-    }
-  }
-  return <div className="student-language">
-    <button type="button" className="language-switch" onClick={switchLanguage}>{readLocale() === 'ar' ? t('english') : t('arabic')}</button>
-    {error && <small role="status">{error}</small>}
-  </div>
-}
-
-export function StudentLogin() {
-  return <div className="student-login">
-    <div className="student-login-language"><StudentLanguageButton /></div>
-    <LoginForm role="student" />
-  </div>
-}
 
 export default function StudentApp({ path }) {
   const { t } = useTranslation()
@@ -60,16 +30,6 @@ export default function StudentApp({ path }) {
         if (session.role !== 'student') {
           window.location.replace('/student/login')
           return
-        }
-        // Restore account language so React and localized Laravel content agree.
-        try {
-          const preference = await apiRequest('/api/preferences/locale')
-          if (active && isLocale(preference.locale)) {
-            saveLocale(preference.locale)
-            await appI18n.changeLanguage(preference.locale)
-          }
-        } catch {
-          // A locale request failure does not invalidate the session.
         }
         if (active) setAccount(session)
       } catch (requestError) {

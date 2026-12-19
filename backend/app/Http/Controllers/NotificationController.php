@@ -6,7 +6,6 @@ use App\Support\AccountContext;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class NotificationController extends Controller
 {
@@ -17,10 +16,8 @@ class NotificationController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
-        $notifications = DB::table('notifications')
-            ->where('notifiable_type', get_class($account))
-            ->where('notifiable_id', $account->id)
-            ->orderByDesc('created_at')
+        $notifications = $account->notifications()
+            ->latest()
             ->paginate($filters['per_page'] ?? 10);
 
         return ApiResponse::paginated($notifications);
@@ -38,15 +35,15 @@ class NotificationController extends Controller
     {
         $account = AccountContext::requireAccount();
         $row = $this->findOwned($account, $notification);
-        DB::table('notifications')->where('id', $row->id)->update(['read_at' => now()]);
+        $row->markAsRead();
 
-        return ApiResponse::success(DB::table('notifications')->where('id', $row->id)->first(), 'Notification marked as read.');
+        return ApiResponse::success($row->fresh(), 'Notification marked as read.');
     }
 
     public function markAllRead(): JsonResponse
     {
         $account = AccountContext::requireAccount();
-        DB::table('notifications')->where('notifiable_type', get_class($account))->where('notifiable_id', $account->id)->update(['read_at' => now()]);
+        $account->unreadNotifications()->update(['read_at' => now()]);
 
         return ApiResponse::success(null, 'All notifications marked as read.');
     }
@@ -55,16 +52,13 @@ class NotificationController extends Controller
     {
         $account = AccountContext::requireAccount();
         $row = $this->findOwned($account, $notification);
-        DB::table('notifications')->where('id', $row->id)->delete();
+        $row->delete();
 
         return ApiResponse::success(null, 'Notification deleted successfully.');
     }
 
     private function findOwned(object $account, string $id): object
     {
-        $row = DB::table('notifications')->where('id', $id)->where('notifiable_type', get_class($account))->where('notifiable_id', $account->id)->first();
-        abort_if($row === null, 404, 'Resource not found.');
-
-        return $row;
+        return $account->notifications()->whereKey($id)->firstOrFail();
     }
 }

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { formatArabicCurrency } from '../utils/formatArabicCurrency'
 
 export default function InstructorCourseCard({ course, mode, onManage, onEdit, onDelete }) {
   const { t } = useTranslation()
@@ -24,7 +25,7 @@ export default function InstructorCourseCard({ course, mode, onManage, onEdit, o
       <div className="course-card-body">
         <div className="course-meta">
           <span>{t(`level_${course.level}`, { defaultValue: course.level })}</span>
-          <span>{Number(course.price) === 0 ? t('free') : `${course.price} ${course.currency}`}</span>
+          <span>{Number(course.price) === 0 ? t('free') : formatArabicCurrency(course.price, course.currency)}</span>
         </div>
         <h3>{course.title}</h3>
         <p className="course-description">{course.description}</p>

@@ -61,6 +61,11 @@ class ConversationChatTest extends TestCase
         $this->assertDatabaseHas('messages', ['id' => $saved['id'], 'conversation_id' => $first['id']]);
         Event::assertDispatched(MessageSent::class, fn (MessageSent $event) => $event->message->id === $saved['id']);
 
+        $this->loginAs($instructor, 'instructor')
+            ->getJson('/api/v1/conversations')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $first['id']);
+
         $event = new MessageSent(\App\Models\Message::findOrFail($saved['id']));
         $this->assertSame('private-conversations.'.$first['id'], $event->broadcastOn()[0]->name);
         $this->assertSame($saved['id'], $event->broadcastWith()['id']);

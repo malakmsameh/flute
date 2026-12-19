@@ -41,7 +41,7 @@ class LessonController extends Controller
     {
         $this->authorizeCourseManage($course);
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255', 'regex:/\p{Arabic}/u'],
             'youtube_url' => ['nullable', 'string', 'max:2048', 'url:https'],
             'group_notes' => ['sometimes', 'nullable', 'array:kids,teen,adult'],
             'group_notes.*' => ['nullable', 'string', 'max:10000'],
@@ -55,7 +55,7 @@ class LessonController extends Controller
             'order' => ['required', 'integer', 'min:1'],
             'duration' => ['sometimes', 'integer', 'min:0'],
             'learning_objectives' => ['nullable', 'array'],
-            'content_locale' => ['sometimes', 'in:ar,en'],
+            'content_locale' => ['sometimes', 'in:ar'],
             'title_ar' => ['nullable', 'string', 'max:255'],
             'title_en' => ['nullable', 'string', 'max:255'],
             'description_ar' => ['nullable', 'string'],
@@ -107,7 +107,7 @@ class LessonController extends Controller
     {
         $this->authorizeCourseManage($lesson->course);
         $validated = $request->validate([
-            'title' => ['sometimes', 'string', 'max:255'],
+            'title' => ['sometimes', 'string', 'max:255', 'regex:/\p{Arabic}/u'],
             'youtube_url' => ['nullable', 'string', 'max:2048', 'url:https'],
             'group_notes' => ['sometimes', 'nullable', 'array:kids,teen,adult'],
             'group_notes.*' => ['nullable', 'string', 'max:10000'],
@@ -121,7 +121,7 @@ class LessonController extends Controller
             'order' => ['sometimes', 'integer', 'min:1'],
             'duration' => ['sometimes', 'integer', 'min:0'],
             'learning_objectives' => ['nullable', 'array'],
-            'content_locale' => ['sometimes', 'in:ar,en'],
+            'content_locale' => ['sometimes', 'in:ar'],
             'title_ar' => ['sometimes', 'nullable', 'string', 'max:255'],
             'title_en' => ['sometimes', 'nullable', 'string', 'max:255'],
             'description_ar' => ['sometimes', 'nullable', 'string'],

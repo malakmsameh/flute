@@ -104,6 +104,11 @@ class CourseController extends Controller
             $query->where('status', 'published');
         }
 
+        if (($filters['public_only'] ?? false) || in_array($accountType, [null, 'student'], true)) {
+            $query->whereNotNull('title_ar')->where('title_ar', '!=', '')
+                ->whereNotNull('description_ar')->where('description_ar', '!=', '');
+        }
+
         $direction = $filters['direction'] ?? 'desc';
         match ($filters['sort'] ?? 'date') {
             'price' => $query->orderBy('price', $direction)->orderBy('id', $direction),
@@ -143,13 +148,13 @@ class CourseController extends Controller
 
         $validated = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string', 'max:20000'],
+            'title' => ['required', 'string', 'max:255', 'regex:/\p{Arabic}/u'],
+            'description' => ['required', 'string', 'max:20000', 'regex:/\p{Arabic}/u'],
             'thumbnail' => ['nullable', 'url', 'max:2048'],
             'price' => ['required', 'numeric', 'min:0'],
             'currency' => ['required', 'string', 'size:3'],
             'level' => ['required', 'in:beginner,intermediate,advanced'],
-            'content_locale' => ['sometimes', 'in:ar,en'],
+            'content_locale' => ['sometimes', 'in:ar'],
             'status' => ['prohibited'],
         ]);
         $category = Category::query()->whereKey($validated['category_id'])->where('status', 'active')->first();
@@ -175,6 +180,10 @@ class CourseController extends Controller
         $ownerOrAdmin = $account && (AccountContext::type() === 'admin'
             || (AccountContext::type() === 'instructor' && $account->id === $course->instructor_id));
         abort_if($course->status !== 'published' && ! $ownerOrAdmin, 404, 'Resource not found.');
+        $hasArabicCourseCopy = filled($course->title_ar) && filled($course->description_ar)
+            && preg_match('/\p{Arabic}/u', $course->title_ar)
+            && preg_match('/\p{Arabic}/u', $course->description_ar);
+        abort_if(! $ownerOrAdmin && ! $hasArabicCourseCopy, 404, 'Resource not found.');
 
         $course->load(['instructor:id,name,profile_image,bio', 'category'])
             ->loadCount('lessons')
@@ -199,13 +208,13 @@ class CourseController extends Controller
 
         $validated = $request->validate([
             'category_id' => ['sometimes', 'integer', 'exists:categories,id'],
-            'title' => ['sometimes', 'required', 'string', 'max:255'],
-            'description' => ['sometimes', 'required', 'string', 'max:20000'],
+            'title' => ['sometimes', 'required', 'string', 'max:255', 'regex:/\p{Arabic}/u'],
+            'description' => ['sometimes', 'required', 'string', 'max:20000', 'regex:/\p{Arabic}/u'],
             'title_ar' => ['sometimes', 'nullable', 'string', 'max:255'],
             'title_en' => ['sometimes', 'nullable', 'string', 'max:255'],
             'description_ar' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'description_en' => ['sometimes', 'nullable', 'string', 'max:20000'],
-            'content_locale' => ['sometimes', 'in:ar,en'],
+            'content_locale' => ['sometimes', 'in:ar'],
             'translation_status' => ['sometimes', 'in:not_requested,pending_review,approved,rejected'],
             'price' => ['sometimes', 'numeric', 'min:0'],
             'currency' => ['sometimes', 'string', 'size:3'],

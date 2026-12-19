@@ -30,7 +30,7 @@ cd frontend
 npm run dev
 ```
 
-Set the `REVERB_*` values in `backend/.env` for your local machine. The frontend reads the `VITE_REVERB_*` values from that file through Vite; restart Vite after changing them. Keep actual secrets in `.env`, which must not be committed.
+Set the `REVERB_*` values in `backend/.env`. Vite only reads environment files from `frontend/`, so copy `frontend/.env.example` to `frontend/.env.local`, set `VITE_REVERB_APP_KEY` to the same public app key as `REVERB_APP_KEY` in `backend/.env`, and set the host, port, and scheme to match. Restart Vite after changing them. `.env.local` is ignored by Git.
 
 ## Apply database changes
 

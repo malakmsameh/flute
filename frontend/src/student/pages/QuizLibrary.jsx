@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
+import CourseChat from '../../chat/CourseChat'
 // Fetch every page so eligible courses or lessons are not silently omitted.
 async function loadAllPages(path) {
   let page = 1
@@ -91,6 +92,7 @@ export default function QuizLibrary({ section, id }) {
     {(isCourse || isLesson) && <a className="student-back" href={courseId ? '/student/courses/' + courseId : '/student/quizzes'}>{t('student.back')}</a>}
     <h1 dir="auto">{heading}</h1>
     <p className="student-muted">{isCourse ? t('student.chooseLesson') : isLesson ? t('student.chooseQuiz') : t('student.chooseCourse')}</p>
+    {isCourse && <CourseChat courseId={id} />}
     {loading && <p role="status">{t('student.loading')}</p>}
     {error && <div className="student-error" role="alert">{error} <button className="student-button" onClick={() => window.location.reload()}>{t('tryAgain')}</button></div>}
     {!loading && !error && items.length === 0 && <p className="student-card">{empty}</p>}

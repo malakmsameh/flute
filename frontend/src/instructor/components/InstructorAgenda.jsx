@@ -13,8 +13,8 @@ function localDateTimeValue() {
 }
 
 export default function InstructorAgenda() {
-  const { t, i18n } = useTranslation()
-  const locale = i18n.resolvedLanguage === 'ar' ? 'ar-JO' : 'en-US'
+  const { t } = useTranslation()
+  const locale = 'ar-JO'
   const [month, setMonth] = useState(() => {
     const current = new Date()
     return new Date(current.getFullYear(), current.getMonth(), 1)

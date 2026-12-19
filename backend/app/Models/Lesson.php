@@ -31,6 +31,10 @@ class Lesson extends Model
     public function localizedTitle(?string $locale = null): string
     {
         $locale ??= app()->getLocale();
+        if ($locale === 'ar') {
+            $title = $this->title_ar ?: $this->title;
+            return is_string($title) && preg_match('/\p{Arabic}/u', $title) ? $title : 'درس موسيقي';
+        }
         if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
             return $this->{'title_'.$this->source_locale} ?: $this->title;
         }
@@ -41,6 +45,10 @@ class Lesson extends Model
     public function localizedDescription(?string $locale = null): ?string
     {
         $locale ??= app()->getLocale();
+        if ($locale === 'ar') {
+            $description = $this->description_ar ?: $this->description;
+            return is_string($description) && preg_match('/\p{Arabic}/u', $description) ? $description : null;
+        }
         if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
             return $this->{'description_'.$this->source_locale} ?: $this->description;
         }
@@ -51,6 +59,10 @@ class Lesson extends Model
     public function localizedContent(?string $locale = null): ?string
     {
         $locale ??= app()->getLocale();
+        if ($locale === 'ar') {
+            $content = $this->content_ar ?: $this->content;
+            return is_string($content) && preg_match('/\p{Arabic}/u', $content) ? $content : null;
+        }
         if ($locale !== $this->source_locale && $this->translation_status !== 'approved') {
             return $this->{'content_'.$this->source_locale} ?: $this->content;
         }

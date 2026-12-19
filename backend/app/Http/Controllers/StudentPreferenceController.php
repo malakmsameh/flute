@@ -22,8 +22,13 @@ class StudentPreferenceController extends Controller
             'learning_level' => $student->learning_level,
             'categories' => Category::where('status', 'active')
             ->where('category_type', 'instrument')
-                ->orderBy('name')
-                ->get(['id', 'name', 'slug']),
+                ->orderBy('name_ar')
+                ->get(['id', 'name_ar', 'slug'])
+                ->map(fn (Category $category) => [
+                    'id' => $category->id,
+                    'name' => $category->name_ar ?: $category->localizedName('ar'),
+                    'slug' => $category->slug,
+                ]),
             'selected_category_ids' => $student->preferredCategories()
                 ->where('categories.category_type', 'instrument')
                 ->pluck('categories.id'),

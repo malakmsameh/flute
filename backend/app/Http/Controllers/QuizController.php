@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Lesson;
 use App\Models\Quiz;
+use App\Notifications\PlatformNotification;
 use App\Support\AccountContext;
 use App\Support\ApiResponse;
 use App\Support\QuizAccess;
@@ -76,11 +77,16 @@ class QuizController extends Controller
             'status' => ['sometimes', 'in:draft,published,archived'],
         ]);
         abort_if($quiz->attempts()->exists() && array_diff_key($validated, ['status' => true]), 409, __('quiz.locked'));
+        $wasPublished = $quiz->status === 'published';
         $quiz->fill($validated);
         if ($quiz->status === 'published') {
             $quiz->checkReady();
         }
         $quiz->save();
+
+        if (! $wasPublished && $quiz->status === 'published') {
+            $this->notifyEnrolledStudents($quiz);
+        }
 
         return ApiResponse::success($quiz->fresh(), 'Quiz updated successfully.');
     }
@@ -98,7 +104,11 @@ class QuizController extends Controller
     {
         QuizAccess::manage($quiz->lesson);
         $quiz->checkReady();
+        $wasPublished = $quiz->status === 'published';
         $quiz->update(['status' => 'published']);
+        if (! $wasPublished) {
+            $this->notifyEnrolledStudents($quiz);
+        }
 
         return ApiResponse::success($quiz->fresh(), 'Quiz published successfully.');
     }
@@ -109,5 +119,22 @@ class QuizController extends Controller
         $quiz->update(['status' => 'archived']);
 
         return ApiResponse::success($quiz->fresh(), 'Quiz archived successfully.');
+    }
+
+    private function notifyEnrolledStudents(Quiz $quiz): void
+    {
+        $quiz->loadMissing('lesson.course.instructor');
+        $course = $quiz->lesson->course;
+        $instructorName = $course->instructor->name;
+        $students = $course->enrollments()->with('user')->whereIn('status', ['active', 'completed'])->get()->pluck('user')->filter();
+
+        foreach ($students as $student) {
+            $student->notify(new PlatformNotification([
+                'type' => 'quiz_published',
+                'title' => ['ar' => 'اختبار جديد متاح', 'en' => 'A new quiz is available'],
+                'body' => ['ar' => $instructorName.' أضاف اختبارًا: '.$quiz->title, 'en' => $instructorName.' added a quiz: '.$quiz->title],
+                'url' => '/student/quizzes/'.$quiz->id,
+            ]));
+        }
     }
 }

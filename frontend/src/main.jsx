@@ -10,6 +10,14 @@ import Learning from './learning/Learning.jsx'
 
 const route = location.pathname.match(/^\/courses\/(\d+)\/(learn|lessons\/edit)\/?$/)
 
+document.documentElement.lang = 'ar'
+document.documentElement.dir = 'rtl'
+try {
+  document.documentElement.dataset.theme = localStorage.getItem('wattarTheme') === 'dark' ? 'dark' : 'light'
+} catch {
+  document.documentElement.dataset.theme = 'light'
+}
+
 // Recheck the cookie on pages that display a saved student account.
 function restoreAccount() {
   if (['/', '/profile', '/profile/', '/onboarding', '/onboarding/'].includes(location.pathname)) {

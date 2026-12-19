@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Auth;
 
 class LocalePreference
 {
-    public const SUPPORTED = ['ar', 'en'];
+    public const SUPPORTED = ['ar'];
 
     public static function account(): User|Instructor|Admin|null
     {

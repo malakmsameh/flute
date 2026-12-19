@@ -17,8 +17,7 @@ export default function InstructorPageLayout({ account, page, title, description
           <div className="breadcrumb"><span>{t('workspace')}</span><span aria-hidden="true">/</span><strong>{page}</strong></div>
           <div className="topbar-actions">
             <a className="button button-primary schedule-meeting-shortcut" href="/instructor/agenda">{t('createOnlineMeeting')}</a>
-            <a className="role-switch" href="/admin">{t('adminDashboard')} <span aria-hidden="true">↗</span></a>
-            <InstructorHeaderTools controlsOnly />
+            <InstructorHeaderTools />
             <InstructorThemeToggle />
             <SignOutButton role="instructor" />
           </div>

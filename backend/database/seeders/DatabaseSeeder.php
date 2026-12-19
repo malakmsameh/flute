@@ -38,7 +38,7 @@ class DatabaseSeeder extends Seeder
         $admin = Admin::query()->updateOrCreate(
             ['email' => 'admin@example.com'],
             [
-                'name' => 'Development Admin',
+                'name' => 'مدير المنصة',
                 'password' => Hash::make('Admin@12345'),
                 'status' => 'active',
                 'preferred_locale' => 'ar',
@@ -87,8 +87,8 @@ class DatabaseSeeder extends Seeder
         Category::query()->where('slug', 'voice')->update(['status' => 'inactive']);
 
         $approvedInstructors = collect([
-            ['name' => 'Maya Rossi', 'email' => 'instructor1@example.com', 'bio' => 'Classical pianist and certified music educator.'],
-            ['name' => 'Daniel Lee', 'email' => 'instructor2@example.com', 'bio' => 'Guitarist, composer, and online instructor.'],
+            ['name' => 'مايا روسي', 'email' => 'instructor1@example.com', 'bio' => 'عازفة بيانو كلاسيكي ومدرّسة موسيقى معتمدة.'],
+            ['name' => 'دانيال لي', 'email' => 'instructor2@example.com', 'bio' => 'عازف قيتار وملحّن ومدرّس موسيقى عبر الإنترنت.'],
         ])->map(function (array $data) use ($admin) {
             return Instructor::query()->updateOrCreate(
                 ['email' => $data['email']],
@@ -99,7 +99,7 @@ class DatabaseSeeder extends Seeder
                     'profile_image' => null,
                     'bio' => $data['bio'],
                     'experience_years' => fake()->numberBetween(5, 18),
-                    'qualifications' => 'Bachelor of Music',
+                    'qualifications' => 'بكالوريوس في الموسيقى',
                     'approval_status' => 'approved',
                     'status' => 'active',
                     'preferred_locale' => 'ar',
@@ -113,13 +113,13 @@ class DatabaseSeeder extends Seeder
         $pendingInstructor = Instructor::query()->updateOrCreate(
             ['email' => 'instructor3@example.com'],
             [
-                'name' => 'Samira Ahmed',
+                'name' => 'سميرة أحمد',
                 'password' => Hash::make('Instructor@12345'),
                 'phone' => fake()->phoneNumber(),
                 'profile_image' => null,
-                'bio' => 'Pending voice instructor application.',
+                'bio' => 'طلب تدريس قيد المراجعة.',
                 'experience_years' => 4,
-                'qualifications' => 'Vocal performance diploma',
+                'qualifications' => 'دبلوم في الأداء الصوتي',
                 'approval_status' => 'pending',
                 'status' => 'active',
                 'preferred_locale' => 'ar',
@@ -145,7 +145,7 @@ class DatabaseSeeder extends Seeder
         ])->map(fn (string $email, int $index) => User::query()->updateOrCreate(
             ['email' => $email],
             [
-                'name' => 'Student '.($index + 1),
+                'name' => 'طالب '.($index + 1),
                 'password' => Hash::make('Student@12345'),
                 'phone' => null,
                 'profile_image' => null,
@@ -249,7 +249,7 @@ class DatabaseSeeder extends Seeder
                 LessonMaterial::query()->updateOrCreate(
                     ['lesson_id' => $lesson->id, 'order' => 1],
                     [
-                        'title' => "Lesson {$order} practice sheet",
+                        'title' => "ورقة تدريب الدرس {$order}",
                         'material_type' => 'pdf',
                         'disk' => 'local',
                         'file_path' => "lesson-materials/course-{$course->id}-lesson-{$lesson->id}.pdf",
@@ -263,8 +263,8 @@ class DatabaseSeeder extends Seeder
                     $quiz = Quiz::query()->updateOrCreate(
                         ['lesson_id' => $lesson->id],
                         [
-                            'title' => "{$lesson->title} Checkpoint",
-                            'description' => 'Lesson knowledge check.',
+                            'title' => "اختبار: {$lesson->title}",
+                            'description' => 'اختبار قصير للتأكد من فهم الدرس.',
                             'passing_score' => 70,
                             'total_marks' => 30,
                             'time_limit' => 20,
@@ -277,17 +277,21 @@ class DatabaseSeeder extends Seeder
                         $question = Question::query()->updateOrCreate(
                             ['quiz_id' => $quiz->id, 'order' => $questionOrder],
                             [
-                                'question_text' => "Question {$questionOrder}: Which statement is correct?",
+                                'question_text' => "السؤال {$questionOrder}: أي العبارات الآتية صحيحة؟",
                                 'question_type' => 'multiple_choice',
                                 'marks' => 10,
-                                'explanation' => 'Review the lesson material for the correct concept.',
+                                'explanation' => 'راجع محتوى الدرس لمعرفة الفكرة الصحيحة.',
                             ]
                         );
+                        $options = $question->options()->orderBy('id')->get();
                         for ($optionOrder = 1; $optionOrder <= 3; $optionOrder++) {
-                            QuestionOption::query()->updateOrCreate(
-                                ['question_id' => $question->id, 'option_text' => "Option {$optionOrder}"],
-                                ['is_correct' => $optionOrder === 1]
-                            );
+                            $option = $options->get($optionOrder - 1);
+                            $optionData = ['option_text' => "الخيار {$optionOrder}", 'is_correct' => $optionOrder === 1];
+                            if ($option) {
+                                $option->update($optionData);
+                            } else {
+                                QuestionOption::query()->create(['question_id' => $question->id, ...$optionData]);
+                            }
                         }
                     }
                 }
@@ -306,24 +310,34 @@ class DatabaseSeeder extends Seeder
         $completedEnrollment = $this->createEnrollment($users[2], $paidCompletedCourse, 'completed');
         $pendingEnrollment = $this->createEnrollment($users[3], $pendingCourse, 'pending');
 
-        InstructorMeeting::query()->updateOrCreate(
-            ['instructor_id' => $approvedInstructors[0]->id, 'student_id' => $users[0]->id, 'title' => 'Piano lesson'],
-            [
+        $pianoMeeting = InstructorMeeting::query()
+            ->where('instructor_id', $approvedInstructors[0]->id)
+            ->where('student_id', $users[0]->id)
+            ->whereIn('title', ['Piano lesson', 'درس بيانو'])
+            ->first() ?? new InstructorMeeting;
+        $pianoMeeting->fill([
+                'instructor_id' => $approvedInstructors[0]->id,
+                'student_id' => $users[0]->id,
+                'title' => 'درس بيانو',
                 'scheduled_at' => now()->addDays(2)->setTime(16, 0),
                 'duration_minutes' => 30,
                 'meeting_url' => 'https://meet.jit.si/watter-demo-piano-lesson',
                 'status' => 'scheduled',
-            ]
-        );
-        InstructorMeeting::query()->updateOrCreate(
-            ['instructor_id' => $approvedInstructors[1]->id, 'student_id' => $users[1]->id, 'title' => 'Guitar coaching'],
-            [
+            ])->save();
+        $guitarMeeting = InstructorMeeting::query()
+            ->where('instructor_id', $approvedInstructors[1]->id)
+            ->where('student_id', $users[1]->id)
+            ->whereIn('title', ['Guitar coaching', 'تدريب على القيتار'])
+            ->first() ?? new InstructorMeeting;
+        $guitarMeeting->fill([
+                'instructor_id' => $approvedInstructors[1]->id,
+                'student_id' => $users[1]->id,
+                'title' => 'تدريب على القيتار',
                 'scheduled_at' => now()->addDays(3)->setTime(13, 30),
                 'duration_minutes' => 45,
                 'meeting_url' => 'https://meet.jit.si/watter-demo-guitar-coaching',
                 'status' => 'scheduled',
-            ]
-        );
+            ])->save();
 
         LessonProgress::query()->updateOrCreate(
             ['enrollment_id' => $freeEnrollment->id, 'lesson_id' => $freeCourse->lessons()->first()->id],
@@ -448,7 +462,7 @@ class DatabaseSeeder extends Seeder
                         'marks_awarded' => 10,
                         'is_correct' => $option?->is_correct,
                         'ai_suggested_marks' => null,
-                        'grading_feedback' => 'Answer recorded.',
+                        'grading_feedback' => 'تم تسجيل الإجابة.',
                     ]
                 );
             }
@@ -459,37 +473,52 @@ class DatabaseSeeder extends Seeder
             'user_id' => $users[0]->id,
             'instructor_id' => $approvedInstructors[0]->id,
         ]);
-        Message::query()->updateOrCreate(
-            [
-                'conversation_id' => $conversation->id,
-                'sender_type' => User::class,
-                'sender_id' => $users[0]->id,
-                'message' => 'Hello, could you recommend a practice plan?',
-            ],
-            ['attachment_url' => null, 'is_read' => true]
-        );
-        Message::query()->updateOrCreate(
-            [
-                'conversation_id' => $conversation->id,
-                'sender_type' => Instructor::class,
-                'sender_id' => $approvedInstructors[0]->id,
-                'message' => 'Absolutely. Practice the first lesson exercises for 20 minutes daily.',
-            ],
-            ['attachment_url' => null, 'is_read' => false]
-        );
+        $studentMessage = Message::query()->where('conversation_id', $conversation->id)
+            ->where('sender_type', User::class)->where('sender_id', $users[0]->id)
+            ->whereIn('message', ['Hello, could you recommend a practice plan?', 'مرحباً، هل يمكنك اقتراح خطة للتدريب؟'])
+            ->first() ?? new Message;
+        $studentMessage->fill([
+            'conversation_id' => $conversation->id,
+            'sender_type' => User::class,
+            'sender_id' => $users[0]->id,
+            'message' => 'مرحباً، هل يمكنك اقتراح خطة للتدريب؟',
+            'attachment_url' => null,
+            'is_read' => true,
+        ])->save();
+        $instructorMessage = Message::query()->where('conversation_id', $conversation->id)
+            ->where('sender_type', Instructor::class)->where('sender_id', $approvedInstructors[0]->id)
+            ->whereIn('message', ['Absolutely. Practice the first lesson exercises for 20 minutes daily.', 'بالتأكيد. تدرب على تمارين الدرس الأول لمدة عشرين دقيقة يومياً.'])
+            ->first() ?? new Message;
+        $instructorMessage->fill([
+            'conversation_id' => $conversation->id,
+            'sender_type' => Instructor::class,
+            'sender_id' => $approvedInstructors[0]->id,
+            'message' => 'بالتأكيد. تدرب على تمارين الدرس الأول لمدة عشرين دقيقة يومياً.',
+            'attachment_url' => null,
+            'is_read' => false,
+        ])->save();
 
         $badges = [
-            ['name' => 'First Steps', 'description' => 'Complete your first lesson.', 'criteria' => 'Complete at least one lesson.'],
-            ['name' => 'Quiz Starter', 'description' => 'Submit your first quiz.', 'criteria' => 'Submit at least one quiz attempt.'],
-            ['name' => 'Course Completer', 'description' => 'Complete a full course.', 'criteria' => 'Complete every lesson in an enrollment.'],
+            ['name' => 'الخطوات الأولى', 'description' => 'أكمل درسك الأول.', 'criteria' => 'إكمال درس واحد على الأقل.'],
+            ['name' => 'بداية الاختبارات', 'description' => 'أرسل إجابتك في أول اختبار.', 'criteria' => 'إرسال محاولة اختبار واحدة على الأقل.'],
+            ['name' => 'إتمام الدورة', 'description' => 'أكمل دورة تعليمية كاملة.', 'criteria' => 'إكمال جميع دروس الدورة المسجل فيها.'],
         ];
+        foreach ([
+            'First Steps' => 'الخطوات الأولى',
+            'Quiz Starter' => 'بداية الاختبارات',
+            'Course Completer' => 'إتمام الدورة',
+        ] as $oldName => $arabicName) {
+            Badge::query()->where('name', $oldName)->update(['name' => $arabicName]);
+        }
+
         foreach ($badges as $badgeData) {
             Badge::query()->updateOrCreate(['name' => $badgeData['name']], $badgeData + ['image' => null]);
         }
-        $firstBadge = Badge::query()->where('name', 'First Steps')->first();
+        $firstBadge = Badge::query()->where('name', 'الخطوات الأولى')->first();
         $users[0]->badges()->syncWithoutDetaching([$firstBadge->id => ['earned_at' => now()]]);
 
         $this->call(DemoAccountsSeeder::class);
+        $this->call(TestInstructorSeeder::class);
     }
 
     private function createEnrollment(User $user, Course $course, string $status): Enrollment

@@ -40,6 +40,8 @@ class RecommendationController extends Controller
         $preferredIds = $student->preferredCategories()->pluck('categories.id');
         $enrolledIds = $student->enrollments()->pluck('course_id');
         $query = Course::query()->where('status', 'published')->whereNotIn('id', $enrolledIds)
+            ->whereNotNull('title_ar')->where('title_ar', '!=', '')
+            ->whereNotNull('description_ar')->where('description_ar', '!=', '')
             ->with(['instructor:id,name,profile_image', 'category:id,name,name_ar,name_en,slug,category_type'])
             ->withCount(['lessons', 'enrollments as popularity_count' => fn ($enrollments) => $enrollments->whereIn('status', ['active', 'completed'])])
             ->withAvg('reviews', 'rating');

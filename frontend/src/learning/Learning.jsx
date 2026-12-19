@@ -26,14 +26,11 @@ async function api(path, method = 'GET', body) {
   if (response.status === 401)
     throw new SessionRequired()
   const result = await response.json()
-  if (!response.ok)
-    throw Error(
-      Object.values(result.errors || {})
-        .flat()
-        .join(' ') ||
-        result.message ||
-        'Request failed',
-    )
+  if (!response.ok) {
+    const details = Object.values(result.errors || {}).flat().find((message) => /[\u0600-\u06FF]/.test(message))
+    const message = /[\u0600-\u06FF]/.test(result.message || '') ? result.message : details
+    throw Error(message || 'تعذّر إكمال الطلب. حاول مرة أخرى.')
+  }
   return result
 }
 
@@ -50,9 +47,9 @@ async function allLessons(course) {
 }
 
 const groups = {
-  kids: 'Kids · 5–12',
-  teen: 'Teen · 13–18',
-  adult: 'Adult · 19+',
+  kids: 'أطفال · 5–12',
+  teen: 'يافعون · 13–18',
+  adult: 'بالغون · 19+',
 }
 function initialGroup() {
   const params = new URLSearchParams(location.search)
@@ -92,12 +89,12 @@ export default function Learning({ courseId, editing }) {
     async function load() {
       const { data } = await api(course + '/learning')
       if (editing && !data.can_manage)
-        throw Error('Only the course owner can edit these lessons.')
+        throw Error('يمكن لمدرّس الدورة أو الإدارة فقط إدارة هذه الدروس.')
       const items = editing ? await allLessons(course) : data.lessons
       const id = selected ? Number(selected) : editing ? null : data.resume_id
       const current = items.find((item) => item.id === id)
       if (selected && !current)
-        throw Error('This lesson is unavailable in this course.')
+        throw Error('هذا الدرس غير متاح ضمن هذه الدورة.')
       const lesson =
         current && !current.locked ? (await api('lessons/' + id)).data : null
       if (!ignore) setState({ data, items, current, lesson })
@@ -125,12 +122,12 @@ export default function Learning({ courseId, editing }) {
       setBusy(false)
     }
   }
-  if (signedOut) return <div className="learning" dir="ltr"><p role="alert">Please sign in to access this course.</p></div>
+  if (signedOut) return <div className="learning" dir="rtl"><p role="alert">سجّل الدخول للوصول إلى هذه الدورة.</p></div>
   const alert = error && <p role="alert">{error}</p>
   if (!state)
     return (
-      <div className="learning" dir="ltr">
-        {alert || 'Loading lessons…'}
+      <div className="learning" dir="rtl">
+        {alert || 'جارٍ تحميل الدروس…'}
       </div>
     )
   const { data, items, current, lesson } = state
@@ -139,18 +136,18 @@ export default function Learning({ courseId, editing }) {
   const next = items[index + 1]
   const prev = items[index - 1]
   return (
-    <div className="learning" dir="ltr">
+    <div className="learning" dir="rtl">
       <header>
         <WattarLogo className="brand" />
-        <span>{editing ? 'Instructor workspace' : 'My learning'}</span>
+        <span>{editing ? 'مساحة المدرّس' : 'تعلّمي'}</span>
         {data.can_manage && (
           <a href={'/' + course + (editing ? '/learn' : '/lessons/edit')}>
-            {editing ? 'View course' : 'Edit lessons'} ↗
+            {editing ? 'عرض الدورة' : 'إدارة الدروس'} ↗
           </a>
         )}
       </header>
       {!editing && (
-        <div className="audiences" role="group" aria-label="Learning group">
+        <div className="audiences" role="group" aria-label="الفئة العمرية للتعلّم">
           {Object.entries(groups).map(([id, label]) => (
             <button
               key={id}
@@ -171,18 +168,18 @@ export default function Learning({ courseId, editing }) {
         <article>
           <small>
             {editing
-              ? 'COURSE EDITOR'
+              ? 'محرر الدورة'
               : current
-                ? 'LESSON ' + String(index + 1).padStart(2, '0')
-                : 'MY LEARNING'}
+                ? 'الدرس ' + String(index + 1).padStart(2, '0')
+                : 'تعلّمي'}
             / {data.course.title}
           </small>
           <h1>
             {editing
               ? lesson
-                ? 'Edit lesson'
-                : 'Create lesson'
-              : current?.title || 'No published lessons yet'}
+                ? 'تعديل الدرس'
+                : 'إنشاء درس'
+              : current?.title || 'لا توجد دروس منشورة بعد'}
           </h1>
           {alert}
           {editing ? (
@@ -195,10 +192,9 @@ export default function Learning({ courseId, editing }) {
             />
           ) : current?.locked ? (
             <section className="panel">
-              <h2>Premium lesson</h2>
+              <h2>درس مدفوع</h2>
               <p>
-                The first three lessons are free. Payment is required from
-                lesson four.
+                الدروس الثلاثة الأولى مجانية، ويلزم الاشتراك للوصول إلى الدرس الرابع وما بعده.
               </p>
             </section>
           ) : (
@@ -208,7 +204,7 @@ export default function Learning({ courseId, editing }) {
                 {lesson.youtube_id && (
                   <section className="watch">
                     <iframe
-                      title={'Video lesson: ' + lesson.title}
+                      title={'درس فيديو: ' + lesson.title}
                       src={
                         'https://www.youtube-nocookie.com/embed/' +
                         lesson.youtube_id +
@@ -225,7 +221,7 @@ export default function Learning({ courseId, editing }) {
                         'https://www.youtube.com/watch?v=' + lesson.youtube_id
                       }
                     >
-                      Watch on YouTube ↗
+                      المشاهدة على يوتيوب ↗
                     </a>
                   </section>
                 )}
@@ -245,10 +241,10 @@ export default function Learning({ courseId, editing }) {
                   <section className="panel">
                     <h2>
                       {group === 'kids'
-                        ? 'Your turn!'
+                        ? 'حان دورك!'
                         : group === 'teen'
-                          ? 'Practice challenge'
-                          : 'Lesson notes'}
+                          ? 'تحدّي التدريب'
+                          : 'ملاحظات الدرس'}
                     </h2>
                     <p aria-live="polite">{notes}</p>
                   </section>
@@ -262,7 +258,7 @@ export default function Learning({ courseId, editing }) {
                 )}
                 <Resources lesson={lesson} />
                 <div className="tools">
-                  {prev && <a href={'?lesson=' + prev.id}>← Previous</a>}
+                  {prev && <a href={'?lesson=' + prev.id}>→ الدرس السابق</a>}
                   {data.role === 'student' && !current.completed && (
                     <button
                       disabled={busy}
@@ -275,13 +271,13 @@ export default function Learning({ courseId, editing }) {
                         )
                       }
                     >
-                      Mark complete ✓
+                      إكمال الدرس ✓
                     </button>
                   )}
-                  {current.completed && <strong>✓ Completed</strong>}
+                  {current.completed && <strong>✓ مكتمل</strong>}
                   {next && (
                     <a className="action" href={'?lesson=' + next.id}>
-                      {next.locked ? 'Premium' : 'Next lesson'} →
+                      {next.locked ? 'مدفوع' : 'الدرس التالي'} ←
                     </a>
                   )}
                 </div>
@@ -290,40 +286,37 @@ export default function Learning({ courseId, editing }) {
           )}
         </article>
         <aside className="panel">
-          <small>COURSE CONTENT</small>
+          <small>محتوى الدورة</small>
           <h2>{data.course.title}</h2>
           {!editing && !data.has_access && data.role === 'student' && (
             <div className="coursePayment">
-              <strong>First 3 lessons free</strong>
-              <button type="button" disabled>
-                Pay for this course
-              </button>
-              <small>Payment is not available yet.</small>
+              <strong>الدروس الثلاثة الأولى مجانية</strong>
+              <p>تتطلب الدروس بعد المعاينة المجانية اشتراكاً. الدفع الإلكتروني غير متاح حالياً.</p>
             </div>
           )}
           {editing ? (
-            <a className="action" href={location.pathname}>
-              ＋ New lesson
+              <a className="action" href={location.pathname}>
+              ＋ درس جديد
             </a>
           ) : (
             data.role === 'student' && (
               <>
                 <progress
-                  aria-label="Course progress"
+                  aria-label="التقدّم في الدورة"
                   max="100"
                   value={data.completion_percentage}
                 />
                 <p>
-                  {data.completed_lessons} of {data.total_lessons} completed ·{' '}
+                  {data.completed_lessons} من أصل {data.total_lessons} دروس مكتملة ·{' '}
                   {data.completion_percentage}%
                 </p>
                 {data.resume_id && (
-                  <a href={'?lesson=' + data.resume_id}>Resume learning →</a>
+                  <a href={'?lesson=' + data.resume_id}>متابعة التعلّم ←</a>
                 )}
               </>
             )
           )}
-          <nav aria-label="Course lessons">
+          <nav aria-label="دروس الدورة">
             {items.map((item, i) => (
               <a
                 key={item.id}
@@ -335,12 +328,12 @@ export default function Learning({ courseId, editing }) {
                   {item.title}
                   <small>
                     {editing
-                      ? item.status
+                      ? ({ draft: 'مسودة', published: 'منشور', archived: 'مؤرشف' }[item.status] || item.status)
                       : item.locked
-                        ? 'Locked · Premium'
+                        ? 'مقفل · مدفوع'
                         : item.preview
-                          ? 'Free preview'
-                          : item.content_type}
+                          ? 'معاينة مجانية'
+                          : item.content_type === 'video' ? 'فيديو' : 'نص'}
                   </small>
                 </div>
               </a>
@@ -367,16 +360,15 @@ function Practice({ octave, instrument }) {
     <section className="panel practice">
       <div className="tools">
         <div>
-          <small>OPTIONAL PRACTICE</small>
-          <h2>Try it on the {instrument}</h2>
+          <small>تدريب اختياري</small>
+          <h2>جرّب التدريب على {instrument === 'piano' ? 'البيانو' : instrument === 'guitar' ? 'الغيتار' : 'الطبل'}</h2>
         </div>
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? 'Close ' : 'Open '}
-          {instrument}
+          {open ? 'إغلاق' : 'فتح'}
         </button>
       </div>
       {open &&
@@ -396,15 +388,15 @@ function Resources({ lesson, remove }) {
   return (
     files.length > 0 && (
       <section className="panel">
-        <h2>Practice material</h2>
+        <h2>مواد التدريب</h2>
         {files.map((m) => (
           <div className="tools" key={m.id}>
             <a href={'/api/v1/materials/' + m.id + '/file'} download>
-              ↓ {m.title} · {m.material_type}
+              ↓ {m.title} · {({ video: 'فيديو', audio: 'صوت', pdf: 'ملف PDF', document: 'مستند', image: 'صورة' }[m.material_type] || 'ملف')}
             </a>
             {remove && (
               <button type="button" onClick={() => remove(m.id)}>
-                Remove
+                حذف
               </button>
             )}
           </div>
@@ -466,7 +458,7 @@ function Editor({ lesson, course, order, busy, run }) {
     <>
       <form className="panel" onSubmit={save}>
         <label>
-          Title
+          عنوان الدرس
           <input
             name="title"
             required
@@ -475,7 +467,7 @@ function Editor({ lesson, course, order, busy, run }) {
           />
         </label>
         <label>
-          YouTube video URL
+          رابط فيديو يوتيوب
           <input
             type="url"
             name="youtube_url"
@@ -488,24 +480,24 @@ function Editor({ lesson, course, order, busy, run }) {
           />
         </label>
         <label>
-          Optional practice
+          آلة التدريب (اختياري)
           <select
             value={practice}
             onChange={(e) => setPractice(e.target.value)}
           >
-            <option value="none">None</option>
-            <option value="piano">Piano</option>
-            <option value="guitar">Guitar</option>
-            <option value="drums">Drums</option>
+            <option value="none">بدون</option>
+            <option value="piano">بيانو</option>
+            <option value="guitar">غيتار</option>
+            <option value="drums">طبول</option>
           </select>
         </label>
         <label>
-          Description
+          وصف الدرس
           <textarea name="description" defaultValue={lesson?.description} />
         </label>
         <div className="tools">
           <label>
-            Order
+            الترتيب
             <input
               type="number"
               name="order"
@@ -515,19 +507,19 @@ function Editor({ lesson, course, order, busy, run }) {
             />
           </label>
           <label>
-            Content type
+            نوع المحتوى
             <select
               name="content_type"
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
-              <option value="text">Text</option>
-              <option value="video">Video</option>
+              <option value="text">نص</option>
+              <option value="video">فيديو</option>
             </select>
           </label>
           {practice === 'piano' && (
             <label>
-              Starting octave
+              طبقة البداية
               <input
                 name="piano_octave"
                 type="number"
@@ -539,25 +531,24 @@ function Editor({ lesson, course, order, busy, run }) {
             </label>
           )}
           <label>
-            Status
+            الحالة
             <select name="status" defaultValue={lesson?.status || 'draft'}>
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="archived">Archived</option>
+              <option value="draft">مسودة</option>
+              <option value="published">منشور</option>
+              <option value="archived">مؤرشف</option>
             </select>
           </label>
         </div>
         <small>
-          Editing an occupied order swaps the two lessons. The first three
-          published lessons are free.
+          عند استخدام ترتيب درس موجود، سيتبادل الدرسان موضعيهما. الدروس الثلاثة المنشورة الأولى مجانية.
         </small>
         <label>
-          Lesson notes
+          محتوى الدرس
           <textarea rows={6} name="content" defaultValue={lesson?.content} />
         </label>
         <details>
-          <summary>Customize notes by learning group</summary>
-          <small>Blank groups use the main lesson notes.</small>
+          <summary>تخصيص الملاحظات حسب الفئة العمرية</summary>
+          <small>تستخدم الفئات التي تتركها فارغة محتوى الدرس الأساسي.</small>
           {Object.entries(groups).map(([id, label]) => (
             <label key={id}>
               {label}
@@ -570,16 +561,16 @@ function Editor({ lesson, course, order, busy, run }) {
             </label>
           ))}
         </details>
-        <button disabled={busy}>Save lesson</button>
+        <button disabled={busy}>حفظ الدرس</button>
       </form>
       {!lesson ? (
-        <p>Save a draft first to upload video and practice materials.</p>
+        <p>احفظ الدرس كمسودة أولاً لإضافة الفيديو ومواد التدريب.</p>
       ) : (
         <>
           <form className="panel" onSubmit={upload}>
-            <h2>Video & materials</h2>
+            <h2>الفيديو والمواد التعليمية</h2>
             <label>
-              MP4, WebM, PDF, JPG, PNG, MP3, WAV or TXT · Up to 50 MB
+              الصيغ المدعومة: MP4 وWebM وPDF وJPG وPNG وMP3 وWAV وTXT · حتى 50 ميغابايت
               <input
                 name="file"
                 type="file"
@@ -587,12 +578,12 @@ function Editor({ lesson, course, order, busy, run }) {
                 accept=".mp4,.webm,.pdf,.jpg,.jpeg,.png,.mp3,.wav,.txt"
               />
             </label>
-            <button disabled={busy}>Upload file</button>
+            <button disabled={busy}>رفع الملف</button>
           </form>
           <Resources
             lesson={lesson}
             remove={(id) => {
-              if (window.confirm('Remove this file?'))
+              if (window.confirm('هل تريد حذف هذا الملف؟'))
                 run(() => api('materials/' + id, 'DELETE'))
             }}
           />

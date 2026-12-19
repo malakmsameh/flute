@@ -23,7 +23,7 @@ function QuizFields({ form, onChange, disabled }) {
     <label className="field"><span>{t('description')}</span><textarea rows="2" value={form.description} onChange={(e) => update('description', e.target.value)} /></label>
     <div className="form-grid form-grid-compact">
       <label className="field"><span>{t('passingScore')} (%)</span><input required type="number" min="0" max="100" step="1" value={form.passing_score} onChange={(e) => update('passing_score', e.target.value)} /></label>
-      <label className="field"><span>{t('totalMarks')}</span><input required type="number" min="1" step="1" value={form.total_marks} onChange={(e) => update('total_marks', e.target.value)} /></label>
+      <label className="field"><span>{t('totalMarks')}</span><input required type="number" min="1" step="1" value={form.total_marks} readOnly aria-describedby="quiz-total-marks-hint" /><small id="quiz-total-marks-hint" className="muted-note">{t('quizTotalAutoHint')}</small></label>
       <label className="field"><span>{t('quizTimeLimit')}</span><input type="number" min="1" max="525600" step="1" placeholder={t('quizUnlimited')} value={form.time_limit} onChange={(e) => update('time_limit', e.target.value)} /></label>
       <label className="field"><span>{t('quizMaxAttempts')}</span><input type="number" min="1" max="100000" step="1" placeholder={t('quizUnlimited')} value={form.max_attempts} onChange={(e) => update('max_attempts', e.target.value)} /></label>
     </div>
@@ -106,7 +106,6 @@ function AiQuizForm({ lesson, lessons, form, onChange, onSubmit, loading, onCanc
     <div className="form-grid form-grid-compact">
       <label className="field"><span>{t('quizAiQuestionCount')}</span><input type="number" min="2" max="15" value={form.question_count} onChange={(event) => update('question_count', Number(event.target.value))} /></label>
       <label className="field"><span>{t('quizAiDifficulty')}</span><select value={form.difficulty} onChange={(event) => update('difficulty', event.target.value)}><option value="easy">{t('quizDifficulty_easy')}</option><option value="medium">{t('quizDifficulty_medium')}</option><option value="hard">{t('quizDifficulty_hard')}</option></select></label>
-      <label className="field"><span>{t('quizAiLanguage')}</span><select value={form.locale} onChange={(event) => update('locale', event.target.value)}><option value="ar">{t('quizAiArabic')}</option><option value="en">{t('quizAiEnglish')}</option></select></label>
     </div>
     <fieldset className="quiz-ai-types">
       <legend>{t('quizAiQuestionTypes')}</legend>
@@ -154,8 +153,8 @@ function AiQuizReview({ preview, onChange, onSave, onCancel, onRegenerate, regen
 }
 
 function Gradebook({ grades, pages, loading, error, onPageChange, onRefresh, disabled }) {
-  const { t, i18n } = useTranslation()
-  const formatDate = (value) => value ? new Date(value).toLocaleString(i18n.language === 'ar' ? 'ar' : 'en', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+  const { t } = useTranslation()
+  const formatDate = (value) => value ? new Date(value).toLocaleString('ar-JO', { dateStyle: 'short', timeStyle: 'short' }) : '—'
   return <section className="compact-form quiz-gradebook" id="quiz-gradebook">
     <div className="section-heading"><h4>{t('quizGradebook')}</h4><button className="button button-outline" type="button" disabled={loading || disabled} onClick={onRefresh}>{t('refresh')}</button></div>
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -169,7 +168,7 @@ function Gradebook({ grades, pages, loading, error, onPageChange, onRefresh, dis
 }
 
 export default function QuizManager({ lesson, course, lessons = [], onClose, showCloseButton = true }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [quizList, setQuizList] = useState(null)
   const [selectedQuiz, setSelectedQuiz] = useState(null)
   const [questions, setQuestions] = useState([])
@@ -188,7 +187,7 @@ export default function QuizManager({ lesson, course, lessons = [], onClose, sho
   const [aiForm, setAiForm] = useState(() => ({
     scope: 'current_lesson', lesson_ids: [lesson.id], title: '', question_count: 5,
     difficulty: 'medium', question_types: ['multiple_choice'],
-    locale: i18n.resolvedLanguage === 'en' ? 'en' : 'ar', instructions: '',
+    locale: 'ar', instructions: '',
   }))
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -443,7 +442,17 @@ export default function QuizManager({ lesson, course, lessons = [], onClose, sho
 
   async function reloadQuestions() {
     const response = await apiRequest(`/api/v1/quizzes/${selectedQuiz.id}/questions`)
-    setQuestions(ordered(apiData(response) || []))
+    const loaded = ordered(apiData(response) || [])
+    setQuestions(loaded)
+    return loaded
+  }
+
+  async function updateTotalMarks(items) {
+    const total = items.reduce((sum, item) => sum + Number(item.marks || 0), 0)
+    if (total < 1 || total === Number(selectedQuiz.total_marks)) return
+    const updated = apiData(await apiRequest(`/api/v1/quizzes/${selectedQuiz.id}`, { method: 'PATCH', body: { total_marks: total } }))
+    setSelectedQuiz(updated)
+    setQuizForm((current) => ({ ...current, total_marks: updated.total_marks }))
   }
 
   function editQuestion(question) {
@@ -463,48 +472,28 @@ export default function QuizManager({ lesson, course, lessons = [], onClose, sho
       return
     }
     startAction()
-    let created = null
-    let optionsSaved = false
     try {
-      let questionId
+      const body = {
+        ...questionBody(questionForm),
+        options: questionForm.options.map(optionBody),
+      }
+      let savedQuestions
       if (editingQuestion) {
-        questionId = editingQuestion.id
-        await apiRequest(`/api/v1/questions/${questionId}`, { method: 'PATCH', body: questionBody(questionForm) })
-        // Delete removed options before saving replacements.
-        for (const previous of editingQuestion.options) {
-          if (!questionForm.options.find(choice => choice.id === previous.id)) {
-            await apiRequest(`/api/v1/options/${previous.id}`, { method: 'DELETE' })
-          }
-        }
+        await apiRequest(`/api/v1/questions/${editingQuestion.id}`, { method: 'PATCH', body })
       } else {
         const order = Math.max(0, ...questions.map(question => question.order)) + 1
-        created = apiData(await apiRequest(`/api/v1/quizzes/${selectedQuiz.id}/questions`, {
-          method: 'POST', body: { ...questionBody(questionForm), order },
-        }))
-        questionId = created.id
+        await apiRequest(`/api/v1/quizzes/${selectedQuiz.id}/questions`, {
+          method: 'POST', body: { ...body, order },
+        })
       }
-      // The API stores each option separately. Write sequentially for SQLite.
-      for (const choice of questionForm.options) {
-        if (choice.id) {
-          const previous = editingQuestion.options.find(item => item.id === choice.id)
-          if (JSON.stringify(optionBody(previous)) !== JSON.stringify(optionBody(choice))) {
-            await apiRequest(`/api/v1/options/${choice.id}`, { method: 'PATCH', body: optionBody(choice) })
-          }
-        } else {
-          await apiRequest(`/api/v1/questions/${questionId}/options`, { method: 'POST', body: optionBody(choice) })
-        }
-      }
-      optionsSaved = true
+      savedQuestions = await reloadQuestions()
+      await updateTotalMarks(savedQuestions)
       clearQuestionForm()
-      await reloadQuestions()
       setNotice(t('quizQuestionSaved'))
     } catch (requestError) {
-      // Roll back only a new, partially created question. Existing records are never removed here.
       try {
-        if (created && !optionsSaved) await apiRequest(`/api/v1/questions/${created.id}`, { method: 'DELETE' })
         await reloadQuestions()
-        if (editingQuestion) clearQuestionForm()
-        setError(requestError.message + ' ' + t('quizRefreshQuestionError'))
+        setError(requestError.message)
       } catch (refreshError) {
         setError(requestError.message + ' ' + refreshError.message)
       }
@@ -520,7 +509,8 @@ export default function QuizManager({ lesson, course, lessons = [], onClose, sho
     try {
       await apiRequest(`/api/v1/questions/${question.id}`, { method: 'DELETE' })
       if (editingQuestion?.id === question.id) clearQuestionForm()
-      await reloadQuestions()
+      const savedQuestions = await reloadQuestions()
+      await updateTotalMarks(savedQuestions)
       setNotice(t('quizSaved'))
     } catch (requestError) {
       setError(requestError.message)

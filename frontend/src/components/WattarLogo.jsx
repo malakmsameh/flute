@@ -1,11 +1,10 @@
-export default function WattarLogo({ className = '', href = '/', label = 'WATTAR home' }) {
+export default function WattarLogo({ className = '', href = '/', label = 'الصفحة الرئيسية لوتر' }) {
   return (
     <a className={`wattar-logo ${className}`.trim()} href={href} aria-label={label}>
       <span className="wattar-logo-mark" aria-hidden="true">
         <i /><i /><i /><i />
       </span>
-      <strong className="wattar-logo-word">WATTAR</strong>
-      <small className="wattar-logo-arabic" lang="ar" dir="rtl">وتر</small>
+      <strong className="wattar-logo-word" lang="ar" dir="rtl">وتر</strong>
     </a>
   )
 }

@@ -19,12 +19,16 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 | GET | `/api/preferences/locale` | Get locale preference | Optional | No body | `{"locale":"ar","authenticated":false}` | 401 |
 | PUT | `/api/preferences/locale` | Set locale preference | Optional | `{"locale":"ar\|en"}` | Locale response | 422 |
 | GET | `/api/v1/session` | Get the current account role and dashboard access state | Any authenticated account | No body | Account ID, name, role, and instructor approval state when applicable | 401 |
+| POST | `/api/v1/auth/register` | Register a student or submit an instructor application | Public (CSRF required) | `account_type,name,email,password,password_confirmation`; instructor also requires `qualifications,experience_years,certificate` and optionally `phone` | Student account or pending instructor application | 422,503 |
+| POST | `/api/v1/auth/student/register` | Register a student account | Public (CSRF required) | `name,email,password,password_confirmation`, optional `phone` | Student account | 422 |
 | POST | `/api/v1/auth/student/login` | Sign in an active student using the `web` session guard | Public (CSRF required) | `email,password` | Student session with `role: student` | 403,422,429 |
 | POST | `/api/v1/auth/student/logout` | Sign out student | Student | No body | Session invalidated | 401,403 |
 | POST | `/api/v1/auth/instructor/login` | Sign in an approved active instructor | Public | `email,password` | Instructor session | 403,422 |
 | POST | `/api/v1/auth/admin/login` | Sign in an active admin | Public | `email,password` | Admin session | 403,422 |
 | POST | `/api/v1/auth/instructor/logout` | Sign out instructor | Instructor | No body | Session invalidated | 200 |
 | POST | `/api/v1/auth/admin/logout` | Sign out admin | Admin | No body | Session invalidated | 200 |
+| POST | `/api/v1/auth/forgot-password` | Send a reset link through the selected account broker; emailed URL carries `account_type` | Public | `account_type` (`student`, `instructor`, `admin`), `email` | Generic success message (does not reveal whether email exists) | 422 |
+| POST | `/api/v1/auth/reset-password` | Reset a password through the selected account broker | Public | `account_type,email,token,password,password_confirmation` | Password reset confirmation | 422 |
 
 ## Categories and instructor categories
 
@@ -54,7 +58,7 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 | DELETE | `/api/v1/instructors/{instructor}` | Delete instructor | Admin | Path ID | Success | 403,409 |
 | GET | `/api/v1/admins` | List admins | Admin | `status,per_page,page` | Paginated admins | 403 |
 
-Registration and password reset endpoints are not implemented. Role-specific instructor and admin login/logout use the session guards documented above.
+Role-specific instructor and admin login/logout use the session guards documented above. Registration creates students immediately; instructor applications require an uploaded certificate and remain pending until admin approval. Admin self-registration is not supported. Password recovery uses account-specific brokers; the frontend reset URL includes the same account type.
 Frontend-read-only fields: IDs, passwords, approved_by_admin_id, approved_at, and ownership IDs.
 
 ## Courses and lessons

@@ -6,6 +6,7 @@ use App\Models\Certificate;
 use App\Models\Enrollment;
 use App\Models\Instructor;
 use App\Models\User;
+use App\Notifications\PlatformNotification;
 use App\Support\AccountContext;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -70,6 +71,14 @@ class CertificateController extends Controller
         // A retry returns the existing certificate, never a second one.
         $certificate = $enrollment->issueCertificate();
         abort_unless($certificate, 422, 'Complete all required lessons and pass every published quiz first.');
+        if ($certificate->wasRecentlyCreated) {
+            $enrollment->user->notify(new PlatformNotification([
+                'type' => 'certificate_issued',
+                'title' => ['ar' => 'شهادتك جاهزة', 'en' => 'Your certificate is ready'],
+                'body' => ['ar' => 'أصدر المدرّس شهادة إتمام دورة '.$enrollment->course->title, 'en' => 'Your instructor issued your certificate for '.$enrollment->course->title],
+                'url' => '/student/certificates',
+            ]));
+        }
 
         return ApiResponse::success($certificate, 'Certificate available.', $certificate->wasRecentlyCreated ? 201 : 200);
     }

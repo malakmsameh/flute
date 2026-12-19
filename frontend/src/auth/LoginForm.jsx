@@ -6,7 +6,7 @@ import WattarLogo from '../components/WattarLogo'
 import './auth-pages.css'
 
 export default function LoginForm({ role }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -66,12 +66,9 @@ export default function LoginForm({ role }) {
           </form>
           {role === 'instructor' && (
             <a className="login-role-switch" href="/register/instructor">
-              {i18n.resolvedLanguage === 'ar' ? 'التقديم كمدرّس' : 'Apply as instructor'}
+              التقديم كمدرّس
             </a>
           )}
-          <a className="login-role-switch" href={isStudent || isAdmin ? '/instructor/login' : '/admin/login'}>{t(isStudent || isAdmin ? 'instructorLoginLink' : 'adminLoginLink')}</a>
-
-          {!isStudent && <a className="login-role-switch" href="/student/login">{t('student.signIn')}</a>}
         </div>
       </section>
       </main>

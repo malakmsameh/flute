@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Instructor;
 use App\Models\InstructorMeeting;
 use App\Models\User;
+use App\Notifications\PlatformNotification;
 use App\Support\AccountContext;
 use App\Support\ApiResponse;
 use Carbon\Carbon;
@@ -105,6 +106,14 @@ class InstructorMeetingController extends Controller
             ])->load('student:id,name,email');
         });
 
+        $student->notify(new PlatformNotification([
+            'type' => 'meeting_scheduled',
+            'title' => ['ar' => 'تم تحديد اجتماع جديد', 'en' => 'A new meeting was scheduled'],
+            'body' => ['ar' => $instructor->name.' حدّد اجتماعًا: '.$meeting->title, 'en' => $instructor->name.' scheduled: '.$meeting->title],
+            'scheduled_at' => $meeting->scheduled_at->toISOString(),
+            'url' => $meeting->meeting_url,
+        ]));
+
         return ApiResponse::success($meeting, 'Online meeting scheduled.', 201);
     }
 
@@ -114,6 +123,11 @@ class InstructorMeetingController extends Controller
         abort_unless($meeting->instructor_id === $instructor->id, 404, 'Meeting not found.');
         abort_if($meeting->status !== 'scheduled', 409, 'Only scheduled meetings can be cancelled.');
         $meeting->update(['status' => 'cancelled']);
+        $meeting->student->notify(new PlatformNotification([
+            'type' => 'meeting_cancelled',
+            'title' => ['ar' => 'تم إلغاء الاجتماع', 'en' => 'Meeting cancelled'],
+            'body' => ['ar' => 'تم إلغاء الاجتماع: '.$meeting->title, 'en' => 'The meeting was cancelled: '.$meeting->title],
+        ]));
 
         return ApiResponse::success($meeting->fresh('student:id,name,email'), 'Meeting cancelled.');
     }

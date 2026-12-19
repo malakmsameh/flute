@@ -26,7 +26,7 @@ class ProfileController extends Controller
         // These fields are shared by all three account types.
         $rules = [
             'name' => ['sometimes', 'string', 'max:255'],
-            'preferred_locale' => ['sometimes', 'in:ar,en'],
+            'preferred_locale' => ['sometimes', 'in:ar'],
         ];
 
         // Students and instructors have phone and profile image fields.

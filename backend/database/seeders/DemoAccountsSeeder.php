@@ -22,7 +22,7 @@ class DemoAccountsSeeder extends Seeder
         $admin = Admin::query()->updateOrCreate(
             ['email' => 'admin@gmail.com'],
             [
-                'name' => 'Demo Admin',
+                'name' => 'مدير تجريبي',
                 'password' => Hash::make('admin@12345'),
                 'status' => 'active',
                 'preferred_locale' => 'ar',
@@ -32,13 +32,13 @@ class DemoAccountsSeeder extends Seeder
         $instructor = Instructor::query()->updateOrCreate(
             ['email' => 'maya@gmail.com'],
             [
-                'name' => 'Maya Haddad',
+                'name' => 'مايا حداد',
                 'password' => Hash::make('maya@12345'),
                 'phone' => null,
                 'profile_image' => null,
-                'bio' => 'Piano teacher focused on clear, beginner-friendly lessons.',
+                'bio' => 'مدرّسة بيانو تقدّم دروساً واضحة ومناسبة للمبتدئين.',
                 'experience_years' => 6,
-                'qualifications' => 'Music teaching diploma',
+                'qualifications' => 'دبلوم في تعليم الموسيقى',
                 'approval_status' => 'approved',
                 'status' => 'active',
                 'preferred_locale' => 'ar',
@@ -49,8 +49,8 @@ class DemoAccountsSeeder extends Seeder
         );
 
         $students = collect([
-            ['name' => 'Amina Saleh', 'email' => 'amina@gmail.com', 'password' => 'amina@12345'],
-            ['name' => 'Sami Nasser', 'email' => 'sami@gmail.com', 'password' => 'sami@12345'],
+            ['name' => 'أمينة صالح', 'email' => 'amina@gmail.com', 'password' => 'amina@12345'],
+            ['name' => 'سامي ناصر', 'email' => 'sami@gmail.com', 'password' => 'sami@12345'],
         ])->map(fn (array $student) => User::query()->updateOrCreate(
             ['email' => $student['email']],
             [

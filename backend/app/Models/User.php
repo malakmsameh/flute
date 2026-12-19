@@ -30,6 +30,7 @@ class User extends Authenticatable implements HasLocalePreference
         'profile_image',
         'status',
         'preferred_locale',
+        'learning_level',
     ];
 
     /**

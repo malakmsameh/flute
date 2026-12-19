@@ -262,6 +262,7 @@
   "quizTitle": "Quiz title",
   "passingScore": "Passing score",
   "totalMarks": "Total marks",
+  "quizTotalAutoHint": "Calculated automatically from the marks assigned to each question.",
   "allQuizzes": "All quizzes",
   "editQuiz": "Quiz details",
   "deleteQuiz": "Delete quiz",

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import InstructorHeaderTools from './InstructorHeaderTools'
 
 export function InstructorSettingsBar() {
   const { t } = useTranslation()
@@ -14,7 +13,6 @@ export function InstructorSettingsBar() {
   }
   return <div className="instructor-settings">
     <label htmlFor="learning-mode">{t('learningMode')}<select id="learning-mode" value={mode} onChange={updateMode}><option value="kids">{t('kidsMode')}</option><option value="teen">{t('teenMode')}</option><option value="advanced">{t('advancedMode')}</option></select></label>
-    <InstructorHeaderTools languageOnly />
   </div>
 }
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
+import { formatArabicCurrency, getArabicCurrencyName } from '../../utils/formatArabicCurrency'
 import AdminLayout from '../components/AdminLayout'
 import { fetchAdminOverview } from '../adminSlice'
 
@@ -22,10 +23,7 @@ export default function AdminDashboard() {
 
   const pending = data?.instructors?.pending ?? 0
   const activeUsers = data?.users?.active ?? 0
-  const formatMoney = (amount, currency) => new Intl.NumberFormat(
-    i18n.resolvedLanguage === 'ar' ? 'ar' : 'en',
-    { style: 'currency', currency },
-  ).format(amount)
+  const formatMoney = (amount, currency) => formatArabicCurrency(amount, currency)
 
   return <AdminLayout title="adminDashboard">
     <section className="welcome-row">
@@ -53,7 +51,7 @@ export default function AdminDashboard() {
             ? <p className="muted-note">{t('noCompletedPayments')}</p>
             : <div className="table-wrap admin-overview-table-wrap"><table className="dashboard-table admin-data-table">
               <thead><tr><th scope="col">{t('currency')}</th><th scope="col">{t('completedRevenue')}</th></tr></thead>
-              <tbody>{data.payments.revenue_by_currency.map((item) => <tr key={item.currency}><td>{item.currency}</td><td>{formatMoney(item.total, item.currency)}</td></tr>)}</tbody>
+              <tbody>{data.payments.revenue_by_currency.map((item) => <tr key={item.currency}><td>{getArabicCurrencyName(item.currency)}</td><td>{formatMoney(item.total, item.currency)}</td></tr>)}</tbody>
             </table></div>}
           <p className="muted-note">{t('revenueCurrencyNote')}</p>
         </section>

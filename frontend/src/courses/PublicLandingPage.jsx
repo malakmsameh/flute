@@ -1,16 +1,21 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { apiRequest } from '../api/client'
-import i18n, { isLocale, saveLocale } from '../i18n'
-import CourseLanguageSwitch from './CourseLanguageSwitch'
+import { apiData, apiRequest } from '../api/client'
+import i18n, { saveLocale } from '../i18n'
+import SignOutButton from '../auth/SignOutButton'
 import HomeDiscovery from './HomeDiscovery'
 import WattarLogo from '../components/WattarLogo'
+import ThemeToggle from '../components/ThemeToggle'
 import './public-landing.css'
 
 export default function PublicLandingPage() {
   const { t } = useTranslation()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [account, setAccount] = useState(undefined)
   const locale = i18n.resolvedLanguage || 'ar'
   const features = t('features', { returnObjects: true })
+  const workspaceHref = account?.role === 'admin' ? '/admin' : account?.role === 'instructor' ? '/instructor/courses' : '/student/home'
+  const workspaceLabel = account?.role === 'admin' ? t('adminDashboard') : account?.role === 'instructor' ? t('manageCourses') : t('studentWorkspace')
 
   useEffect(() => {
     document.title = t('pageTitle')
@@ -19,52 +24,35 @@ export default function PublicLandingPage() {
 
   useEffect(() => {
     let active = true
-
-    apiRequest('/api/preferences/locale')
-      .then(async (preference) => {
-        if (active && preference.authenticated && isLocale(preference.locale)) {
-          saveLocale(preference.locale)
-          await i18n.changeLanguage(preference.locale)
-        }
-      })
-      .catch(() => {})
-
-    function refreshLocale() {
-      apiRequest('/api/preferences/locale')
-        .then(async (preference) => {
-          if (preference.authenticated && isLocale(preference.locale)) {
-            saveLocale(preference.locale)
-            await i18n.changeLanguage(preference.locale)
-          }
-        })
-        .catch(() => {})
-    }
-
-    window.addEventListener('focus', refreshLocale)
-    window.addEventListener('watter:authenticated', refreshLocale)
-
-    return () => {
-      active = false
-      window.removeEventListener('focus', refreshLocale)
-      window.removeEventListener('watter:authenticated', refreshLocale)
-    }
+    apiRequest('/api/v1/session')
+      .then((result) => { if (active) setAccount(apiData(result)) })
+      .catch(() => { if (active) setAccount(null) })
+    return () => { active = false }
   }, [])
 
   return (
     <main className="public-landing">
       <header className="public-header">
         <WattarLogo className="public-brand" label={t('brandHome')} />
-        <nav className="public-navigation" aria-label={t('mainNavigation')}>
-          <a href="/courses">{t('coursesNav')}</a>
-          <a href="#how-it-works">{t('howItWorksNav')}</a>
-          <a href="/student/home">{t('home')}</a>
-          <a href="/instructor/login">{t('instructorSignIn')}</a>
-          <a href="/admin/login">{t('adminSignIn')}</a>
+        <button className="public-menu-toggle" type="button" aria-expanded={menuOpen}
+          aria-controls="public-navigation" aria-label={menuOpen ? t('closeMenu') : t('openMenu')}
+          onClick={() => setMenuOpen((open) => !open)}>
+          <span aria-hidden="true">{menuOpen ? '×' : '☰'}</span><small>{t('menu')}</small>
+        </button>
+        <nav className={`public-navigation${menuOpen ? ' is-open' : ''}`} id="public-navigation" aria-label={t('mainNavigation')}>
+          <a href="/courses" onClick={() => setMenuOpen(false)}>{t('coursesNav')}</a>
+          <a href="#how-it-works" onClick={() => setMenuOpen(false)}>{t('howItWorksNav')}</a>
+          {account === null && <a href="/instructor/login" onClick={() => setMenuOpen(false)}>{t('instructorSignIn')}</a>}
         </nav>
         <div className="public-account-actions">
-          <CourseLanguageSwitch />
-          <a className="public-sign-in" href="/student/login">{t('student.signIn')}</a>
-          <a className="public-register" href="/register">{t('createAccount')}</a>
+          <ThemeToggle />
+          {account ? <>
+            <a className="public-sign-in" href={account.role === 'admin' ? '/admin' : account.role === 'instructor' ? '/instructor' : '/student/home'}>{account.name || t('account')}</a>
+            <SignOutButton role={account.role} />
+          </> : account === null ? <>
+            <a className="public-sign-in" href="/student/login">{t('student.signIn')}</a>
+            <a className="public-register" href="/register">{t('createAccount')}</a>
+          </> : null}
         </div>
       </header>
 
@@ -75,8 +63,8 @@ export default function PublicLandingPage() {
             <h1>{t('heroTitle')}</h1>
             <p className="public-hero-description">{t('heroDescription')}</p>
             <div className="public-hero-actions">
-              <a className="public-primary-button" href="/courses">{t('exploreCourses')} <span aria-hidden="true">↗</span></a>
-              <a className="public-secondary-link" href="/register">{t('createAccount')}</a>
+              <a className="public-primary-button" href={account ? workspaceHref : '/courses'}>{account ? workspaceLabel : t('exploreCourses')} <span aria-hidden="true">↗</span></a>
+              {account === null && <a className="public-secondary-link" href="/instructor/login">{t('instructorSignIn')}</a>}
             </div>
           </div>
           <div className="public-hero-art" role="img" aria-label={t('musicIllustration')}>

@@ -53,4 +53,16 @@ class DevelopmentSeedAccountsTest extends TestCase
         Auth::guard('instructor')->logout();
         $this->assertTrue(Auth::guard('web')->attempt(['email' => 'student1@example.com', 'password' => 'Student@12345']));
     }
+
+    public function test_seeded_test_student_can_see_the_test_instructors_published_lessons(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $student = User::query()->where('email', 'student.test1@gmail.com')->firstOrFail();
+        $course = Course::query()->where('title', 'Essential Music Theory')->firstOrFail();
+
+        $this->actingAs($student, 'web')
+            ->getJson('/api/v1/courses/'.$course->id.'/lessons')
+            ->assertOk()
+            ->assertJsonCount(3, 'data');
+    }
 }

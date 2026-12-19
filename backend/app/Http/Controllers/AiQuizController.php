@@ -116,7 +116,7 @@ class AiQuizController extends Controller
             'description' => ['nullable', 'string', 'max:10000'],
             'passing_score' => ['sometimes', 'integer', 'min:0', 'max:100'],
             'time_limit' => ['nullable', 'integer', 'min:1', 'max:525600'],
-            'questions' => ['required', 'array', 'min:2', 'max:15'],
+            'questions' => ['required', 'array', 'min:1', 'max:15'],
             'questions.*' => ['required', 'array:question_text,question_type,difficulty,marks,explanation,options'],
             'questions.*.question_text' => ['required', 'string', 'max:4000'],
             'questions.*.question_type' => ['required', 'in:multiple_choice,true_false,short_answer'],

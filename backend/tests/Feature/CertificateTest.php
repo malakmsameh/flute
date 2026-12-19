@@ -12,6 +12,7 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class CertificateTest extends TestCase
@@ -95,6 +96,14 @@ class CertificateTest extends TestCase
             ->assertOk()->assertJsonPath('data.0.certificate_eligible', true);
         $this->issue()->assertCreated();
         $certificate = $this->enrollment->certificate()->firstOrFail();
+        $notice = DB::table('notifications')->where('notifiable_type', User::class)
+            ->where('notifiable_id', $this->student->id)->first();
+        $this->assertNotNull($notice);
+        $this->assertSame('certificate_issued', json_decode($notice->data, true)['type']);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->student, 'web')->getJson('/api/v1/notifications')
+            ->assertOk()->assertJsonPath('data.0.data.type', 'certificate_issued');
+        $this->app['auth']->forgetGuards();
         $this->issue()->assertOk()->assertJsonPath('data.id', $certificate->id);
         $this->assertDatabaseCount('certificates', 1);
     }

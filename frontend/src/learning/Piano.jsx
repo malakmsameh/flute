@@ -25,7 +25,7 @@ export default function Piano({ initialOctave = 4 }) {
       if (context.state !== 'running')
         context
           .resume()
-          .catch(() => setError('Allow audio in this browser to play.'))
+          .catch(() => setError('اسمح بتشغيل الصوت في المتصفح لبدء التدريب.'))
       if (voices.has(note)) return
       const oscillator = context.createOscillator()
       const envelope = context.createGain()
@@ -43,7 +43,7 @@ export default function Piano({ initialOctave = 4 }) {
         oscillator.stop(now + 0.15)
       })
     } catch {
-      setError('Audio is unavailable. Check your browser sound settings.')
+      setError('الصوت غير متاح. تحقق من إعدادات المتصفح.')
     }
   }
   function stop(note) {
@@ -87,9 +87,9 @@ export default function Piano({ initialOctave = 4 }) {
     if (label) action(Number(label.dataset.note))
   }
   return (
-    <section className="instrument" aria-label="Practice piano">
+    <section className="instrument" aria-label="تمرين البيانو">
       <div className="tools">
-        <strong>Practice piano</strong>
+        <strong>تمرين البيانو</strong>
         <label>
           Octave{' '}
           <select

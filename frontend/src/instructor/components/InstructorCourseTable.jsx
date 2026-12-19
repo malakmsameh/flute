@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { formatArabicCurrency } from '../../utils/formatArabicCurrency'
 
 export default function InstructorCourseTable({ courses, mode, onManage, onEdit, onDelete }) {
   const { t } = useTranslation()
@@ -33,7 +34,7 @@ export default function InstructorCourseTable({ courses, mode, onManage, onEdit,
                 <td>{course.lessons_count ?? 0}</td>
                 <td>{course.enrollments_count ?? 0}</td>
                 <td><span className={`status-pill status-${course.status}`}>{t(`status_${course.status}`, { defaultValue: course.status })}</span></td>
-                <td>{Number(course.price) === 0 ? t('free') : `${course.price} ${course.currency}`}</td>
+                <td>{Number(course.price) === 0 ? t('free') : formatArabicCurrency(course.price, course.currency)}</td>
                 <td>
                   <div className="instructor-table-actions">
                     <button className="button button-soft" type="button" onClick={() => onManage(course)}>{actionLabel}</button>

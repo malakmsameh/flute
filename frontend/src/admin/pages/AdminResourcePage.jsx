@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import Pagination from '../../components/Pagination'
+import { formatArabicCurrency } from '../../utils/formatArabicCurrency'
 import CourseManagement from '../../instructor/components/CourseManagement'
 import AdminLayout from '../components/AdminLayout'
 import {
@@ -19,8 +20,8 @@ const resourceConfig = {
   courses: { key: 'adminCourses', title: (item) => item.title, subtitle: (item) => `${item.instructor?.name || '—'} · ${item.category?.name || '—'}`, state: (item) => item.status },
   instructors: { key: 'adminInstructors', title: (item) => item.name, subtitle: (item) => item.email, state: (item) => item.approval_status },
   students: { key: 'adminUsers', title: (item) => item.name, subtitle: (item) => item.email, state: (item) => item.status },
-  categories: { key: 'adminCategories', title: (item) => item.name, subtitle: (item) => item.description || item.slug, state: (item) => item.status },
-  payments: { key: 'adminPayments', title: (item) => item.transaction_id || `#${item.id}`, subtitle: (item) => `${item.currency} ${item.amount} · ${item.payment_method}`, state: (item) => item.status },
+  categories: { key: 'adminCategories', title: (item) => item.name, subtitle: (item) => item.description || '—', state: (item) => item.status },
+  payments: { key: 'adminPayments', title: (item) => item.transaction_id || `#${item.id}`, subtitle: (item) => `${formatArabicCurrency(item.amount, item.currency)} · ${item.payment_method === 'stripe' ? 'الدفع الإلكتروني' : 'وسيلة دفع'}`, state: (item) => item.status },
   rewards: { key: 'adminRewards', title: (item) => item.name, subtitle: (item) => item.description || item.criteria, state: () => 'available' },
 }
 
@@ -33,7 +34,7 @@ function ReportRow({ report, saving, onResolve, t }) {
     <td><span className="admin-rating" aria-label={t('ratingOutOfFive')}>{'★'.repeat(Number(report.rating))} <small>{report.rating}/5</small></span></td>
     <td className="admin-long-cell">{report.comment || '—'}</td>
     <td className="admin-long-cell">{report.report_reason || '—'}</td>
-    <td>{report.reported_at ? new Date(report.reported_at).toLocaleString() : '—'}</td>
+    <td>{report.reported_at ? new Date(report.reported_at).toLocaleString('ar-JO') : '—'}</td>
     <td><span className="status-pill status-pending">{t('reportPending')}</span></td>
     <td><div className="admin-resource-actions">
       <button className="button button-outline" type="button" disabled={saving} onClick={() => void onResolve(report, 'dismiss')}>{t('dismissReport')}</button>
@@ -44,13 +45,13 @@ function ReportRow({ report, saving, onResolve, t }) {
 
 function additionalDetails(resource, item, t) {
   if (resource === 'courses') {
-    const price = Number(item.price) === 0 ? t('free') : `${item.price} ${item.currency}`
+    const price = Number(item.price) === 0 ? t('free') : formatArabicCurrency(item.price, item.currency)
     return `${price} · ${t(`level_${item.level}`, { defaultValue: item.level })} · ${item.lessons_count ?? 0} ${t('lessons')} · ${item.enrollments_count ?? 0} ${t('students')}`
   }
   if (resource === 'instructors') return `${item.courses_count ?? 0} ${t('courses')} · ${item.experience_years ?? 0} ${t('yearsExperience')} · ${t(`status_${item.status}`, { defaultValue: item.status })}`
   if (resource === 'students') return item.phone || '—'
-  if (resource === 'categories') return item.slug || '—'
-  if (resource === 'payments') return [item.enrollment?.user?.name, item.enrollment?.course?.title, item.paid_at ? new Date(item.paid_at).toLocaleDateString() : t('notPaid')].filter(Boolean).join(' · ')
+  if (resource === 'categories') return item.description || '—'
+  if (resource === 'payments') return [item.enrollment?.user?.name, item.enrollment?.course?.title, item.paid_at ? new Date(item.paid_at).toLocaleDateString('ar-JO') : t('notPaid')].filter(Boolean).join(' · ')
   if (resource === 'rewards') return item.criteria || '—'
   return '—'
 }

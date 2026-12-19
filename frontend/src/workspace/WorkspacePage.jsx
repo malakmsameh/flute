@@ -15,9 +15,9 @@ function formatDate(value, locale) {
 }
 
 export default function WorkspacePage({ page }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const dispatch = useDispatch()
-  const locale = i18n.resolvedLanguage === 'ar' ? 'ar' : 'en'
+  const locale = 'ar-JO'
   const { account, application, applicationLoading, applicationError, students, studentPagination, studentsLoading, loading: dashboardLoading, error: dashboardError } = useSelector((state) => state.instructorDashboard)
   const [studentPage, setStudentPage] = useState(1)
 

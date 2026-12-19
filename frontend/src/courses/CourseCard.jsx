@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import CourseArtwork from './CourseArtwork'
+import { formatArabicCurrency } from '../utils/formatArabicCurrency'
 
 export default function CourseCard({ course }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const rating = Number(course.reviews_avg_rating || 0)
   const category = course.category || {}
-  const locale = i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'ar'
-  const categoryName = category[`name_${locale}`] || category.name || t('musicCourse')
+  const categoryName = category.name_ar || category.name || t('musicCourse')
   const thumbnail = course.thumbnail?.startsWith('course-thumbnails/')
     ? `/storage/${course.thumbnail}`
     : course.thumbnail
@@ -23,7 +23,7 @@ export default function CourseCard({ course }) {
           <p>{course.description}</p>
           <div className="catalog-card-meta">
             <span>{t(`level_${course.level}`, { defaultValue: course.level })}</span>
-            <strong>{Number(course.price) === 0 ? t('free') : `${course.price} ${course.currency}`}</strong>
+            <strong>{Number(course.price) === 0 ? t('free') : formatArabicCurrency(course.price, course.currency)}</strong>
           </div>
           <div className="catalog-card-footer">
             <small>{course.instructor?.name || '—'}</small>

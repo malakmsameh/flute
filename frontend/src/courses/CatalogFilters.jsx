@@ -53,7 +53,7 @@ export default function CatalogFilters({ values, categories, onChange, onApply, 
             <span>{t('currency')}</span>
             <select value={values.currency} onChange={(event) => onChange({ ...values, currency: event.target.value })}>
               <option value="">{t('allCurrencies')}</option>
-              <option value="JOD">JOD</option><option value="USD">USD</option><option value="EUR">EUR</option>
+              <option value="JOD">دينار أردني</option><option value="USD">دولار أمريكي</option><option value="EUR">يورو</option>
             </select>
           </label>
           <label className="catalog-field">

@@ -19,6 +19,9 @@ class Category extends Model
     public function localizedName(?string $locale = null): string
     {
         $locale ??= app()->getLocale();
+        if ($locale === 'ar') {
+            return $this->name_ar ?: 'تصنيف موسيقي';
+        }
 
         return $this->{'name_'.$locale} ?: $this->name;
     }
@@ -26,6 +29,9 @@ class Category extends Model
     public function localizedDescription(?string $locale = null): ?string
     {
         $locale ??= app()->getLocale();
+        if ($locale === 'ar') {
+            return $this->description_ar;
+        }
 
         return $this->{'description_'.$locale} ?: $this->description;
     }

@@ -11,16 +11,14 @@ class LocalePreferenceController extends Controller
     public function show(Request $request): JsonResponse
     {
         $account = LocalePreference::account();
-        $locale = $account?->preferredLocale();
-
-        if (! LocalePreference::isSupported($locale)) {
-            $locale = $request->hasSession()
-                ? $request->session()->get('locale', config('app.locale', 'ar'))
-                : app()->getLocale();
+        if ($request->hasSession()) {
+            $request->session()->put('locale', 'ar');
         }
 
+        app()->setLocale('ar');
+
         return response()->json([
-            'locale' => LocalePreference::isSupported($locale) ? $locale : 'ar',
+            'locale' => 'ar',
             'authenticated' => $account !== null,
         ]);
     }
@@ -28,10 +26,10 @@ class LocalePreferenceController extends Controller
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'locale' => ['required', 'string', 'in:ar,en'],
+            'locale' => ['required', 'string', 'in:ar'],
         ]);
 
-        $locale = $validated['locale'];
+        $locale = 'ar';
         $account = LocalePreference::account();
 
         if ($account && $account->preferred_locale !== $locale) {

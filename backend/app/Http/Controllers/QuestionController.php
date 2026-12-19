@@ -8,6 +8,7 @@ use App\Support\ApiResponse;
 use App\Support\QuizAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class QuestionController extends Controller
 {
@@ -28,9 +29,25 @@ class QuestionController extends Controller
             'marks' => ['sometimes', 'integer', 'min:1'],
             'explanation' => ['nullable', 'string'],
             'order' => ['required', 'integer', 'min:1'],
+            'options' => ['sometimes', 'array', 'min:1', 'max:6'],
+            'options.*' => ['required_with:options', 'array:option_text,is_correct'],
+            'options.*.option_text' => ['required_with:options', 'string', 'max:1000'],
+            'options.*.is_correct' => ['required_with:options', 'boolean'],
         ]);
+        if (isset($validated['options'])) {
+            $this->validateOptions($validated);
+        }
         abort_if($quiz->questions()->where('order', $validated['order'])->exists(), 422, 'A question already uses this order.');
-        $question = $quiz->questions()->create($validated);
+        $question = DB::transaction(function () use ($quiz, $validated) {
+            $options = $validated['options'] ?? null;
+            unset($validated['options']);
+            $question = $quiz->questions()->create($validated);
+            if (isset($options)) {
+                $question->options()->createMany($options);
+            }
+
+            return $question->load('options');
+        });
 
         return ApiResponse::success($question, 'Question created successfully.', 201);
     }
@@ -52,11 +69,26 @@ class QuestionController extends Controller
             'marks' => ['sometimes', 'integer', 'min:1'],
             'explanation' => ['nullable', 'string'],
             'order' => ['sometimes', 'integer', 'min:1'],
+            'options' => ['sometimes', 'array', 'min:1', 'max:6'],
+            'options.*' => ['required_with:options', 'array:option_text,is_correct'],
+            'options.*.option_text' => ['required_with:options', 'string', 'max:1000'],
+            'options.*.is_correct' => ['required_with:options', 'boolean'],
         ]);
+        if (isset($validated['options'])) {
+            $this->validateOptions(['question_type' => $validated['question_type'] ?? $question->question_type, 'options' => $validated['options']]);
+        }
         if (isset($validated['order'])) {
             abort_if($question->quiz->questions()->where('order', $validated['order'])->whereKeyNot($question->id)->exists(), 422, 'A question already uses this order.');
         }
-        $question->update($validated);
+        DB::transaction(function () use ($question, $validated) {
+            $options = $validated['options'] ?? null;
+            unset($validated['options']);
+            $question->update($validated);
+            if ($options !== null) {
+                $question->options()->delete();
+                $question->options()->createMany($options);
+            }
+        });
 
         return ApiResponse::success($question->fresh('options'), 'Question updated successfully.');
     }
@@ -78,5 +110,18 @@ class QuestionController extends Controller
         $question->update($validated);
 
         return ApiResponse::success($question->fresh(), 'Question reordered successfully.');
+    }
+
+    private function validateOptions(array $data): void
+    {
+        $options = collect($data['options']);
+        $validCount = match ($data['question_type']) {
+            'multiple_choice' => $options->count() >= 2,
+            'true_false' => $options->count() === 2,
+            'short_answer' => $options->count() === 1,
+        };
+        $distinct = $options->map(fn ($option) => mb_strtolower(trim($option['option_text'])))->unique();
+        abort_unless($validCount && $distinct->count() === $options->count()
+            && $options->where('is_correct', true)->count() === 1, 422, 'Question answer options are invalid. Add the correct number of distinct answers and mark exactly one correct answer.');
     }
 }

@@ -1,22 +1,22 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { getArabicCurrencyName } from '../../utils/formatArabicCurrency'
 import { apiData, apiRequest } from '../../api/client'
-import i18n from '../../i18n'
 
 function newCourse() {
-  return { title: '', category_id: '', description: '', price: '0', currency: 'JOD', level: 'beginner', thumbnail: '', content_locale: i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'ar' }
+  return { title: '', category_id: '', description: '', price: '0', currency: 'JOD', level: 'beginner', thumbnail: '', content_locale: 'ar' }
 }
 
 export default function CourseForm({ categories, initialValue, onCreated, onCancel, onSavingChange }) {
   const { t } = useTranslation()
   const [course, setCourse] = useState(() => {
     if (!initialValue) return newCourse()
-    const sourceLocale = initialValue.source_locale || 'ar'
+    const sourceLocale = 'ar'
     return {
       ...newCourse(),
       ...initialValue,
-      title: initialValue[`title_${sourceLocale}`] || initialValue.title,
-      description: initialValue[`description_${sourceLocale}`] || initialValue.description,
+      title: initialValue.title_ar || '',
+      description: initialValue.description_ar || '',
       category_id: String(initialValue.category_id),
       content_locale: sourceLocale,
     }
@@ -95,29 +95,19 @@ export default function CourseForm({ categories, initialValue, onCreated, onCanc
             <option value="advanced">{t('advanced')}</option>
           </select>
         </label>
-        {!initialValue && (
-          <label className="field">
-            <span>{t('courseContentLanguage')}</span>
-            <select disabled={Boolean(createdCourse)} value={course.content_locale}
-              onChange={(event) => update('content_locale', event.target.value)}>
-              <option value="ar">{t('arabicLanguage')}</option>
-              <option value="en">{t('englishLanguage')}</option>
-            </select>
-          </label>
-        )}
         <label className="field">
           <span>{t('price')}</span>
           <div className="input-with-suffix">
             <input required min="0" step="0.01" type="number" value={course.price}
               onChange={(event) => update('price', event.target.value)} />
-            <span>{course.currency}</span>
+            <span>{getArabicCurrencyName(course.currency)}</span>
           </div>
         </label>
         <label className="field">
           <span>{t('currency')}</span>
           <select value={course.currency} onChange={(event) => update('currency', event.target.value)}>
-            <option>JOD</option>
-            <option>USD</option>
+            <option value="JOD">دينار أردني</option>
+            <option value="USD">دولار أمريكي</option>
             <option>EUR</option>
           </select>
         </label>

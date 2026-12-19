@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import SignOutButton from '../auth/SignOutButton'
-import CourseLanguageSwitch from './CourseLanguageSwitch'
 import ThemeToggle from '../components/ThemeToggle'
 import WattarLogo from '../components/WattarLogo'
+import StudentNotifications from '../student/components/StudentNotifications'
 import './student-course-layout.css'
 
 export default function StudentCourseLayout({ page, children, homeHref = '/', studentName = '', signedIn = false }) {
@@ -68,7 +68,7 @@ export default function StudentCourseLayout({ page, children, homeHref = '/', st
           </button>
           <span>{t('studentWorkspace')} <span aria-hidden="true">/</span> {page === 'home' ? t('home') : page === 'course' ? t('course') : page === 'profile' ? t('myProfile') : page === 'learning' ? t('myLearning') : page === 'history' ? t('student.history') : page === 'certificates' ? t('cert.mine') : page === 'rewards' ? t('rewards.nav') : page === 'practice' ? t('practice.nav') : t('exploreCourses')}</span>
           <a className="student-course-search" href="/courses#catalog-search">⌕ {t('catalogSearch')} <b>↵</b></a>
-          <CourseLanguageSwitch />
+          {signedIn && <StudentNotifications />}
           <ThemeToggle />
           {studentName && <a className="student-header-profile" href="/student/profile">{studentName}</a>}
           {menuOpen && <nav className="student-mobile-menu" id="student-mobile-menu" aria-label={t('mainNavigation')}>

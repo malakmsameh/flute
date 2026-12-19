@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
+import { formatArabicCurrency } from '../../utils/formatArabicCurrency'
 import Pagination from '../../components/Pagination'
 import AdminLayout from '../components/AdminLayout'
 import { fetchAdminApprovals, reviewAdminCourse, reviewAdminInstructor } from '../adminSlice'
@@ -80,7 +81,7 @@ export default function AdminApprovalsPage() {
           <td className="admin-record-name">{course.title}<small className="admin-cell-note">{course.category?.name || t('musicCourse')}</small></td>
           <td>{course.instructor?.name || t('unknownInstructor')}</td>
           <td>{t(`level_${course.level}`, { defaultValue: course.level })}</td>
-          <td>{Number(course.price) === 0 ? t('free') : `${course.price} ${course.currency}`}</td>
+          <td>{Number(course.price) === 0 ? t('free') : formatArabicCurrency(course.price, course.currency)}</td>
           <td>{course.submitted_at ? new Date(course.submitted_at).toLocaleDateString() : '—'}</td>
           <td><div className="admin-resource-actions"><button className="button button-approve" type="button" disabled={Boolean(working)} onClick={() => void reviewCourse(course, 'approve')}>{working === `course-${course.id}` ? t('saving') : t('approve')}</button><button className="button button-reject" type="button" disabled={Boolean(working)} onClick={() => void reviewCourse(course, 'reject')}>{t('reject')}</button></div></td>
         </tr>)}</tbody>

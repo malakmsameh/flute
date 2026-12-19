@@ -6,11 +6,11 @@ import StudentCourseLayout from './StudentCourseLayout'
 import CourseReviewPanel from './CourseReviewPanel'
 import CourseChat from '../chat/CourseChat'
 import CourseArtwork from './CourseArtwork'
+import { formatArabicCurrency } from '../utils/formatArabicCurrency'
 import './discovery.css'
 
 export default function CourseDetailsPage({ courseId }) {
-  const { t, i18n } = useTranslation()
-  const locale = i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'ar'
+  const { t } = useTranslation()
   const dispatch = useDispatch()
   const { course, student, enrollment, loading, enrolling, loadError, enrollError, notice } =
     useSelector((state) => state.coursePage)
@@ -19,7 +19,7 @@ export default function CourseDetailsPage({ courseId }) {
 
   useEffect(() => {
     void dispatch(fetchCoursePage(courseId))
-  }, [dispatch, courseId, locale])
+  }, [dispatch, courseId])
 
   async function enroll() {
     setLocalNotice('')
@@ -61,7 +61,7 @@ export default function CourseDetailsPage({ courseId }) {
       <div className="course-details-shell">
       <a className="text-link" href="/courses">← {t('backToCatalog')}</a>
       <header className="course-detail-heading">
-        <p className="eyebrow">{course.category?.[`name_${locale}`] || course.category?.name || t('musicCourse')}</p>
+        <p className="eyebrow">{course.category?.name_ar || course.category?.name || t('musicCourse')}</p>
         <h1>{course.title}</h1>
         <p>{instructor.name || '—'} · {t(`level_${course.level}`, { defaultValue: course.level })}</p>
       </header>
@@ -103,7 +103,7 @@ export default function CourseDetailsPage({ courseId }) {
           <section className="course-price-card">
             <p className="eyebrow">{t('fullCourseAccess')}</p>
             <strong className="course-price">
-              {Number(course.price) === 0 ? t('free') : `${course.price} ${course.currency}`}
+              {Number(course.price) === 0 ? t('free') : formatArabicCurrency(course.price, course.currency)}
             </strong>
             <p>{t('learnAtYourOwnPace')}</p>
             <hr />

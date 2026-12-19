@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
-import { StudentLanguageButton } from '../../student/StudentApp'
 import WattarLogo from '../../components/WattarLogo'
 import '../certificates.css'
 
 export default function VerifyCertificatePage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const number = (new URLSearchParams(window.location.search).get('number') || '').trim()
   const [input, setInput] = useState(number)
   const [result, setResult] = useState(null)
@@ -46,7 +45,7 @@ export default function VerifyCertificatePage() {
   }
 
   return <div className="student-shell">
-    <header className="student-header"><WattarLogo className="student-brand" label={t('brandHome')} /><StudentLanguageButton /></header>
+    <header className="student-header"><WattarLogo className="student-brand" label={t('brandHome')} /></header>
     <main className="student-content certificate-verify">
       <h1>{t('cert.verifyTitle')}</h1>
       <form className="student-card certificate-form" onSubmit={handleSubmit}>
@@ -63,8 +62,8 @@ export default function VerifyCertificatePage() {
           <h2><bdi>{result.course_title}</bdi></h2>
           <dl className="student-facts">
             <div><dt>{t('cert.number')}</dt><dd><bdi>{result.certificate_number}</bdi></dd></div>
-            <div><dt>{t('cert.issued')}</dt><dd>{new Date(result.issued_at).toLocaleDateString(i18n.resolvedLanguage, { timeZone: 'UTC' })}</dd></div>
-            <div><dt>{t('cert.completed')}</dt><dd>{new Date(result.completed_at).toLocaleDateString(i18n.resolvedLanguage, { timeZone: 'UTC' })}</dd></div>
+            <div><dt>{t('cert.issued')}</dt><dd>{new Date(result.issued_at).toLocaleDateString('ar-JO', { timeZone: 'UTC' })}</dd></div>
+            <div><dt>{t('cert.completed')}</dt><dd>{new Date(result.completed_at).toLocaleDateString('ar-JO', { timeZone: 'UTC' })}</dd></div>
           </dl>
         </article>}
       </section>

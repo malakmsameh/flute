@@ -25,7 +25,7 @@ class ConversationController extends Controller
         ]);
         $query = Conversation::query()
             ->whereNotNull('course_id')
-            ->with(['user:id,name,profile_image', 'instructor:id,name,profile_image', 'course:id,title,title_ar,title_en,source_locale,translation_status']);
+            ->with(['user:id,name,profile_image,status', 'instructor:id,name,profile_image', 'course:id,instructor_id,title,title_ar,title_en,source_locale,translation_status']);
         if ($account instanceof User) {
             $query->where('user_id', $account->id);
         } elseif ($account instanceof Instructor) {
@@ -74,7 +74,7 @@ class ConversationController extends Controller
         ]);
 
         return ApiResponse::success(
-            $conversation->load(['user:id,name,profile_image', 'instructor:id,name,profile_image', 'course:id,title,title_ar,title_en,source_locale,translation_status']),
+            $conversation->load(['user:id,name,profile_image,status', 'instructor:id,name,profile_image', 'course:id,instructor_id,title,title_ar,title_en,source_locale,translation_status']),
             'Course conversation retrieved successfully.'
         );
     }
