@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../../api/client'
 import { fetchCourses } from '../../courses/coursesSlice'
 import { fetchInstructorDashboard } from '../instructorSlice'
+import TeachingPlanner from '../components/TeachingPlanner'
 import CourseForm from '../components/CourseForm'
 import { renderCourseModal, useCourseModalBehavior } from '../../courses/CourseModal'
 import CourseManagement from '../components/CourseManagement'
@@ -18,7 +19,7 @@ export default function InstructorDashboard() {
   const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
   const { items: courses, pagination: coursePages } = useSelector((state) => state.courses)
-  const { summary } = useSelector((state) => state.instructorDashboard)
+  const { account, summary } = useSelector((state) => state.instructorDashboard)
   const courseWorkspace = useSelector((state) => state.ui.courseWorkspace)
   const courseFormContext = useSelector((state) => state.ui.courseFormContext)
   const formSaving = useSelector((state) => state.ui.courseFormSaving)
@@ -126,6 +127,10 @@ export default function InstructorDashboard() {
   const peakEnrollment = Math.max(1, ...trendDays.map((day) => day.count))
 
   return renderInstructorPageLayout(<>
+      {account && (mode === 'overview' || mode === 'courses') && (
+        <TeachingPlanner key={account.id} accountId={account.id} categories={categories}
+          firstCourse={!loading && counts.all === 0} />
+      )}
       {notice && <p className="notice-banner" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label={t('dismiss')}>×</button></p>}
 
       {isSummaryPage ? <section className="metric-grid instructor-summary-grid" aria-label={t('courseSummary')}>
