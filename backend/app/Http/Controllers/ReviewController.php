@@ -47,6 +47,7 @@ class ReviewController extends Controller
         abort_unless($admin->status === 'active', 403, 'Administrator account must be active.');
         $filters = $request->validate([
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'search' => ['sometimes', 'string', 'max:200'],
         ]);
         $reports = Review::query()
             ->with([
@@ -55,6 +56,15 @@ class ReviewController extends Controller
                 'enrollment.course.instructor:id,name',
             ])
             ->where('report_status', 'pending')
+            ->when($filters['search'] ?? null, function ($query, string $term) {
+                $query->where(function ($matches) use ($term) {
+                    $matches->where('comment', 'like', "%{$term}%")
+                        ->orWhere('report_reason', 'like', "%{$term}%")
+                        ->orWhereHas('enrollment.course', fn ($course) => $course->where('title', 'like', "%{$term}%"))
+                        ->orWhereHas('enrollment.user', fn ($user) => $user->where('name', 'like', "%{$term}%")
+                            ->orWhere('email', 'like', "%{$term}%"));
+                });
+            })
             ->latest('reported_at')
             ->paginate($filters['per_page'] ?? 15);
 

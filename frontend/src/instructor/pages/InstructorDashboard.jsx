@@ -5,17 +5,14 @@ import { apiData, apiRequest } from '../../api/client'
 import { courseUpdated, fetchCourses } from '../../courses/coursesSlice'
 import { fetchInstructorDashboard } from '../instructorSlice'
 import CourseForm from '../components/CourseForm'
-import InstructorCourseCard from '../../courses/InstructorCourseCard'
 import CourseModal from '../../courses/CourseModal'
-import InstructorSidebar from '../components/InstructorSidebar'
 import CourseManagement from '../components/CourseManagement'
-import InstructorHeaderTools from '../components/InstructorHeaderTools'
-import { InstructorSettingsBar, InstructorThemeToggle } from '../components/InstructorSettingsBar'
-import SignOutButton from '../../auth/SignOutButton'
+import InstructorCourseTable from '../components/InstructorCourseTable'
+import InstructorPageLayout from '../components/InstructorPageLayout'
 import Pagination from '../../components/Pagination'
 
 export default function InstructorDashboard({ mode = 'courses' }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
   const { items: courses, pagination: coursePages } = useSelector((state) => state.courses)
   const { summary, account } = useSelector((state) => state.instructorDashboard)
@@ -27,7 +24,6 @@ export default function InstructorDashboard({ mode = 'courses' }) {
   const [editingCourse, setEditingCourse] = useState(null)
   const [formSaving, setFormSaving] = useState(false)
   const [managedCourse, setManagedCourse] = useState(null)
-  const [inlineCourse, setInlineCourse] = useState(null)
   const [notice, setNotice] = useState('')
 
   const loadDashboard = useCallback(async (requestedPage = coursesPage) => {
@@ -85,11 +81,8 @@ export default function InstructorDashboard({ mode = 'courses' }) {
   function createdCourse() {
     setShowCourseForm(false)
     setNotice(t('courseCreatedNotice'))
-    if (coursesPage !== 1) {
-      setCoursesPage(1)
-    } else {
-      void loadDashboard(1)
-    }
+    if (coursesPage !== 1) setCoursesPage(1)
+    else void loadDashboard(1)
   }
 
   function updateCourse(course) {
@@ -128,11 +121,8 @@ export default function InstructorDashboard({ mode = 'courses' }) {
   }
 
   function courseDeleted() {
-    if (courses.length === 1 && coursesPage > 1) {
-      setCoursesPage(coursesPage - 1)
-    } else {
-      void loadDashboard(coursesPage)
-    }
+    if (courses.length === 1 && coursesPage > 1) setCoursesPage(coursesPage - 1)
+    else void loadDashboard(coursesPage)
   }
 
   const isSummaryPage = mode === 'overview' || mode === 'analytics'
@@ -140,82 +130,78 @@ export default function InstructorDashboard({ mode = 'courses' }) {
     : mode === 'analytics' ? t('instructorAnalyticsTitle')
       : mode === 'lessons' ? t('lessons')
         : mode === 'quizzes' ? t('quizzes') : t('myCourses')
+  const page = mode === 'overview' ? t('dashboard')
+    : mode === 'analytics' ? t('instructorAnalyticsTitle')
+      : mode === 'lessons' ? t('lessons')
+        : mode === 'quizzes' ? t('quizzes') : t('myCourses')
+  const description = isSummaryPage ? t(mode === 'analytics' ? 'instructorAnalyticsSubtitle' : 'instructorOverviewSubtitle')
+    : mode === 'lessons' ? t('lessonLibrarySubtitle')
+      : mode === 'quizzes' ? t('quizLibrarySubtitle') : t('instructorSubtitle')
+  const headingAction = mode === 'courses'
+    ? <button className="button button-primary" type="button" onClick={() => { setShowCourseForm(true); setManagedCourse(null) }}><span aria-hidden="true">+</span>{t('createCourse')}</button>
+    : mode === 'overview' ? <a className="button button-primary" href="/instructor/courses">{t('manageCourses')}</a> : null
+  const trendDays = summary?.enrollments_last_7_days || []
+  const peakEnrollment = Math.max(1, ...trendDays.map((day) => day.count))
 
   return (
-    <div className="workspace-shell dashboard-app instructor-course-shell instructor-layout">
-      <InstructorSidebar account={account} />
-      <main className="workspace-main dashboard-main">
-        <InstructorSettingsBar />
-        <header className="workspace-topbar dashboard-topbar">
-          <div className="breadcrumb"><span>{t('workspace')}</span><span aria-hidden="true">/</span><strong>{t('instructorDashboard')}</strong></div>
-          <div className="topbar-actions"><a className="button button-primary schedule-meeting-shortcut" href="/instructor/agenda">{t('createOnlineMeeting')}</a><a className="role-switch" href="/admin">{t('adminDashboard')} <span aria-hidden="true">↗</span></a><InstructorHeaderTools controlsOnly /><InstructorThemeToggle /><SignOutButton role="instructor" /><span className="avatar avatar-instructor">د</span></div>
-        </header>
+    <InstructorPageLayout account={account} page={page} title={title} description={description} actions={headingAction}>
+      {notice && <p className="notice-banner" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label={t('dismiss')}>×</button></p>}
 
-        <div className="workspace-content dashboard-content">
-          <section className="welcome-row">
-            <div><p className="eyebrow">{t('instructorWorkspace')}</p><h1>{title}</h1><p className="page-subtitle">{isSummaryPage ? t(mode === 'analytics' ? 'instructorAnalyticsSubtitle' : 'instructorOverviewSubtitle') : mode === 'lessons' ? t('lessonLibrarySubtitle') : mode === 'quizzes' ? t('quizLibrarySubtitle') : t('instructorSubtitle')}</p></div>
-            {mode === 'courses' && <button className="button button-primary" type="button" onClick={() => { setShowCourseForm(true); setManagedCourse(null) }}><span aria-hidden="true">+</span>{t('createCourse')}</button>}
-            {mode === 'overview' && <a className="button button-primary" href="/instructor/courses">{t('manageCourses')}</a>}
-          </section>
+      {isSummaryPage ? <section className="metric-grid instructor-summary-grid" aria-label={t('courseSummary')}>
+        <article className="metric-card"><span className="metric-icon" aria-hidden="true">♫</span><div><span className="metric-label">{t('totalCourses')}</span><strong>{loading ? '—' : counts.all}</strong><small>{t('allYourCourses')}</small></div></article>
+        <article className="metric-card"><span className="metric-icon metric-icon-sand" aria-hidden="true">♧</span><div><span className="metric-label">{t('activeLearners')}</span><strong>{loading ? '—' : summary?.active_learners ?? 0}</strong><small>{t('enrolledInYourCourses')}</small></div></article>
+        <article className="metric-card"><span className="metric-icon metric-icon-rose" aria-hidden="true">◉</span><div><span className="metric-label">{t('courseCompletion')}</span><strong>{loading ? '—' : `${summary?.course_completion ?? 0}%`}</strong><small>{t('completedLessonProgress')}</small></div></article>
+        <article className="metric-card"><span className="metric-icon metric-icon-sand" aria-hidden="true">★</span><div><span className="metric-label">{t('averageRating')}</span><strong>{loading ? '—' : summary?.average_rating == null ? t('noRatingData') : `${Number(summary.average_rating).toFixed(1)} / 5`}</strong><small>{t('ratingOutOfFiveStars')}</small></div></article>
+        <article className="metric-card"><span className="metric-icon metric-icon-rose" aria-hidden="true">▦</span><div><span className="metric-label">{t('upcomingMeetings')}</span><strong>{loading ? '—' : summary?.upcoming_meetings ?? 0}</strong><small>{t('scheduledOnlineSessions')}</small></div></article>
+      </section> : <section className="metric-grid" aria-label={t('courseSummary')}>
+        <article className="metric-card"><span className="metric-icon" aria-hidden="true">♫</span><div><span className="metric-label">{t('totalCourses')}</span><strong>{loading ? '—' : counts.all}</strong><small>{t('allYourCourses')}</small></div></article>
+        <article className="metric-card"><span className="metric-icon metric-icon-sand" aria-hidden="true">◉</span><div><span className="metric-label">{t('publishedCourses')}</span><strong>{loading ? '—' : counts.published}</strong><small>{t('visibleToLearners')}</small></div></article>
+        <article className="metric-card"><span className="metric-icon metric-icon-rose" aria-hidden="true">◷</span><div><span className="metric-label">{t('draftCourses')}</span><strong>{loading ? '—' : counts.drafts}</strong><small>{t('inProgressCourses')}</small></div></article>
+      </section>}
 
-          {notice && <p className="notice-banner" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label={t('dismiss')}>×</button></p>}
+      {isSummaryPage && <div className="dashboard-charts-grid">
+        <section className="dashboard-trend-panel" aria-labelledby="instructor-enrollment-chart-title">
+          <div className="section-heading"><div><p className="eyebrow">{t('coursePerformance')}</p><h2 id="instructor-enrollment-chart-title">{t('enrollmentsLastSevenDays')}</h2></div></div>
+          {loading ? <p role="status">{t('loadingAnalytics')}</p> : <div className="enrollment-trend-bars" role="img" aria-label={t('enrollmentsLastSevenDays')}>
+            {trendDays.map((day) => {
+              const label = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'ar' ? 'ar-JO' : 'en-US', { weekday: 'short' }).format(new Date(`${day.date}T12:00:00`))
+              return <div className="enrollment-trend-day" key={day.date}><strong>{day.count}</strong><span style={{ height: `${Math.max(8, Math.round((day.count / peakEnrollment) * 105))}px` }} /><small>{label}</small></div>
+            })}
+          </div>}
+        </section>
+        {mode === 'overview' && <section className="dashboard-trend-panel instructor-course-status-chart" aria-labelledby="instructor-course-status-title">
+          <div className="section-heading"><div><p className="eyebrow">{t('coursePerformance')}</p><h2 id="instructor-course-status-title">{t('courseStatusSummary')}</h2></div></div>
+          {loading ? <p role="status">{t('loadingAnalytics')}</p> : <div className="course-status-chart">
+            {[
+              { label: t('publishedCourses'), value: counts.published, className: 'published' },
+              { label: t('draftCourses'), value: counts.drafts, className: 'draft' },
+            ].map((item) => <div className="course-status-row" key={item.className}>
+              <div><span>{item.label}</span><strong>{item.value}</strong></div>
+              <div className="course-status-track"><span className={item.className} style={{ width: `${counts.all ? Math.round((item.value / counts.all) * 100) : 0}%` }} /></div>
+            </div>)}
+          </div>}
+        </section>}
+      </div>}
 
-          {isSummaryPage ? <section className="metric-grid instructor-summary-grid" aria-label={t('courseSummary')}>
-            <article className="metric-card"><span className="metric-icon">♫</span><div><span className="metric-label">{t('totalCourses')}</span><strong>{loading ? '—' : counts.all}</strong><small>{t('allYourCourses')}</small></div></article>
-            <article className="metric-card"><span className="metric-icon metric-icon-sand">♙</span><div><span className="metric-label">{t('activeLearners')}</span><strong>{loading ? '—' : summary?.active_learners ?? 0}</strong><small>{t('enrolledInYourCourses')}</small></div></article>
-            <article className="metric-card"><span className="metric-icon metric-icon-rose">◉</span><div><span className="metric-label">{t('courseCompletion')}</span><strong>{loading ? '—' : `${summary?.course_completion ?? 0}%`}</strong><small>{t('completedLessonProgress')}</small></div></article>
-            <article className="metric-card"><span className="metric-icon metric-icon-sand">★</span><div><span className="metric-label">{t('averageRating')}</span><strong>{loading ? '—' : summary?.average_rating ?? t('noRatings')}</strong><small>{t('basedOnLearnerReviews')}</small></div></article>
-            <article className="metric-card"><span className="metric-icon metric-icon-rose">▦</span><div><span className="metric-label">{t('upcomingMeetings')}</span><strong>{loading ? '—' : summary?.upcoming_meetings ?? 0}</strong><small>{t('scheduledOnlineSessions')}</small></div></article>
-          </section> : <section className="metric-grid" aria-label={t('courseSummary')}>
-            <article className="metric-card"><span className="metric-icon">♫</span><div><span className="metric-label">{t('totalCourses')}</span><strong>{loading ? '—' : counts.all}</strong><small>{t('allYourCourses')}</small></div></article>
-            <article className="metric-card"><span className="metric-icon metric-icon-sand">◉</span><div><span className="metric-label">{t('publishedCourses')}</span><strong>{loading ? '—' : counts.published}</strong><small>{t('visibleToLearners')}</small></div></article>
-            <article className="metric-card"><span className="metric-icon metric-icon-rose">◷</span><div><span className="metric-label">{t('draftCourses')}</span><strong>{loading ? '—' : counts.drafts}</strong><small>{t('inProgressCourses')}</small></div></article>
-          </section>}
+      {showCourseForm && <CourseModal title={t('newCourse')} onClose={closeCreateForm} busy={formSaving}>
+        <CourseForm categories={categories} onCreated={createdCourse} onCancel={closeCreateForm} onSavingChange={setFormSaving} />
+      </CourseModal>}
+      {editingCourse && <CourseModal title={t('editCourse')} onClose={() => setEditingCourse(null)} busy={formSaving}>
+        <CourseForm categories={categories} initialValue={editingCourse} onCreated={editedCourse} onCancel={() => setEditingCourse(null)} onSavingChange={setFormSaving} />
+      </CourseModal>}
 
-          {mode === 'analytics' && <section className="dashboard-trend-panel"><div className="section-heading"><div><p className="eyebrow">{t('platformAnalytics')}</p><h2>{t('enrollmentsLastSevenDays')}</h2></div></div>{loading ? <p role="status">{t('loadingAnalytics')}</p> : <div className="enrollment-trend-bars">{(summary?.enrollments_last_7_days || []).map((day) => {
-            const peak = Math.max(1, ...(summary?.enrollments_last_7_days || []).map((item) => item.count))
-            const label = new Intl.DateTimeFormat(document.documentElement.lang === 'ar' ? 'ar' : 'en', { weekday: 'short' }).format(new Date(`${day.date}T12:00:00`))
-            return <div className="enrollment-trend-day" key={day.date}><strong>{day.count}</strong><span style={{ height: `${Math.max(8, Math.round((day.count / peak) * 105))}px` }} /><small>{label}</small></div>
-          })}</div>}</section>}
+      <section className="section-block" id="my-courses">
+        <div className="section-heading"><div><p className="eyebrow">{t(isSummaryPage ? 'coursePerformance' : 'yourTeaching')}</p><h2>{t('myCourses')}</h2></div><span className="section-count">{loading ? '—' : counts.all} {t('coursesCount')}</span></div>
+        {error && <div className="error-panel" role="alert"><span>{error}</span><button className="button button-outline" onClick={refreshDashboard} type="button">{t('tryAgain')}</button></div>}
+        {loading && <div className="loading-panel" role="status">{t('loadingCourses')}</div>}
+        {!loading && !error && courses.length === 0 && <div className="empty-panel"><span className="empty-icon" aria-hidden="true">♫</span><h3>{t('noCoursesYet')}</h3><p>{t('noCoursesDescription')}</p><button className="button button-primary" onClick={() => setShowCourseForm(true)} type="button">{t('createFirstCourse')}</button></div>}
+        {!loading && !error && courses.length > 0 && <InstructorCourseTable courses={courses} mode={mode} onManage={setManagedCourse} onEdit={setEditingCourse} onDelete={(item) => void removeCourse(item)} />}
+        <Pagination currentPage={coursePages.current_page} lastPage={coursePages.last_page} total={coursePages.total} onPageChange={setCoursesPage} />
+      </section>
 
-          {showCourseForm && (
-            <CourseModal title={t('newCourse')} onClose={closeCreateForm} busy={formSaving}>
-              <CourseForm categories={categories} onCreated={createdCourse} onCancel={closeCreateForm} onSavingChange={setFormSaving} />
-            </CourseModal>
-          )}
-          {editingCourse && (
-            <CourseModal title={t('editCourse')} onClose={() => setEditingCourse(null)} busy={formSaving}>
-              <CourseForm categories={categories} initialValue={editingCourse}
-                onCreated={editedCourse} onCancel={() => setEditingCourse(null)} onSavingChange={setFormSaving} />
-            </CourseModal>
-          )}
-
-          <section className="section-block" id="my-courses">
-            <div className="section-heading"><div><p className="eyebrow">{t(isSummaryPage ? 'coursePerformance' : 'yourTeaching')}</p><h2>{t('myCourses')}</h2></div><span className="section-count">{loading ? '—' : counts.all} {t('coursesCount')}</span></div>
-            {error && <div className="error-panel" role="alert"><span>{error}</span><button className="button button-outline" onClick={refreshDashboard} type="button">{t('tryAgain')}</button></div>}
-            {loading && <div className="loading-panel" role="status">{t('loadingCourses')}</div>}
-            {!loading && !error && courses.length === 0 && <div className="empty-panel"><span className="empty-icon">♫</span><h3>{t('noCoursesYet')}</h3><p>{t('noCoursesDescription')}</p><button className="button button-primary" onClick={() => setShowCourseForm(true)} type="button">{t('createFirstCourse')}</button></div>}
-            {!loading && !error && courses.length > 0 && (
-              <div className="course-grid">
-                {courses.map((course) => (
-                  <InstructorCourseCard
-                    key={course.id}
-                    course={course}
-                    mode={mode}
-                    onManage={(item) => mode === 'courses' ? setManagedCourse(item) : setInlineCourse(item)}
-                    onEdit={setEditingCourse}
-                    onDelete={(item) => void removeCourse(item)}
-                  />
-                ))}
-              </div>
-            )}
-            <Pagination currentPage={coursePages.current_page} lastPage={coursePages.last_page} total={coursePages.total} onPageChange={setCoursesPage} />
-          </section>
-
-          {inlineCourse && mode !== 'courses' && <section className="section-block instructor-inline-course"><div className="section-heading"><h2>{inlineCourse.title}</h2><button className="button button-outline" type="button" onClick={() => setInlineCourse(null)}>{t('backToCourses')}</button></div><CourseManagement key={inlineCourse.id} course={inlineCourse} categories={categories} initialSection={mode === 'quizzes' ? 'quizzes' : 'lessons'} embedded onClose={() => setInlineCourse(null)} onCourseUpdated={updateCourse} onCourseDeleted={courseDeleted} /></section>}
-          {managedCourse && mode === 'courses' && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setManagedCourse(null) }}><div className="modal-panel wide-modal" role="dialog" aria-modal="true" aria-label={t('courseManagement')}><CourseManagement course={managedCourse} categories={categories} onClose={() => setManagedCourse(null)} onCourseUpdated={updateCourse} onCourseDeleted={courseDeleted} /></div></div>}
-        </div>
-      </main>
-    </div>
+      {managedCourse && <CourseModal title={t('courseManagement')} onClose={() => setManagedCourse(null)}>
+        <CourseManagement key={`${managedCourse.id}-${mode}`} course={managedCourse} categories={categories} initialSection={mode === 'quizzes' ? 'quizzes' : 'lessons'} onClose={() => setManagedCourse(null)} onCourseUpdated={updateCourse} onCourseDeleted={courseDeleted} />
+      </CourseModal>}
+    </InstructorPageLayout>
   )
 }
