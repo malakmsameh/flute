@@ -58,7 +58,7 @@ class StripeCheckoutController extends Controller
                 // Do not reuse an uncertain creation key beyond Stripe's retention window.
                 abort_if($payment->created_at->lt(now()->subHours(23)), 409, 'Checkout requires reconciliation.');
                 $session = $stripe->checkout->sessions->create([
-                    'mode' => 'payment', 'payment_method_types' => ['card'],
+                    'mode' => 'payment', 'allowed_payment_method_types' => ['card'],
                     'client_reference_id' => (string) $payment->id,
                     'metadata' => ['payment_id' => $payment->id, 'course_id' => $course->id, 'student_id' => $student->id],
                     'line_items' => [['quantity' => 1, 'price_data' => [
