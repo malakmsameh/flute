@@ -9,6 +9,7 @@ import AdminResourcePage from './admin/pages/AdminResourcePage'
 import AdminApprovalsPage from './admin/pages/AdminApprovalsPage'
 import WorkspacePage from './workspace/WorkspacePage'
 import StudentApp, { StudentLogin } from './student/StudentApp'
+import VerifyCertificatePage from './certificates/pages/VerifyCertificatePage'
 import CourseCatalogPage from './courses/CourseCatalogPage'
 import CourseDetailsPage from './courses/CourseDetailsPage'
 import HomeDiscovery from './courses/HomeDiscovery'
@@ -34,6 +35,7 @@ function App() {
   }, [locale])
 
   const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/certificates/verify') return <VerifyCertificatePage />
   if (path === '/student/login') return <StudentLogin />
   if (path === '/student' || path.startsWith('/student/')) return <StudentApp path={path} />
   const courseDetailsMatch = path.match(/^\/courses\/(\d+)$/)
