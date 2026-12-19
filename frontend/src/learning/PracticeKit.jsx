@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSelector } from 'react-redux'
 
 const shapes = {
   Open: [0, 0, 0, 0, 0, 0],
@@ -57,14 +58,29 @@ function tone(ctx, freq, mode, delay = 0) {
   osc.stop(start + length)
 }
 
-export default function PracticeKit({ instrument }) {
+export default function PracticeKit() {
+  const instrument = useSelector((state) => state.ui.practiceInstrument)
   const guitar = instrument === 'guitar'
   const [shape, setShape] = useState('Open')
   const [mode, setMode] = useState('Pick')
   const [error, setError] = useState('')
   const context = useRef(null)
   const keys = guitar ? '123456' : 'asdfg'
+  const anchor = useRef(null)
   const notes = shapes[shape].map((f, i) => (f === null ? null : tuning[i] + f))
+  useEffect(() => {
+    function hit(event) {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select')) return
+      const key = event.key.toLowerCase()
+      if (key.length === 1 && keys.includes(key)) {
+        const pad = anchor.current.parentElement.querySelector('[data-sound="' + key + '"]')
+        pad?.click()
+        pad?.animate([{ background: '#dffb65', color: '#18211c' }, {}], 180)
+      }
+    }
+    window.addEventListener('keydown', hit)
+    return () => window.removeEventListener('keydown', hit)
+  }, [keys])
   function play(i) {
     try {
       const ctx = (context.current ??= new AudioContext())
@@ -150,35 +166,9 @@ export default function PracticeKit({ instrument }) {
           ? 'Pick a string or use 1–6, from high E to low E.'
           : 'Tap the pads or use A S D F G. Both snare pads play the same drum.'}
       </small>
-      <Shortcuts keys={keys} />
+      <span hidden ref={anchor} />
       {error && <p role="alert">{error}</p>}
     </div>
   )
 }
 
-function Shortcuts({ keys }) {
-  const anchor = useRef(null)
-  useEffect(() => {
-    function hit(event) {
-      if (
-        event.repeat ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.target.closest?.('input,textarea,select')
-      )
-        return
-      const key = event.key.toLowerCase()
-      if (key.length === 1 && keys.includes(key)) {
-        const pad = anchor.current.parentElement.querySelector(
-          '[data-sound="' + key + '"]',
-        )
-        pad.click()
-        pad.animate([{ background: '#dffb65', color: '#18211c' }, {}], 180)
-      }
-    }
-    window.addEventListener('keydown', hit)
-    return () => window.removeEventListener('keydown', hit)
-  }, [keys])
-  return <span hidden ref={anchor} />
-}

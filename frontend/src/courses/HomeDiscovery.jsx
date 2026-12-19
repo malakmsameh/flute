@@ -10,8 +10,7 @@ export default function HomeDiscovery() {
   const { t } = useTranslation()
   const locale = i18n.resolvedLanguage || 'ar'
   const dispatch = useDispatch()
-  const { featured, popular, recommended, instruments, student, loading, error } =
-    useSelector((state) => state.homeDiscovery)
+  const { instruments, error } = useSelector((state) => state.homeDiscovery)
 
   useEffect(() => {
     void dispatch(fetchHomeDiscovery())
@@ -38,14 +37,7 @@ export default function HomeDiscovery() {
           <button type="button" onClick={() => void dispatch(fetchHomeDiscovery())}>{t('tryAgain')}</button>
         </div>
       )}
-      <CourseSection eyebrow={t('featuredCourses')} title={t('featuredCourses')}
-        courses={featured} loading={loading} emptyMessage={t('catalogNoResults')} />
-      <CourseSection eyebrow={t('popularCourses')} title={t('popularCourses')}
-        courses={popular} loading={loading} emptyMessage={t('catalogNoResults')} />
-      {student && (
-        <CourseSection eyebrow={t('recommendedForYou')} title={t('recommendedForYou')}
-          courses={recommended} loading={loading} emptyMessage={t('catalogNoResults')} />
-      )}
+      <CourseSection />
     </div>
   )
 }

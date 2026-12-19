@@ -70,6 +70,7 @@ Route::middleware('web')->prefix('v1')->group(function () {
 
         Route::get('instructors', [AccountController::class, 'instructors']);
         Route::get('instructors/{instructor}', [AccountController::class, 'showInstructor']);
+        Route::get('instructors/{instructor}/certificate', [AccountController::class, 'instructorCertificate']);
         Route::patch('instructors/{instructor}', [AccountController::class, 'updateInstructor']);
         Route::delete('instructors/{instructor}', [AccountController::class, 'destroyInstructor']);
 

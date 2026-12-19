@@ -1,15 +1,20 @@
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
-import { persistor } from '../store'
 import { loginAccount } from './authSlice'
 import { fetchStudentPreferences } from './preferencesSlice'
-import AuthLayout from './AuthLayout'
+import { renderAuthLayout } from './AuthLayout'
+import PasswordEyeIcon from './PasswordEyeIcon'
+import { catalogUrlForPreferences } from '../courses/catalogPreferences'
 
-export default function AccountLoginPage({ role = 'student', workspace = false }) {
+export default function AccountLoginPage() {
+  const path = window.location.pathname
+  const role = path === '/instructor/login' ? 'instructor' : 'student'
+  const workspace = path === '/student/login'
   const instructor = role === 'instructor'
   const dispatch = useDispatch()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -31,14 +36,15 @@ export default function AccountLoginPage({ role = 'student', workspace = false }
       let nextPath = '/instructor'
       if (!instructor) {
         const preferences = await dispatch(fetchStudentPreferences()).unwrap()
-        const selected = preferences.selected_category_ids.map(String)
-        const hasInstrument = preferences.categories.some(({ id }) => selected.includes(String(id)))
-        nextPath = workspace ? '/student' : '/'
-        if (!preferences.learning_level || !hasInstrument) nextPath = '/onboarding'
+        const selected = new Set(preferences.selected_category_ids.map(String))
+        const activeIds = preferences.categories.map(({ id }) => String(id)).filter((id) => selected.has(id))
+        const returnToCourses = new URLSearchParams(window.location.search).get('returnTo') === 'courses'
+        nextPath = returnToCourses ? catalogUrlForPreferences(preferences.learning_level, activeIds) : workspace ? '/student' : '/'
+        if (!preferences.learning_level || !activeIds.length) {
+          nextPath = returnToCourses ? '/onboarding?returnTo=courses' : '/onboarding'
+        }
       }
 
-      // Save the auth state before the browser loads the next page.
-      await persistor.flush()
       window.location.assign(nextPath)
     } catch (requestError) {
       setError(
@@ -51,8 +57,7 @@ export default function AccountLoginPage({ role = 'student', workspace = false }
     }
   }
 
-  return (
-    <AuthLayout title={instructor ? 'Instructor sign in' : 'Student sign in'}>
+  return renderAuthLayout(instructor ? 'Instructor sign in' : 'Student sign in', <>
       <p className="auth-description">{instructor ? 'Open your teaching dashboard.' : 'Pick up where you left off.'}</p>
 
       <nav className="row auth-roles" aria-label="Sign in as">
@@ -75,17 +80,13 @@ export default function AccountLoginPage({ role = 'student', workspace = false }
 
         <label>
           <small>Password</small>
-          <input
+          <span className="password-input-wrap"><input
             autoComplete="current-password"
             name="password"
             required
-            type="password"
-          />
+            type={showPassword ? 'text' : 'password'}
+          /><button className="password-visibility-toggle" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)}><PasswordEyeIcon /></button></span>
         </label>
-
-        <a className="btn" href="/forgot-password">
-          Reset password
-        </a>
 
         <div style={{ height: 22 }} />
 
@@ -97,7 +98,6 @@ export default function AccountLoginPage({ role = 'student', workspace = false }
       <a className="btn" href={instructor ? '/register/instructor' : '/register'}>
         Create an account
       </a>
-    </AuthLayout>
-  )
+  </>)
 
 }

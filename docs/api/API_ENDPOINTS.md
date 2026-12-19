@@ -50,6 +50,7 @@ Send `Accept: application/json`. The versioned API uses the existing session gua
 | DELETE | `/api/v1/students/{user}` | Delete student | Admin | Path ID | Success | 403,409 |
 | GET | `/api/v1/instructors` | List instructors | Admin | `search,status,approval_status,per_page,page` | Paginated instructors | 403 |
 | GET | `/api/v1/instructors/{instructor}` | Instructor details | Admin | Path ID | Instructor | 403,404 |
+| GET | `/api/v1/instructors/{instructor}/certificate` | View the private instructor application certificate inline | Admin | Path ID | Certificate file response | 403,404 |
 | PATCH | `/api/v1/instructors/{instructor}` | Update/approve/suspend instructor | Admin | Profile fields, `approval_status,status,rejection_reason` | Updated instructor | 403,422 |
 | DELETE | `/api/v1/instructors/{instructor}` | Delete instructor | Admin | Path ID | Success | 403,409 |
 | GET | `/api/v1/admins` | List admins | Admin | `status,per_page,page` | Paginated admins | 403 |

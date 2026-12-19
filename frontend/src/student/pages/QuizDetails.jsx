@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
-import { QuizFacts } from './QuizLibrary'
 import AttemptHistory from '../components/AttemptHistory'
 
-export default function QuizDetails({ quizId }) {
+export default function QuizDetails() {
+  const quizId = window.location.pathname.replace(/\/$/, '').split('/')[3]
   const { t } = useTranslation()
   const [quiz, setQuiz] = useState(null)
   const [history, setHistory] = useState(null)
@@ -59,12 +59,17 @@ export default function QuizDetails({ quizId }) {
       <section className="student-card student-instructions">
         <h2>{t('student.instructions')}</h2>
         {quiz.description && <p>{quiz.description}</p>}
-        <QuizFacts quiz={quiz} />
+        <dl className="student-facts">
+          <div><dt>{t('totalMarks')}</dt><dd>{quiz.total_marks}</dd></div>
+          <div><dt>{t('passingScore')}</dt><dd>{quiz.passing_score}%</dd></div>
+          <div><dt>{t('student.duration')}</dt><dd>{quiz.time_limit ? t('student.minutes', { count: quiz.time_limit }) : t('quizUnlimited')}</dd></div>
+          <div><dt>{t('quizMaxAttempts')}</dt><dd>{quiz.max_attempts ?? t('quizUnlimited')}</dd></div>
+        </dl>
         <p>{t('student.questionCount', { count: quiz.questions.length })}</p>
         <ul><li>{t('student.instructionAnswer')}</li><li>{t('student.instructionSave')}</li><li>{t('student.instructionTimer')}</li></ul>
         {limitReached ? <p role="status" className="student-notice">{t('student.limitReached')}</p> : <button className="student-button primary" disabled={starting} onClick={start}>{starting ? t('student.loading') : startLabel}</button>}
       </section>
-      <AttemptHistory quizId={quizId} initialHistory={history} />
+      <AttemptHistory />
     </>}
   </>
 }

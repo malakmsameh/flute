@@ -1,23 +1,20 @@
 import { useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import { apiRequest } from '../api/client'
-import { saveLocale } from '../i18n'
+import { updateLocale } from '../ui/uiSlice'
 
 export default function CourseLanguageSwitch() {
   const { t, i18n } = useTranslation()
+  const dispatch = useDispatch()
   const [error, setError] = useState(false)
-  const locale = i18n.resolvedLanguage || 'ar'
+  const locale = useSelector((state) => state.ui.locale)
 
   async function changeLanguage() {
     const next = locale === 'ar' ? 'en' : 'ar'
-    saveLocale(next)
     await i18n.changeLanguage(next)
     setError(false)
-    try {
-      await apiRequest('/api/preferences/locale', { method: 'PUT', body: { locale: next } })
-    } catch {
-      setError(true)
-    }
+    const result = await dispatch(updateLocale(next))
+    if (updateLocale.rejected.match(result)) setError(true)
   }
 
   return (

@@ -1,32 +1,38 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Provider } from 'react-redux'
-import { PersistGate } from 'redux-persist/integration/react'
-import { store, persistor } from './store'
+import { Provider, useDispatch, useSelector } from 'react-redux'
+import { useEffect } from 'react'
+import { store } from './store'
 import './index.css'
-import { fetchCurrentAccount } from './auth/authSlice'
+import { initializeApplication } from './ui/uiSlice'
+import i18n from './i18n'
 import App from './App.jsx'
 import Learning from './learning/Learning.jsx'
 
-const route = location.pathname.match(/^\/courses\/(\d+)\/(learn|lessons\/edit)\/?$/)
+export function AppBootstrap() {
+  const dispatch = useDispatch()
+  const initialized = useSelector((state) => state.ui.initialized)
+  const locale = useSelector((state) => state.ui.locale)
+  const learningRoute = location.pathname.match(/^\/courses\/(\d+)\/(learn|lessons\/edit)\/?$/)
 
-// Recheck the cookie on pages that display a saved student account.
-function restoreAccount() {
-  if (['/', '/profile', '/profile/', '/onboarding', '/onboarding/'].includes(location.pathname)) {
-    return store.dispatch(fetchCurrentAccount())
-  }
+  useEffect(() => {
+    void dispatch(initializeApplication())
+  }, [dispatch])
+
+  useEffect(() => {
+    void i18n.changeLanguage(locale)
+    document.documentElement.lang = locale
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+  }, [locale])
+
+  if (!initialized) return <p role="status">Loading…</p>
+  return learningRoute ? <Learning /> : <App />
 }
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
-      <PersistGate onBeforeLift={restoreAccount} loading={<p role="status">Loading…</p>} persistor={persistor}>
-        {route ? (
-          <Learning courseId={route[1]} editing={route[2] !== 'learn'} />
-        ) : (
-          <App />
-        )}
-      </PersistGate>
+      <AppBootstrap />
     </Provider>
   </StrictMode>,
 )

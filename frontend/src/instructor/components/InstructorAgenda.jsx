@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
-import Pagination from '../../components/Pagination'
+import { renderPagination } from '../../components/Pagination'
 
 function localDateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -133,7 +133,7 @@ export default function InstructorAgenda() {
       <label className="field"><span>{t('student')}</span><select required value={form.student_id} onChange={(event) => setForm((current) => ({ ...current, student_id: event.target.value }))}><option value="">{t('selectStudent')}</option>{students.map((student) => <option key={student.id} value={student.id}>{student.name} · {student.email}</option>)}</select></label>
       {studentsLoading && <small>{t('loadingStudents')}</small>}
       {!studentsLoading && studentPagination.total === 0 && <p>{t('noMeetingStudents')}</p>}
-      <Pagination currentPage={studentPagination.current_page} lastPage={studentPagination.last_page} total={studentPagination.total} onPageChange={setStudentPage} />
+      {renderPagination(studentPagination.current_page, studentPagination.last_page, studentPagination.total, setStudentPage, t)}
       <label className="field"><span>{t('meetingTitle')}</span><input maxLength="180" value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder={t('onlineLesson')} /></label>
       <label className="field"><span>{t('meetingDateTime')}</span><input required type="datetime-local" min={localDateTimeValue()} value={form.scheduled_at} onChange={(event) => setForm((current) => ({ ...current, scheduled_at: event.target.value }))} /></label>
       <label className="field"><span>{t('durationMinutes')}</span><select value={form.duration_minutes} onChange={(event) => setForm((current) => ({ ...current, duration_minutes: event.target.value }) )}><option value="15">15 {t('minutes')}</option><option value="30">30 {t('minutes')}</option><option value="45">45 {t('minutes')}</option><option value="60">60 {t('minutes')}</option></select></label>
@@ -151,7 +151,7 @@ export default function InstructorAgenda() {
         })}</div>
       </section>
       <section className="workspace-card agenda-day-card"><small>{t('selectedDay')}</small><h2>{dayTitle}</h2>{dayMeetings.length === 0 ? <div className="agenda-empty-day"><span aria-hidden="true">▦</span><p>{t('noMeetingsForDay')}</p></div> : <div className="agenda-day-lessons">{dayMeetings.map((meeting) => <article key={meeting.id}><time>{new Date(meeting.scheduled_at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}</time><div><strong>{meeting.title}</strong><small>{meeting.student?.name} · {meeting.duration_minutes} {t('minutes')}</small></div></article>)}</div>}</section>
-      <section className="workspace-card agenda-planner-card"><div className="section-heading"><div><small>{t('scheduledOnlineMeetings')}</small><h2>{t('meetings')}</h2></div><span>{meetingPagination.total} {t('meetings')}</span></div>{loading ? <p role="status">{t('loadingMeetings')}</p> : meetings.length === 0 ? <p>{t('noMeetingsThisMonth')}</p> : <div className="meeting-list">{meetings.map((meeting) => <article className="meeting-item" key={meeting.id}><div><strong>{meeting.title}</strong><span>{meeting.student?.name} · {meeting.student?.email}</span><time>{new Date(meeting.scheduled_at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })} · {meeting.duration_minutes} {t('minutes')}</time></div><div className="meeting-item-actions"><a className="button button-primary" href={meeting.meeting_url} target="_blank" rel="noreferrer">{t('joinMeeting')} ↗</a><button className="button button-outline" type="button" onClick={() => void cancelMeeting(meeting)}>{t('cancelMeeting')}</button></div></article>)}</div>}<Pagination currentPage={meetingPagination.current_page} lastPage={meetingPagination.last_page} total={meetingPagination.total} onPageChange={setMeetingPage} /></section>
+      <section className="workspace-card agenda-planner-card"><div className="section-heading"><div><small>{t('scheduledOnlineMeetings')}</small><h2>{t('meetings')}</h2></div><span>{meetingPagination.total} {t('meetings')}</span></div>{loading ? <p role="status">{t('loadingMeetings')}</p> : meetings.length === 0 ? <p>{t('noMeetingsThisMonth')}</p> : <div className="meeting-list">{meetings.map((meeting) => <article className="meeting-item" key={meeting.id}><div><strong>{meeting.title}</strong><span>{meeting.student?.name} · {meeting.student?.email}</span><time>{new Date(meeting.scheduled_at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })} · {meeting.duration_minutes} {t('minutes')}</time></div><div className="meeting-item-actions"><a className="button button-primary" href={meeting.meeting_url} target="_blank" rel="noreferrer">{t('joinMeeting')} ↗</a><button className="button button-outline" type="button" onClick={() => void cancelMeeting(meeting)}>{t('cancelMeeting')}</button></div></article>)}</div>}{renderPagination(meetingPagination.current_page, meetingPagination.last_page, meetingPagination.total, setMeetingPage, t)}</section>
     </div>
   </div>
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import AuthLayout from './AuthLayout'
+import { renderAuthLayout } from './AuthLayout'
 import StudentAccountActions from './StudentAccountActions'
 import { fetchStudentPreferences, saveStudentPreferences } from './preferencesSlice'
+import { catalogUrlForPreferences } from '../courses/catalogPreferences'
 import './StudentOnboardingPage.css'
 
 
@@ -24,9 +25,11 @@ export default function StudentOnboardingPage() {
 
   const isStudent = isAuthenticated && accountType === 'student'
   const isSaving = saveStatus === 'loading'
-  const isEditing = new URLSearchParams(window.location.search).get('edit') === '1'
+  const params = new URLSearchParams(window.location.search)
   // Only allow a return to the student profile, never an arbitrary URL.
-  const fromProfile = isEditing && new URLSearchParams(window.location.search).get('from') === 'profile'
+  const fromProfile = params.get('edit') === '1' && params.get('from') === 'profile'
+  const returnToCourses = params.get('returnTo') === 'courses'
+  const isEditing = fromProfile
   const selectedLevel = draftLevel ?? learningLevel
   const selectedIds = draftIds ?? categories
     .filter(({ id }) => selectedCategoryIds.some((savedId) => Number(savedId) === Number(id)))
@@ -37,6 +40,17 @@ export default function StudentOnboardingPage() {
       void dispatch(fetchStudentPreferences())
     }
   }, [dispatch, isStudent, isAuthenticated])
+
+  useEffect(() => {
+    if (!isStudent || fromProfile || fetchStatus !== 'succeeded') return
+
+    const hasInstrument = categories.some(({ id }) =>
+      selectedCategoryIds.some((selectedId) => Number(selectedId) === Number(id)),
+    )
+    if (learningLevel && hasInstrument) {
+      window.location.replace(returnToCourses ? '/courses' : '/')
+    }
+  }, [categories, fetchStatus, fromProfile, isStudent, learningLevel, returnToCourses, selectedCategoryIds])
 
   function toggleInstrument(id) {
     setDraftIds((previous) => {
@@ -63,15 +77,19 @@ export default function StudentOnboardingPage() {
         categoryIds: selectedIds,
         learningLevel: selectedLevel,
       })).unwrap()
-      window.location.assign(fromProfile ? '/profile' : '/')
+      const destination = fromProfile
+        ? '/profile'
+        : returnToCourses
+          ? catalogUrlForPreferences(selectedLevel, selectedIds)
+          : '/'
+      window.location.assign(destination)
     } catch {
       // The preferences slice stores the API error.
     }
   }
 
-  return (
-    <AuthLayout title={isEditing ? 'Edit your music preferences.' : 'Make it sound like you.'}>
-      <StudentAccountActions showPreferences={false} />
+  return renderAuthLayout(isEditing ? 'Edit your music preferences.' : 'Make it sound like you.', <>
+      <StudentAccountActions />
       {!isStudent ? (
         <a className="btn primary" href="/login">Sign in as a student</a>
       ) : (
@@ -160,6 +178,5 @@ export default function StudentOnboardingPage() {
           )}
         </section>
       )}
-    </AuthLayout>
-  )
+  </>)
 }

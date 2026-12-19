@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { apiData, apiRequest } from '../api/client'
-import appI18n, { isLocale, readLocale, saveLocale } from '../i18n'
+import { updateLocale } from '../ui/uiSlice'
 import LoginForm from '../auth/LoginForm'
-import StudentCourseLayout from '../courses/StudentCourseLayout'
+import { renderStudentCourseLayout, useStudentLayoutData } from '../courses/StudentCourseLayout'
 import QuizLibrary from './pages/QuizLibrary'
 import QuizDetails from './pages/QuizDetails'
 import QuizAttempt from './pages/QuizAttempt'
@@ -14,22 +14,22 @@ import StudentProfilePage from './pages/StudentProfilePage'
 import './student.css'
 
 export function StudentLanguageButton() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const locale = useSelector((state) => state.ui.locale)
   const [error, setError] = useState('')
   async function switchLanguage() {
-    const locale = readLocale() === 'ar' ? 'en' : 'ar'
+    const next = locale === 'ar' ? 'en' : 'ar'
     try {
-      await apiRequest('/api/preferences/locale')
-      await apiRequest('/api/preferences/locale', { method: 'PUT', body: { locale } })
-      saveLocale(locale)
-      await i18n.changeLanguage(locale)
+      const result = await dispatch(updateLocale(next))
+      if (updateLocale.rejected.match(result)) throw new Error('Locale could not be saved.')
       setError('')
     } catch {
       setError(t('syncError'))
     }
   }
   return <div className="student-language">
-    <button type="button" className="language-switch" onClick={switchLanguage}>{readLocale() === 'ar' ? t('english') : t('arabic')}</button>
+    <button type="button" className="language-switch" onClick={switchLanguage}>{locale === 'ar' ? t('english') : t('arabic')}</button>
     {error && <small role="status">{error}</small>}
   </div>
 }
@@ -37,67 +37,29 @@ export function StudentLanguageButton() {
 export function StudentLogin() {
   return <div className="student-login">
     <div className="student-login-language"><StudentLanguageButton /></div>
-    <LoginForm role="student" />
+    <LoginForm />
   </div>
 }
 
-export default function StudentApp({ path }) {
-  const { t } = useTranslation()
-  const [account, setAccount] = useState(null)
-  const [error, setError] = useState('')
-
-  // Restore the Laravel session before mounting a student page.
-  useEffect(() => {
-    let active = true
-    async function checkSession() {
-      try {
-        const session = apiData(await apiRequest('/api/v1/session'))
-        if (!active) return
-        if (session.role !== 'student') {
-          window.location.replace('/student/login')
-          return
-        }
-        // Restore account language so React and localized Laravel content agree.
-        try {
-          const preference = await apiRequest('/api/preferences/locale')
-          if (active && isLocale(preference.locale)) {
-            saveLocale(preference.locale)
-            await appI18n.changeLanguage(preference.locale)
-          }
-        } catch {
-          // A locale request failure does not invalidate the session.
-        }
-        if (active) setAccount(session)
-      } catch (requestError) {
-        if (active) setError(requestError.message)
-      }
-    }
-    void checkSession()
-    return () => { active = false }
-  }, [])
-
-  if (error) return <main className="student-content"><section className="student-card">
-    <h1>{t('student.signInRequired')}</h1><p role="alert">{error}</p>
-    <div className="student-actions"><a className="student-button primary" href="/student/login">{t('signIn')}</a><button className="student-button" onClick={() => window.location.reload()}>{t('tryAgain')}</button></div>
-  </section></main>
-  if (!account) return <main className="student-content" role="status">{t('student.loading')}</main>
+export default function StudentApp() {
+  const layoutData = useStudentLayoutData()
+  const { accountType, isAuthenticated } = useSelector((state) => state.auth)
+  const path = location.pathname.replace(/\/$/, '')
+  if (!isAuthenticated || accountType !== 'student') {
+    window.location.replace('/student/login')
+    return null
+  }
 
   const parts = path.split('/')
   const section = parts[2]
   const id = parts[3]
-  let page = <QuizLibrary section={section} id={id} />
-  if (section === 'quizzes' && id) page = <QuizDetails quizId={id} />
-  if (section === 'attempts' && id) page = <QuizAttempt attemptId={id} />
-  if (section === 'results' && id) page = <QuizResults attemptId={id} />
+  let page = <QuizLibrary />
+  if (section === 'quizzes' && id) page = <QuizDetails />
+  if (section === 'attempts' && id) page = <QuizAttempt />
+  if (section === 'results' && id) page = <QuizResults />
   if (section === 'history') page = <AttemptHistory />
-  if (section === 'certificates') page = <MyCertificatesPage studentId={account.id} />
+  if (section === 'certificates') page = <MyCertificatesPage />
   if (section === 'profile') page = <StudentProfilePage />
 
-  const layoutPage = section === 'history' || section === 'certificates' || section === 'profile'
-    ? section
-    : 'learning'
-
-  return <StudentCourseLayout page={layoutPage} homeHref="/student/home" studentName={account.name} signedIn>
-    {page}
-  </StudentCourseLayout>
+  return renderStudentCourseLayout(page, layoutData)
 }

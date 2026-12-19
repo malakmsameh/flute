@@ -1,17 +1,13 @@
-import { useTranslation } from 'react-i18next'
-
-export default function CourseCard({ course }) {
-  const { t, i18n } = useTranslation()
+export function renderCourseCard(course, t, locale) {
   const rating = Number(course.reviews_avg_rating || 0)
   const category = course.category || {}
-  const locale = i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'ar'
   const categoryName = category[`name_${locale}`] || category.name || t('musicCourse')
   const thumbnail = course.thumbnail?.startsWith('course-thumbnails/')
     ? `/storage/${course.thumbnail}`
     : course.thumbnail
 
   return (
-    <article className="catalog-card">
+    <article className="catalog-card" key={course.id}>
       <a className="catalog-card-link" href={`/courses/${course.id}`}>
         {thumbnail
           ? <img className="catalog-card-image" src={thumbnail} alt="" loading="lazy" />

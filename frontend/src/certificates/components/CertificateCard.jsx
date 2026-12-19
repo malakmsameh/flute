@@ -1,12 +1,8 @@
-import { useTranslation } from 'react-i18next'
-
-export default function CertificateCard({ certificate }) {
-  const { t, i18n } = useTranslation()
-  const locale = i18n.resolvedLanguage
+export function renderCertificateCard(certificate, t, locale) {
   const documentUrl = '/api/v1/certificates/' + certificate.id + '/document?lang=' + locale
   const verifyUrl = '/certificates/verify?number=' + encodeURIComponent(certificate.certificate_number)
 
-  return <article className="student-card certificate-card">
+  return <article className="student-card certificate-card" key={certificate.id}>
     <h2><bdi>{certificate.enrollment.course.title}</bdi></h2>
     <dl className="student-facts">
       <div><dt>{t('cert.number')}</dt><dd><a href={verifyUrl}><bdi>{certificate.certificate_number}</bdi></a></dd></div>

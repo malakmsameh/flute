@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import Pagination from '../../components/Pagination'
+import { renderPagination } from '../../components/Pagination'
 import CourseManagement from '../../instructor/components/CourseManagement'
-import AdminLayout from '../components/AdminLayout'
+import { clearCourseDeletedMarker, clearCourseWorkspace, setCourseWorkspace } from '../../ui/uiSlice'
+import { renderAdminLayout, useAdminLayoutData } from '../components/AdminLayout'
 import {
-  adminRecordChanged,
-  adminRecordRemoved,
   createAdminCategory,
   deleteAdminCategory,
   fetchAdminResources,
@@ -17,17 +16,16 @@ import {
 
 const resourceConfig = {
   courses: { key: 'adminCourses', title: (item) => item.title, subtitle: (item) => `${item.instructor?.name || '—'} · ${item.category?.name || '—'}`, state: (item) => item.status },
-  instructors: { key: 'adminInstructors', title: (item) => item.name, subtitle: (item) => item.email, state: (item) => item.approval_status },
   students: { key: 'adminUsers', title: (item) => item.name, subtitle: (item) => item.email, state: (item) => item.status },
   categories: { key: 'adminCategories', title: (item) => item.name, subtitle: (item) => item.description || item.slug, state: (item) => item.status },
   payments: { key: 'adminPayments', title: (item) => item.transaction_id || `#${item.id}`, subtitle: (item) => `${item.currency} ${item.amount} · ${item.payment_method}`, state: (item) => item.status },
   rewards: { key: 'adminRewards', title: (item) => item.name, subtitle: (item) => item.description || item.criteria, state: () => 'available' },
 }
 
-function ReportRow({ report, saving, onResolve, t }) {
+function renderReportRow(report, saving, onResolve, t) {
   const course = report.enrollment?.course
   const student = report.enrollment?.user
-  return <tr>
+  return <tr key={report.id}>
     <td>{course?.title || t('unknownCourse')}</td>
     <td>{student?.name || t('student')}<small className="admin-cell-note">{student?.email || ''}</small></td>
     <td><span className="admin-rating" aria-label={t('ratingOutOfFive')}>{'★'.repeat(Number(report.rating))} <small>{report.rating}/5</small></span></td>
@@ -47,7 +45,6 @@ function additionalDetails(resource, item, t) {
     const price = Number(item.price) === 0 ? t('free') : `${item.price} ${item.currency}`
     return `${price} · ${t(`level_${item.level}`, { defaultValue: item.level })} · ${item.lessons_count ?? 0} ${t('lessons')} · ${item.enrollments_count ?? 0} ${t('students')}`
   }
-  if (resource === 'instructors') return `${item.courses_count ?? 0} ${t('courses')} · ${item.experience_years ?? 0} ${t('yearsExperience')} · ${t(`status_${item.status}`, { defaultValue: item.status })}`
   if (resource === 'students') return item.phone || '—'
   if (resource === 'categories') return item.slug || '—'
   if (resource === 'payments') return [item.enrollment?.user?.name, item.enrollment?.course?.title, item.paid_at ? new Date(item.paid_at).toLocaleDateString() : t('notPaid')].filter(Boolean).join(' · ')
@@ -55,12 +52,16 @@ function additionalDetails(resource, item, t) {
   return '—'
 }
 
-export default function AdminResourcePage({ resource }) {
+export default function AdminResourcePage() {
+  const resource = window.location.pathname.replace(/\/$/, '').split('/')[2]
   const { t } = useTranslation()
+  const layout = useAdminLayoutData()
   const dispatch = useDispatch()
   const config = resourceConfig[resource]
   const section = useSelector((state) => state.admin.resources[resource])
   const categories = useSelector((state) => state.admin.courseCategories)
+  const courseWorkspace = useSelector((state) => state.ui.courseWorkspace)
+  const lastCourseDeletedId = useSelector((state) => state.ui.lastCourseDeletedId)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [categoryName, setCategoryName] = useState('')
@@ -68,7 +69,7 @@ export default function AdminResourcePage({ resource }) {
   const [saving, setSaving] = useState('')
   const [notice, setNotice] = useState('')
   const [localError, setLocalError] = useState('')
-  const [managedCourse, setManagedCourse] = useState(null)
+  const managedCourse = courseWorkspace?.source === 'admin' ? courseWorkspace.course : null
   const records = useMemo(() => section?.items || [], [section?.items])
   const pagination = section?.pagination || { current_page: 1, last_page: 1, total: 0 }
   const loading = section?.loading ?? true
@@ -85,6 +86,20 @@ export default function AdminResourcePage({ resource }) {
   useEffect(() => {
     if (resource === 'courses') void dispatch(fetchCourseCategories())
   }, [dispatch, resource])
+
+  useEffect(() => {
+    if (!lastCourseDeletedId || resource !== 'courses') return
+    const timer = window.setTimeout(() => {
+      if (records.length === 0 && page > 1) setPage((current) => current - 1)
+      else void dispatch(fetchAdminResources({ resource, page, search }))
+      dispatch(clearCourseDeletedMarker())
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [dispatch, lastCourseDeletedId, page, records.length, resource, search])
+
+  function openCourseManagement(course) {
+    dispatch(setCourseWorkspace({ course, categories, initialSection: 'lessons', source: 'admin', embedded: false }))
+  }
 
   const filtered = useMemo(() => {
     if (!search.trim() || resource !== 'payments') return records
@@ -161,15 +176,12 @@ export default function AdminResourcePage({ resource }) {
     const disabled = saving === String(item.id)
     if (!config) return null
     if (resource === 'courses') return <>
-      <button className="button button-soft" type="button" onClick={() => setManagedCourse(item)}>{t('manageCourse')}</button>
+      <button className="button button-soft" type="button" onClick={() => openCourseManagement(item)}>{t('manageCourse')}</button>
       <button className="button button-outline" type="button" disabled={disabled} onClick={() => void updateRecord(item, { is_featured: !item.is_featured }, 'adminRecordUpdated')}>{t(item.is_featured ? 'unfeatureCourse' : 'featureCourse')}</button>
       {item.status === 'pending_review' && <button className="button button-approve" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: 'published' }, 'adminRecordUpdated')}>{t('publishCourse')}</button>}
       {item.status === 'published' && <button className="button button-outline" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: 'draft' }, 'adminRecordUpdated')}>{t('unpublishCourse')}</button>}
       {item.status !== 'archived' && item.status !== 'pending_review' && <button className="button button-reject" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: 'archived' }, 'adminRecordUpdated')}>{t('archiveCourse')}</button>}
     </>
-    if (resource === 'instructors') return item.approval_status === 'pending'
-      ? <><button className="button button-approve" type="button" disabled={disabled} onClick={() => void updateRecord(item, { approval_status: 'approved' }, 'adminRecordUpdated')}>{t('approve')}</button><button className="button button-reject" type="button" disabled={disabled} onClick={() => void updateRecord(item, { approval_status: 'rejected', rejection_reason: t('rejectedByAdmin') }, 'adminRecordUpdated')}>{t('reject')}</button></>
-      : <button className="button button-outline" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: item.status === 'active' ? 'suspended' : 'active' }, 'adminRecordUpdated')}>{t(item.status === 'active' ? 'suspendAccount' : 'activateAccount')}</button>
     if (resource === 'students') return <button className="button button-outline" type="button" disabled={disabled} onClick={() => void updateRecord(item, { status: item.status === 'active' ? 'suspended' : 'active' }, 'adminRecordUpdated')}>{t(item.status === 'active' ? 'suspendAccount' : 'activateAccount')}</button>
     if (resource === 'categories') return <><button className="button button-outline" type="button" disabled={disabled} onClick={() => { const name = window.prompt(t('categoryName'), item.name); if (name?.trim()) void updateRecord(item, { name: name.trim() }, 'adminRecordUpdated') }}>{t('edit')}</button><button className="button button-reject" type="button" disabled={disabled} onClick={() => void deleteCategory(item)}>{t('delete')}</button></>
     return <span className="muted-note">{t('readOnly')}</span>
@@ -177,7 +189,7 @@ export default function AdminResourcePage({ resource }) {
 
   const title = isReportsPage ? 'adminReports' : config?.key || 'adminCourses'
 
-  return <AdminLayout title={title}>
+  return renderAdminLayout(<>
     <section className="welcome-row">
       <div><p className="eyebrow">{t('administration')}</p><h1>{t(title)}</h1><p className="page-subtitle">{t(isReportsPage ? 'reportsSubtitle' : 'adminResourceSubtitle')}</p></div>
       <button className="button button-outline" type="button" onClick={refresh} disabled={loading}>{t('refresh')}</button>
@@ -190,7 +202,7 @@ export default function AdminResourcePage({ resource }) {
       : !error && filtered.length === 0 ? <div className="empty-panel compact-empty"><h3>{t(isReportsPage ? 'noPendingReports' : 'noRecords')}</h3></div>
         : !error && isReportsPage ? <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table admin-report-table">
           <thead><tr><th scope="col">{t('course')}</th><th scope="col">{t('student')}</th><th scope="col">{t('ratingOutOfFive')}</th><th scope="col">{t('reviewText')}</th><th scope="col">{t('reportReason')}</th><th scope="col">{t('reportDate')}</th><th scope="col">{t('courseStatus')}</th><th scope="col">{t('actions')}</th></tr></thead>
-          <tbody>{filtered.map((report) => <ReportRow key={report.id} report={report} saving={saving === String(report.id)} onResolve={resolveReport} t={t} />)}</tbody>
+          <tbody>{filtered.map((report) => renderReportRow(report, saving === String(report.id), resolveReport, t))}</tbody>
         </table></div>
           : !error && <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table">
             <thead><tr><th scope="col">{t('record')}</th><th scope="col">{t('details')}</th><th scope="col">{t('additionalDetails')}</th><th scope="col">{t('courseStatus')}</th><th scope="col">{t('actions')}</th></tr></thead>
@@ -205,7 +217,7 @@ export default function AdminResourcePage({ resource }) {
               </tr>
             })}</tbody>
           </table></div>}
-    {!loading && !error && <Pagination currentPage={pagination.current_page} lastPage={pagination.last_page} total={pagination.total} onPageChange={setPage} />}
-    {managedCourse && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setManagedCourse(null) }}><div className="modal-panel wide-modal" role="dialog" aria-modal="true" aria-label={t('courseManagement')}><CourseManagement course={managedCourse} categories={categories} onClose={() => setManagedCourse(null)} onCourseUpdated={(updated) => { setManagedCourse((current) => ({ ...current, ...updated })); dispatch(adminRecordChanged({ resource: 'courses', item: updated })) }} onCourseDeleted={(id) => { dispatch(adminRecordRemoved({ resource: 'courses', itemId: id })); if (records.length === 1 && page > 1) setPage(page - 1); else void dispatch(fetchAdminResources({ resource, page, search })); setManagedCourse(null) }} /></div></div>}
-  </AdminLayout>
+    {!loading && !error && renderPagination(pagination.current_page, pagination.last_page, pagination.total, setPage, t)}
+    {managedCourse && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dispatch(clearCourseWorkspace()) }}><div className="modal-panel wide-modal" role="dialog" aria-modal="true" aria-label={t('courseManagement')}><CourseManagement /></div></div>}
+  </>, title, layout, t)
 }

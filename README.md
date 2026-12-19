@@ -23,7 +23,7 @@ Watter is a Laravel and React foundation for a music-learning marketplace. The c
 
 - Arabic is the default for first-time visitors; English is available from the responsive, keyboard-accessible header switcher.
 - React translations use i18next resources in `frontend/src/locales/`.
-- The chosen language is saved in browser `localStorage`; guest preference is also held in the Laravel session.
+- The chosen language is managed by Redux and synchronized through `/api/preferences/locale`; guest preference is held in the Laravel session.
 - Authenticated account preference is loaded from and saved to `preferred_locale` on the active account guard.
 - Laravel applies request locale to localized responses and notification delivery. User-generated text is not translated.
 - The locale API is `GET` and `PUT /api/preferences/locale`.

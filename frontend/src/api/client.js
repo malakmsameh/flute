@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { readLocale } from '../i18n'
+import i18n from '../i18n'
 
 export const apiClient = axios.create({
   withCredentials: true,
@@ -12,7 +12,7 @@ export const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
-  config.headers.set('X-Locale', readLocale())
+  config.headers.set('X-Locale', i18n.resolvedLanguage || 'ar')
   return config
 })
 

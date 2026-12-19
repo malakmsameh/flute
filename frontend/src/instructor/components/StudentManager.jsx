@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSelector } from 'react-redux'
 import { apiData, apiRequest } from '../../api/client'
-import Pagination from '../../components/Pagination'
+import { renderPagination } from '../../components/Pagination'
 
-export default function StudentManager({ course }) {
+export default function StudentManager() {
   const { t } = useTranslation()
+  const course = useSelector((state) => state.ui.courseWorkspace?.course)
   const [enrollments, setEnrollments] = useState([])
   const [page, setPage] = useState(1)
   const [pages, setPages] = useState({ current_page: 1, last_page: 1, total: 0 })
@@ -75,7 +77,7 @@ export default function StudentManager({ course }) {
       {loading ? <div className="loading-panel">{t('loadingStudents')}</div> : enrollments.length === 0 ? <div className="empty-panel compact-empty"><h3>{t('noStudentsYet')}</h3><p>{t('noStudentsDescription')}</p></div> : (
         <div className="table-wrap"><table className="dashboard-table"><thead><tr><th>{t('student')}</th><th>{t('email')}</th><th>{t('enrollmentStatus')}</th><th>{t('actions')}</th></tr></thead><tbody>{enrollments.map((enrollment) => <tr key={enrollment.id}><td>{enrollment.user?.name}</td><td>{enrollment.user?.email}</td><td><span className={`status-pill status-${enrollment.status}`}>{t(`status_${enrollment.status}`, { defaultValue: enrollment.status })}</span></td><td>{!['blocked', 'completed'].includes(enrollment.status) && <button className="button button-reject" type="button" disabled={saving} onClick={() => void blockStudent(enrollment)}>{t('blockStudent')}</button>}</td></tr>)}</tbody></table></div>
       )}
-      <Pagination currentPage={pages.current_page} lastPage={pages.last_page} total={pages.total} onPageChange={setPage} />
+      {renderPagination(pages.current_page, pages.last_page, pages.total, setPage, t)}
     </section>
   )
 }

@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { setLearningEditor, setLearningMode, setLearningPractice } from '../ui/uiSlice'
 import PracticeKit from './PracticeKit'
 import Piano from './Piano'
 import './learning.css'
@@ -53,37 +55,23 @@ const groups = {
   teen: 'Teen · 13–18',
   adult: 'Adult · 19+',
 }
-function initialGroup() {
-  const params = new URLSearchParams(location.search)
-  let mode = params.get('mode')
-  if (!mode) {
-    try {
-      mode = localStorage.getItem('wattar.mode')
-    } catch {
-      return 'adult'
-    }
-  }
-  return Object.hasOwn(groups, mode) ? mode : 'adult'
-}
-
-export default function Learning({ courseId, editing }) {
-  const [group, setGroup] = useState(initialGroup)
-  useEffect(() => {
-    if (editing) return
-    try {
-      localStorage.setItem(
-        'wattar.mode',
-        group === 'adult' ? 'advanced' : group,
-      )
-    } catch {
-      return
-    }
-  }, [group, editing])
+export default function Learning() {
+  const dispatch = useDispatch()
+  const learningMode = useSelector((state) => state.ui.learningMode)
+  const route = location.pathname.match(/^\/courses\/(\d+)\/(learn|lessons\/edit)\/?$/)
+  const courseId = route?.[1]
+  const editing = route?.[2] !== 'learn'
+  const [group, setGroup] = useState(() => {
+    const params = new URLSearchParams(location.search)
+    const selected = params.get('mode') || learningMode
+    return Object.hasOwn(groups, selected) ? selected : 'adult'
+  })
   const course = 'courses/' + courseId
   const [signedOut, setSignedOut] = useState(false)
   const [state, setState] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [practiceOpen, setPracticeOpen] = useState(false)
   const [revision, refresh] = useState(0)
   const selected = new URLSearchParams(location.search).get('lesson')
   useEffect(() => {
@@ -111,6 +99,12 @@ export default function Learning({ courseId, editing }) {
       ignore = true
     }
   }, [course, editing, selected, revision])
+
+  useEffect(() => {
+    if (!state) return
+    dispatch(setLearningEditor({ lesson: state.lesson, nextOrder: (state.items.at(-1)?.order || 0) + 1 }))
+    dispatch(setLearningPractice({ instrument: instrumentFor(state.lesson), octave: state.lesson?.piano_octave || 4 }))
+  }, [dispatch, state])
   async function run(action) {
     setBusy(true)
     setError('')
@@ -158,6 +152,7 @@ export default function Learning({ courseId, editing }) {
               aria-pressed={group === id}
               onClick={() => {
                 setGroup(id)
+                dispatch(setLearningMode(id === 'adult' ? 'advanced' : id))
                 const url = new URL(location.href)
                 url.searchParams.set('mode', id)
                 history.replaceState(null, '', url)
@@ -187,13 +182,7 @@ export default function Learning({ courseId, editing }) {
           </h1>
           {alert}
           {editing ? (
-            <Editor
-              lesson={lesson}
-              course={course}
-              order={(items.at(-1)?.order || 0) + 1}
-              busy={busy}
-              run={run}
-            />
+            <Editor />
           ) : current?.locked ? (
             <section className="panel">
               <h2>Premium lesson</h2>
@@ -254,14 +243,8 @@ export default function Learning({ courseId, editing }) {
                     <p aria-live="polite">{notes}</p>
                   </section>
                 )}
-                {instrumentFor(lesson) !== 'none' && (
-                  <Practice
-                    instrument={instrumentFor(lesson)}
-                    key={lesson.id}
-                    octave={lesson.piano_octave}
-                  />
-                )}
-                <Resources lesson={lesson} />
+                {instrumentFor(lesson) !== 'none' && <section className="panel practice"><div className="tools"><div><small>OPTIONAL PRACTICE</small><h2>Try it on the {instrumentFor(lesson)}</h2></div><button type="button" aria-expanded={practiceOpen} onClick={() => setPracticeOpen((open) => !open)}>{practiceOpen ? 'Close ' : 'Open '}{instrumentFor(lesson)}</button></div>{practiceOpen && (instrumentFor(lesson) === 'piano' ? <Piano /> : <PracticeKit />)}</section>}
+                {renderResources(lesson)}
                 <div className="tools">
                   {prev && <a href={'?lesson=' + prev.id}>← Previous</a>}
                   {data.role === 'student' && !current.completed && (
@@ -362,35 +345,7 @@ function instrumentFor(lesson) {
   )
 }
 
-function Practice({ octave, instrument }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <section className="panel practice">
-      <div className="tools">
-        <div>
-          <small>OPTIONAL PRACTICE</small>
-          <h2>Try it on the {instrument}</h2>
-        </div>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? 'Close ' : 'Open '}
-          {instrument}
-        </button>
-      </div>
-      {open &&
-        (instrument === 'piano' ? (
-          <Piano initialOctave={octave} />
-        ) : (
-          <PracticeKit instrument={instrument} />
-        ))}
-    </section>
-  )
-}
-
-function Resources({ lesson, remove }) {
+function renderResources(lesson, remove) {
   const files = lesson.materials.filter(
     (m) => remove || m.material_type !== 'video',
   )
@@ -415,13 +370,29 @@ function Resources({ lesson, remove }) {
   )
 }
 
-function Editor({ lesson, course, order, busy, run }) {
+function Editor() {
+  const { lesson, nextOrder: order } = useSelector((state) => state.ui.learningEditor)
+  const route = location.pathname.match(/^\/courses\/(\d+)/)
+  const course = 'courses/' + route?.[1]
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const [type, setType] = useState(
     lesson?.content_type === 'piano'
       ? 'video'
       : lesson?.content_type || 'video',
   )
   const [practice, setPractice] = useState(instrumentFor(lesson))
+  async function run(action) {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setBusy(false)
+    }
+  }
   function save(e) {
     e.preventDefault()
     const fields = Object.fromEntries(new FormData(e.currentTarget))
@@ -465,6 +436,7 @@ function Editor({ lesson, course, order, busy, run }) {
   }
   return (
     <>
+      {error && <p role="alert">{error}</p>}
       <form className="panel" onSubmit={save}>
         <label>
           Title
@@ -590,13 +562,10 @@ function Editor({ lesson, course, order, busy, run }) {
             </label>
             <button disabled={busy}>Upload file</button>
           </form>
-          <Resources
-            lesson={lesson}
-            remove={(id) => {
+          {renderResources(lesson, (id) => {
               if (window.confirm('Remove this file?'))
                 run(() => api('materials/' + id, 'DELETE'))
-            }}
-          />
+            })}
         </>
       )}
     </>

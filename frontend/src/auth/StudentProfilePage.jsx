@@ -1,51 +1,46 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import { apiRequest } from '../api/client'
-import { fetchCurrentAccount } from './authSlice'
-import { fetchStudentPreferences } from './preferencesSlice'
+import { fetchStudentProfile, updateStudentProfile } from './profileSlice'
+import {
+  beginPreferenceEdit,
+  cancelPreferenceEdit,
+  fetchStudentPreferences,
+  saveStudentPreferences,
+  setDraftLearningLevel,
+  toggleDraftCategory,
+} from './preferencesSlice'
 import StudentAccountActions from './StudentAccountActions'
 import './StudentProfilePage.css'
 
-function ProfileEditor({ profile, ar }) {
+function ProfileEditor() {
   const dispatch = useDispatch()
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
+  const { profile, saveStatus, error } = useSelector((state) => state.profile)
+  const ar = useSelector((state) => state.ui.locale === 'ar')
+  const saving = saveStatus === 'loading'
+  const saved = saveStatus === 'succeeded'
 
   async function save(event) {
     event.preventDefault()
-    if (saving) return
+    if (saving || !profile) return
     const form = new FormData(event.currentTarget)
     const name = form.get('name').trim()
     const phone = form.get('phone').trim()
-    if (!name) return setError(ar ? 'أدخلي الاسم' : 'Enter a display name.')
-    setSaving(true)
-    setSaved(false)
-    setError('')
-    try {
-      // The server identifies the owner from the session.
-      await apiRequest('/api/v1/profile', { method: 'PATCH', body: { name, phone } })
-      await dispatch(fetchCurrentAccount())
-      setSaved(true)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setSaving(false)
-    }
+    if (!name) return
+    await dispatch(updateStudentProfile({ name, phone }))
   }
 
   return (
-    <form className="sp-card" onSubmit={save} onChange={() => setSaved(false)}>
+    <form className="sp-card" onSubmit={save}>
       <h2>{ar ? 'بيانات الحساب' : 'Account details'}</h2>
       <label>{ar ? 'الاسم' : 'Display name'}
-        <input name="name" dir="auto" autoComplete="name" defaultValue={profile.name} required maxLength={255} />
+          <input name="name" dir="auto" autoComplete="name" defaultValue={profile?.name || ''} required maxLength={255} />
       </label>
       <label>{ar ? 'البريد الإلكتروني' : 'Email'}
-        <input type="email" dir="ltr" value={profile.email} readOnly />
+          <input type="email" dir="ltr" value={profile?.email || ''} readOnly />
       </label>
       <label>{ar ? 'رقم الهاتف' : 'Phone number'}
-        <input name="phone" type="tel" dir="ltr" autoComplete="tel" maxLength={50} defaultValue={profile.phone || ''} />
+          <input name="phone" type="tel" dir="ltr" autoComplete="tel" maxLength={50} defaultValue={profile?.phone || ''} />
       </label>
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">{ar ? 'تم حفظ التغييرات' : 'Changes saved.'}</p>}
@@ -56,9 +51,10 @@ function ProfileEditor({ profile, ar }) {
   )
 }
 
-function MusicPreferences({ ar }) {
+function MusicPreferences() {
   const dispatch = useDispatch()
-  const { categories, selectedCategoryIds, learningLevel, fetchStatus, error } = useSelector(state => state.preferences)
+  const { categories, selectedCategoryIds, learningLevel, fetchStatus, saveStatus, error, editing, draftLevel, draftCategoryIds } = useSelector(state => state.preferences)
+  const ar = useSelector((state) => state.ui.locale === 'ar')
   const levels = ar
     ? { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' }
     : { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' }
@@ -68,8 +64,17 @@ function MusicPreferences({ ar }) {
   }, [dispatch])
 
   // Match saved IDs to the active instruments returned by the API.
-  const ids = new Set(selectedCategoryIds.map(String))
+  const ids = new Set((draftCategoryIds || selectedCategoryIds).map(String))
   const instruments = categories.filter(item => ids.has(String(item.id)))
+  const currentLevel = editing ? draftLevel : learningLevel
+  const currentIds = draftCategoryIds || selectedCategoryIds
+
+  async function savePreferences(event) {
+    event.preventDefault()
+    if (!draftLevel || currentIds.length === 0 || saveStatus === 'loading') return
+    await dispatch(saveStudentPreferences({ categoryIds: currentIds, learningLevel: draftLevel }))
+  }
+
   return (
     <section className="sp-card">
       <h2>{ar ? 'تفضيلاتي الموسيقية' : 'Music preferences'}</h2>
@@ -78,16 +83,45 @@ function MusicPreferences({ ar }) {
           <p role="alert">{error}</p>
           <button className="sp-link" onClick={() => dispatch(fetchStudentPreferences())}>{ar ? 'إعادة المحاولة' : 'Retry'}</button>
         </>
-      ) : fetchStatus !== 'succeeded' ? <p role="status">…</p> : (
+      ) : fetchStatus !== 'succeeded' ? <p role="status">…</p> : editing ? (
+        <form className="sp-preferences-form" onSubmit={savePreferences} aria-busy={saveStatus === 'loading'}>
+          <label>{ar ? 'المستوى' : 'Level'}
+            <select value={draftLevel || ''} onChange={(event) => dispatch(setDraftLearningLevel(event.target.value))} required>
+              <option value="">{ar ? 'اختاري مستواك' : 'Choose your level'}</option>
+              {Object.entries(levels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+            </select>
+          </label>
+          <fieldset className="sp-preference-instruments">
+            <legend>{ar ? 'الآلات التي تودين تعلمها' : 'Instruments you want to learn'}</legend>
+            {categories.map((item) => {
+              const checked = currentIds.some((id) => String(id) === String(item.id))
+              return <label key={item.id}>
+                <input type="checkbox" checked={checked} disabled={!checked && currentIds.length >= 6}
+                  onChange={() => dispatch(toggleDraftCategory(item.id))} />
+                <span>{item.name}</span>
+              </label>
+            })}
+          </fieldset>
+          {error && <p role="alert">{error}</p>}
+          <div className="sp-preference-actions">
+            <button className="sp-link sp-primary" disabled={saveStatus === 'loading' || !draftLevel || currentIds.length === 0}>
+              {saveStatus === 'loading' ? '…' : ar ? 'حفظ التفضيلات' : 'Save preferences'}
+            </button>
+            <button className="sp-link" type="button" onClick={() => dispatch(cancelPreferenceEdit())} disabled={saveStatus === 'loading'}>
+              {ar ? 'إلغاء' : 'Cancel'}
+            </button>
+          </div>
+        </form>
+      ) : (
         <>
-          <p>{ar ? 'المستوى' : 'Level'} · <strong>{levels[learningLevel] || (ar ? 'غير محدد' : 'Not set')}</strong></p>
+          <p>{ar ? 'المستوى' : 'Level'} · <strong>{levels[currentLevel] || (ar ? 'غير محدد' : 'Not set')}</strong></p>
           <div className="sp-chips">
             {instruments.map(item => <span key={item.id}>{item.name}</span>)}
             {!instruments.length && (ar ? 'لم تختر آلات بعد' : 'No instruments selected yet.')}
           </div>
-          <a className="sp-link" href="/onboarding?edit=1&from=profile">
-            {ar ? 'تعديل تفضيلاتي' : 'Edit preferences'} ↗
-          </a>
+          <button className="sp-link" type="button" onClick={() => dispatch(beginPreferenceEdit())}>
+            {ar ? 'تعديل تفضيلاتي' : 'Edit preferences'}
+          </button>
         </>
       )}
     </section>
@@ -95,25 +129,15 @@ function MusicPreferences({ ar }) {
 }
 
 export default function StudentProfilePage() {
+  const dispatch = useDispatch()
   const { i18n } = useTranslation()
   const ar = i18n.resolvedLanguage?.startsWith('ar')
   const { accountType, account } = useSelector(state => state.auth)
-  const [profile, setProfile] = useState(null)
-  const [error, setError] = useState('')
+  const { profile, loadStatus, error } = useSelector((state) => state.profile)
 
   useEffect(() => {
-    if (accountType !== 'student') return
-    let active = true
-    apiRequest('/api/v1/profile').then(result => {
-      if (result.account_type !== 'student' || result.profile.id !== account.id) {
-        throw new Error(ar ? 'تغيّر الحساب. أعد تحميل الصفحة.' : 'Account changed. Reload the page.')
-      }
-      if (active) setProfile(result.profile)
-    }).catch(err => {
-      if (active) setError(err.message)
-    })
-    return () => { active = false }
-  }, [accountType, account?.id, ar])
+    if (accountType === 'student') dispatch(fetchStudentProfile())
+  }, [accountType, account?.id, dispatch])
 
   return (
     <main className="student-profile" dir={ar ? 'rtl' : 'ltr'}>
@@ -126,17 +150,17 @@ export default function StudentProfilePage() {
         <h1>{ar ? 'ملفي الشخصي' : 'Your profile'}</h1>
         {accountType !== 'student' ? (
           <a className="sp-link sp-primary" href="/login">{ar ? 'دخول الطالب' : 'Sign in as a student'}</a>
-        ) : error ? (
+        ) : error && loadStatus === 'failed' ? (
           <div><p role="alert">{error}</p><a className="sp-link" href="/profile">{ar ? 'إعادة المحاولة' : 'Retry'}</a></div>
-        ) : !profile ? <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading…'}</p> : (
+        ) : !profile || loadStatus === 'loading' ? <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading…'}</p> : (
           <div className="sp-grid">
-            <ProfileEditor profile={profile} ar={ar} />
+            <ProfileEditor />
             <aside>
-              <MusicPreferences ar={ar} />
+              <MusicPreferences />
               <section className="sp-card">
                 <h2>{ar ? 'إجراءات الحساب' : 'Account actions'}</h2>
                 <a className="sp-link" href="/student">{ar ? 'مساحة الطالب' : 'Student workspace'} ↗</a>
-                <StudentAccountActions showPreferences={false} />
+                <StudentAccountActions />
               </section>
             </aside>
           </div>

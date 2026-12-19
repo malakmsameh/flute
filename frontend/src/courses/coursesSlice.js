@@ -18,6 +18,16 @@ const coursesSlice = createSlice({
       const index = state.items.findIndex((course) => course.id === action.payload.id)
       if (index !== -1) state.items[index] = { ...state.items[index], ...action.payload }
     },
+    courseCreated(state, action) {
+      const index = state.items.findIndex((course) => course.id === action.payload.id)
+      if (index === -1) state.items.unshift(action.payload)
+      else state.items[index] = { ...state.items[index], ...action.payload }
+      state.pagination.total += index === -1 ? 1 : 0
+    },
+    courseRemoved(state, action) {
+      state.items = state.items.filter((course) => course.id !== action.payload)
+      state.pagination.total = Math.max(0, state.pagination.total - 1)
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -41,5 +51,5 @@ const coursesSlice = createSlice({
   },
 })
 
-export const { courseUpdated } = coursesSlice.actions
+export const { courseCreated, courseUpdated, courseRemoved } = coursesSlice.actions
 export default coursesSlice.reducer

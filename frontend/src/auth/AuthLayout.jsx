@@ -1,6 +1,6 @@
 import './RegisterPage.css'
 
-export default function AuthLayout({ title, children }) {
+export function renderAuthLayout(title, content) {
   return (
     <div className="auth-register-page" dir="ltr" lang="en">
       <aside className="poster">
@@ -14,7 +14,7 @@ export default function AuthLayout({ title, children }) {
       </aside>
       <main className="register-main">
         <h1>{title}</h1>
-        {children}
+        {content}
         <nav aria-label="Return to home">
           <a className="btn" href="/">← Back to home</a>
         </nav>

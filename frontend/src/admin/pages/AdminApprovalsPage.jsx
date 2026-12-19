@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import Pagination from '../../components/Pagination'
-import AdminLayout from '../components/AdminLayout'
+import { renderPagination } from '../../components/Pagination'
+import { renderAdminLayout, useAdminLayoutData } from '../components/AdminLayout'
+import { renderInstructorApprovalCard } from '../components/InstructorApprovalCard'
 import { fetchAdminApprovals, reviewAdminCourse, reviewAdminInstructor } from '../adminSlice'
+import './admin-approvals.css'
 
 export default function AdminApprovalsPage() {
   const { t } = useTranslation()
+  const layout = useAdminLayoutData()
   const dispatch = useDispatch()
   const { courses, instructors, coursePagination, instructorPagination, loading, error } = useSelector((state) => state.admin.approvals)
   const [coursePage, setCoursePage] = useState(1)
@@ -14,6 +17,8 @@ export default function AdminApprovalsPage() {
   const [working, setWorking] = useState('')
   const [notice, setNotice] = useState('')
   const [reasons, setReasons] = useState({})
+  const [certificateOpened, setCertificateOpened] = useState({})
+  const [certificateReviewed, setCertificateReviewed] = useState({})
 
   useEffect(() => {
     void dispatch(fetchAdminApprovals({ coursePage, instructorPage }))
@@ -57,7 +62,7 @@ export default function AdminApprovalsPage() {
     }
   }
 
-  return <AdminLayout title="instructorApplications">
+  return renderAdminLayout(<>
     <section className="welcome-row">
       <div><p className="eyebrow">{t('reviewWorkspace')}</p><h1>{t('instructorApplications')}</h1><p className="page-subtitle">{t('adminSubtitle')}</p></div>
       <button className="button button-outline" type="button" onClick={refreshQueue} disabled={loading}>{t('refreshQueue')}</button>
@@ -85,24 +90,27 @@ export default function AdminApprovalsPage() {
           <td><div className="admin-resource-actions"><button className="button button-approve" type="button" disabled={Boolean(working)} onClick={() => void reviewCourse(course, 'approve')}>{working === `course-${course.id}` ? t('saving') : t('approve')}</button><button className="button button-reject" type="button" disabled={Boolean(working)} onClick={() => void reviewCourse(course, 'reject')}>{t('reject')}</button></div></td>
         </tr>)}</tbody>
       </table></div>}
-      {!error && <Pagination currentPage={coursePagination.current_page} lastPage={coursePagination.last_page} total={coursePagination.total} onPageChange={setCoursePage} />}
+      {!error && renderPagination(coursePagination.current_page, coursePagination.last_page, coursePagination.total, setCoursePage, t)}
     </section>
 
     <section className="section-block review-section" id="instructor-reviews">
       <div className="section-heading"><div><p className="eyebrow">{t('instructorOnboarding')}</p><h2>{t('instructorApplications')}</h2></div><span className="section-count">{instructorPagination.total} {t('toReview')}</span></div>
       {!loading && !error && instructors.length === 0 && <div className="empty-panel compact-empty"><span className="empty-icon" aria-hidden="true">✓</span><h3>{t('allInstructorsReviewed')}</h3><p>{t('noPendingInstructors')}</p></div>}
-      {instructors.length > 0 && <div className="table-wrap admin-table-wrap"><table className="dashboard-table admin-data-table admin-approval-table">
-        <thead><tr><th scope="col">{t('instructor')}</th><th scope="col">{t('details')}</th><th scope="col">{t('yearsExperience')}</th><th scope="col">{t('courses')}</th><th scope="col">{t('rejectionReasonOptional')}</th><th scope="col">{t('actions')}</th></tr></thead>
-        <tbody>{instructors.map((instructor) => <tr key={instructor.id}>
-          <td className="admin-record-name">{instructor.name}<small className="admin-cell-note">{instructor.email}</small></td>
-          <td className="admin-table-detail">{instructor.bio || instructor.qualifications || t('noInstructorBio')}</td>
-          <td>{instructor.experience_years || 0}</td>
-          <td>{instructor.courses_count || 0}</td>
-          <td><textarea className="admin-reason-input" rows="2" aria-label={`${t('rejectionReasonOptional')}: ${instructor.name}`} value={reasons[instructor.id] || ''} onChange={(event) => setReasons((current) => ({ ...current, [instructor.id]: event.target.value }))} /></td>
-          <td><div className="admin-resource-actions"><button className="button button-reject" type="button" disabled={Boolean(working)} onClick={() => void reviewInstructor(instructor, 'rejected')}>{working === `instructor-${instructor.id}` ? t('saving') : t('reject')}</button><button className="button button-approve" type="button" disabled={Boolean(working)} onClick={() => void reviewInstructor(instructor, 'approved')}>{t('approveInstructor')}</button></div></td>
-        </tr>)}</tbody>
-      </table></div>}
-      {!error && <Pagination currentPage={instructorPagination.current_page} lastPage={instructorPagination.last_page} total={instructorPagination.total} onPageChange={setInstructorPage} />}
+      {instructors.length > 0 && <div className="admin-instructor-application-list">
+        {instructors.map((instructor) => renderInstructorApprovalCard(
+          instructor,
+          reasons[instructor.id] || '',
+          (id, value) => setReasons((current) => ({ ...current, [id]: value })),
+          working === `instructor-${instructor.id}`,
+          reviewInstructor,
+          t,
+          certificateOpened[instructor.id],
+          certificateReviewed[instructor.id],
+          (id) => { setCertificateOpened((current) => ({ ...current, [id]: true })); setCertificateReviewed((current) => ({ ...current, [id]: false })) },
+          (id, checked) => setCertificateReviewed((current) => ({ ...current, [id]: checked })),
+        ))}
+      </div>}
+      {!error && renderPagination(instructorPagination.current_page, instructorPagination.last_page, instructorPagination.total, setInstructorPage, t)}
     </section>
-  </AdminLayout>
+  </>, 'instructorApplications', layout, t)
 }

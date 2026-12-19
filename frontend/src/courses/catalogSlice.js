@@ -1,8 +1,8 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
-import { apiRequest } from '../api/client'
+import { apiData, apiRequest } from '../api/client'
 
 const emptyFilters = {
-  search: '', categoryIds: [], level: '', minPrice: '', maxPrice: '', currency: '', sort: 'date', direction: 'desc',
+  search: '', categoryIds: [], level: '', sort: 'date', direction: 'desc',
 }
 const searchParams = new URLSearchParams(window.location.search)
 const initialCategoryIds = [
@@ -14,13 +14,23 @@ export const fetchCatalog = createAsyncThunk('catalog/fetch', async ({ filters, 
   const query = new URLSearchParams({ public_only: '1', per_page: '12', page: String(page) })
   if (filters.search) query.set('search', filters.search)
   if (filters.level) query.set('level', filters.level)
-  if (filters.minPrice !== '') query.set('min_price', filters.minPrice)
-  if (filters.maxPrice !== '') query.set('max_price', filters.maxPrice)
-  if (filters.currency) query.set('currency', filters.currency)
   query.set('sort', filters.sort)
   query.set('direction', filters.direction)
   filters.categoryIds.forEach((id) => query.append('category_ids[]', id))
   return apiRequest(`/api/v1/courses?${query}`)
+})
+
+export const fetchCatalogCategories = createAsyncThunk('catalog/categories', async () => {
+  const categories = []
+  let page = 1
+  let lastPage
+  do {
+    const result = await apiRequest(`/api/v1/categories?status=active&per_page=100&page=${page}`)
+    categories.push(...(apiData(result) || []))
+    lastPage = result.last_page || 1
+    page += 1
+  } while (page <= lastPage)
+  return categories
 })
 
 const catalogSlice = createSlice({
@@ -31,6 +41,14 @@ const catalogSlice = createSlice({
       categoryIds: initialCategoryIds,
       level: searchParams.get('level') || '',
     },
+    draft: {
+      ...emptyFilters,
+      categoryIds: initialCategoryIds,
+      level: searchParams.get('level') || '',
+    },
+    categories: [],
+    categoryLoading: false,
+    categoryError: '',
     page: 1,
     items: [],
     pagination: { current_page: 1, last_page: 1, total: 0 },
@@ -41,6 +59,24 @@ const catalogSlice = createSlice({
   reducers: {
     filtersApplied(state, action) {
       state.filters = action.payload
+      state.draft = action.payload
+      state.page = 1
+    },
+    preferencesApplied(state, action) {
+      state.filters = {
+        ...state.filters,
+        categoryIds: action.payload.categoryIds.map(String),
+        level: action.payload.learningLevel || '',
+      }
+      state.draft = { ...state.filters }
+      state.page = 1
+    },
+    draftChanged(state, action) {
+      state.draft = action.payload
+    },
+    filtersCleared(state) {
+      state.draft = { ...emptyFilters }
+      state.filters = { ...emptyFilters }
       state.page = 1
     },
     pageChanged(state, action) {
@@ -69,8 +105,11 @@ const catalogSlice = createSlice({
         state.loading = false
         state.error = action.error.message || 'Unable to load courses.'
       })
+      .addCase(fetchCatalogCategories.pending, (state) => { state.categoryLoading = true; state.categoryError = '' })
+      .addCase(fetchCatalogCategories.fulfilled, (state, action) => { state.categoryLoading = false; state.categories = action.payload })
+      .addCase(fetchCatalogCategories.rejected, (state, action) => { state.categoryLoading = false; state.categoryError = action.error.message || 'Unable to load categories.' })
   },
 })
 
-export const { filtersApplied, pageChanged } = catalogSlice.actions
+export const { filtersApplied, preferencesApplied, draftChanged, filtersCleared, pageChanged } = catalogSlice.actions
 export default catalogSlice.reducer

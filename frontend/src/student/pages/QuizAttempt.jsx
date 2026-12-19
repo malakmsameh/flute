@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../../api/client'
 
-export default function QuizAttempt({ attemptId }) {
+export default function QuizAttempt() {
+  const attemptId = window.location.pathname.replace(/\/$/, '').split('/')[3]
   const { t } = useTranslation()
   const [attempt, setAttempt] = useState(null)
   const [questions, setQuestions] = useState([])

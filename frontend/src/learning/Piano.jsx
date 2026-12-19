@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ControlledPiano } from 'react-piano'
+import { useSelector } from 'react-redux'
 import 'react-piano/dist/styles.css'
 
 const keys = 'awsedftgyhujk'
 const names = 'C C♯ D D♯ E F F♯ G G♯ A A♯ B C'.split(' ')
 
-export default function Piano({ initialOctave = 4 }) {
+export default function Piano() {
+  const initialOctave = useSelector((state) => state.ui.practiceOctave)
   const [octave, setOctave] = useState(initialOctave)
   const [volume, setVolume] = useState(55)
   const [active, setActive] = useState([])

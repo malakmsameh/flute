@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
+import { useSelector } from 'react-redux'
 import SignOutButton from '../../auth/SignOutButton'
 
 const links = [
   { label: 'adminDashboard', icon: '◷', href: '/admin' },
   { label: 'adminUsers', icon: '♙', href: '/admin/users' },
-  { label: 'adminInstructors', icon: '♬', href: '/admin/instructors' },
   { label: 'instructorApplications', icon: '✓', href: '/admin/approvals' },
   { label: 'adminCourses', icon: '◈', href: '/admin/courses' },
   { label: 'adminPayments', icon: '$', href: '/admin/payments' },
@@ -12,7 +12,8 @@ const links = [
   { label: 'adminReports', icon: '▧', href: '/admin/reports' },
 ]
 
-export default function AdminSidebar({ account }) {
+export default function AdminSidebar() {
+  const account = useSelector((state) => state.admin.session.account)
   const { t } = useTranslation()
   const pathname = window.location.pathname.replace(/\/$/, '') || '/admin'
 
@@ -38,7 +39,7 @@ export default function AdminSidebar({ account }) {
         <small>{t('signedInAs')}</small>
         <strong>{account?.name || t('adminDashboard')}</strong>
         <p>{t('administration')}</p>
-        <SignOutButton role="admin" />
+      <SignOutButton />
       </div>
     </aside>
   )

@@ -135,7 +135,7 @@ class AuthController extends Controller
         if ($data['account_type'] === 'instructor') {
             // Only instructors need to provide teaching details and a certificate.
             $details = $request->validate([
-                'phone' => ['nullable', 'string', 'max:30'],
+                'phone' => ['nullable', 'string', 'max:30', 'regex:/^(?:(?:\+962|00962|962))?0?7[0-9]{8}$/'],
                 'qualifications' => ['required', 'string', 'max:1000'],
                 'experience_years' => ['required', 'integer', 'between:0,80'],
                 'certificate' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:5120'],

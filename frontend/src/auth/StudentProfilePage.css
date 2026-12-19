@@ -33,6 +33,13 @@
   border-radius: 10px;
 }
 .student-profile input { width: 100%; min-width: 0; background: #f3f4eb; font-weight: 450; }
+.student-profile select { width: 100%; min-height: 44px; border: 1px solid #dbe1d1; border-radius: 10px; padding: 10px 12px; background: #f3f4eb; color: inherit; font: inherit; }
+.student-profile .sp-preferences-form { display: grid; gap: 16px; }
+.student-profile .sp-preference-instruments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; border: 0; padding: 0; }
+.student-profile .sp-preference-instruments legend { margin-bottom: 8px; font-weight: 700; }
+.student-profile .sp-preference-instruments label { display: flex; min-width: 0; align-items: center; gap: 8px; border: 1px solid #dbe1d1; border-radius: 9px; padding: 8px; background: #fafbf8; font-size: 13px; }
+.student-profile .sp-preference-instruments input { width: auto; accent-color: #42640a; }
+.student-profile .sp-preference-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .student-profile input:read-only { color: #506056; background: #fafbf8; }
 .student-profile .sp-link { display: inline-block; text-align: center; background: #e8efd6; font-weight: 700; cursor: pointer; text-decoration: none; }
 .student-profile .sp-primary { background: #dffb65; }

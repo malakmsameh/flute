@@ -34,6 +34,9 @@ const initialState = {
   fetchStatus: 'idle',
   saveStatus: 'idle',
   error: null,
+  draftLevel: null,
+  draftCategoryIds: null,
+  editing: false,
 }
 
 const preferencesSlice = createSlice({
@@ -42,6 +45,29 @@ const preferencesSlice = createSlice({
   reducers: {
     clearPreferencesError(state) {
       state.error = null
+    },
+    beginPreferenceEdit(state) {
+      state.draftLevel = state.learningLevel
+      state.draftCategoryIds = [...state.selectedCategoryIds]
+      state.editing = true
+      state.error = null
+      state.saveStatus = 'idle'
+    },
+    cancelPreferenceEdit(state) {
+      state.draftLevel = null
+      state.draftCategoryIds = null
+      state.editing = false
+      state.saveStatus = 'idle'
+    },
+    setDraftLearningLevel(state, action) {
+      state.draftLevel = action.payload
+    },
+    toggleDraftCategory(state, action) {
+      const selected = state.draftCategoryIds || [...state.selectedCategoryIds]
+      const id = action.payload
+      state.draftCategoryIds = selected.includes(id)
+        ? selected.filter((categoryId) => categoryId !== id)
+        : selected.length < 6 ? [...selected, id] : selected
     },
   },
   extraReducers: (builder) => {
@@ -56,6 +82,10 @@ const preferencesSlice = createSlice({
         state.categories = action.payload.categories
         state.selectedCategoryIds = action.payload.selected_category_ids
         state.learningLevel = action.payload.learning_level
+        if (!state.editing) {
+          state.draftLevel = action.payload.learning_level
+          state.draftCategoryIds = action.payload.selected_category_ids
+        }
       })
       .addCase(fetchStudentPreferences.rejected, (state, action) => {
         state.fetchStatus = 'failed'
@@ -69,6 +99,9 @@ const preferencesSlice = createSlice({
         state.saveStatus = 'succeeded'
         state.selectedCategoryIds = action.payload.selected_category_ids
         state.learningLevel = action.payload.learning_level
+        state.draftLevel = action.payload.learning_level
+        state.draftCategoryIds = action.payload.selected_category_ids
+        state.editing = false
       })
       .addCase(saveStudentPreferences.rejected, (state, action) => {
         state.saveStatus = 'failed'
@@ -77,5 +110,11 @@ const preferencesSlice = createSlice({
   },
 })
 
-export const { clearPreferencesError } = preferencesSlice.actions
+export const {
+  clearPreferencesError,
+  beginPreferenceEdit,
+  cancelPreferenceEdit,
+  setDraftLearningLevel,
+  toggleDraftCategory,
+} = preferencesSlice.actions
 export default preferencesSlice.reducer
