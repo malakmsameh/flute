@@ -1,132 +1,123 @@
-import './RegisterPage.css'
+import { useState } from 'react'
+import { apiRequest } from '../api/client'
+import InstructorPending from './InstructorPending'
+import AuthLayout from './AuthLayout'
+import AuthRoleLinks from './AuthRoleLinks'
 
 export default function InstructorRegisterPage() {
-  function handleSubmit(event) {
-    // Stop the browser from refreshing; we will connect the API next.
+  const [submitting, setSubmitting] = useState(false)
+  const [application, setApplication] = useState(null)
+  const [error, setError] = useState('')
+
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (submitting) return
+
+    // FormData sends the certificate and the form fields together.
+    const body = new FormData(event.currentTarget)
+    if (body.get('certificate').size > 5 * 1024 * 1024) {
+      setError('Choose a certificate up to 5 MB.')
+      return
+    }
+
+    setSubmitting(true)
+    setError('')
+    try {
+      const { account } = await apiRequest('/api/v1/auth/register', { method: 'POST', body })
+      setApplication(account)
+    } catch (err) {
+      setError(err.message || 'Could not submit your application. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
+  // A pending application does not start a signed-in session.
+  if (application) return <InstructorPending account={application} />
+
   return (
-    <div className="auth-register-page">
-      <section className="poster">
-        <a className="logo" href="/" aria-label="WATTAR home">
-          <i className="mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </i>
-          WATTAR
-          <sub lang="ar">وتّر</sub>
-        </a>
+    <AuthLayout title="Teach on WATTAR.">
+      <p className="auth-description">Apply to publish courses and lead live sessions.</p>
 
-        <small>The music learning studio</small>
+      <AuthRoleLinks active="instructor" />
 
-        <div className="slogan">
-          Learn it.
-          <br />
-          Play it.
-          <br />
-          Make it yours.
-        </div>
+      <form onSubmit={handleSubmit}>
+        <input type="hidden" name="account_type" value="instructor" />
 
-        <div className="record" />
+        <label>
+          <small>Display name</small>
+          <input autoComplete="name" name="name" required type="text" />
+        </label>
 
-        <small>01 / Your next sound</small>
-      </section>
+        <label>
+          <small>Email address</small>
+          <input autoComplete="email" name="email" required type="email" />
+        </label>
 
-      <main className="register-main">
-        <div className="heading">
-          <small>New account</small>
-          <h1>Teach on WATTAR.</h1>
-          <p>Apply to publish courses and lead live sessions.</p>
-        </div>
+        <label>
+          <small>Phone number</small>
+          <input autoComplete="tel" maxLength={30} name="phone" type="tel" />
+        </label>
 
-        <div className="row">
-          <a className="btn" href="/register">
-            Student
-          </a>
-          <a className="btn primary" href="/register/instructor">
-            Instructor
-          </a>
-        </div>
+        <label>
+          <small>Teaching specialty</small>
+          <input maxLength={1000} name="qualifications" required type="text" />
+        </label>
 
-        <form onSubmit={handleSubmit}>
-          <input type="hidden" name="account_type" value="instructor" />
+        <label>
+          <small>Years of teaching experience</small>
+          <input
+            max="80"
+            min="0"
+            name="experience_years"
+            required
+            type="number"
+          />
+        </label>
 
-          <label>
-            <small>Display name</small>
-            <input autoComplete="name" name="name" required type="text" />
-          </label>
+        <label>
+          <small>Password</small>
+          <input
+            autoComplete="new-password"
+            minLength={8}
+            name="password"
+            required
+            type="password"
+          />
+        </label>
 
-          <label>
-            <small>Email address</small>
-            <input autoComplete="email" name="email" required type="email" />
-          </label>
+        <label>
+          <small>Confirm password</small>
+          <input
+            autoComplete="new-password"
+            minLength={8}
+            name="password_confirmation"
+            required
+            type="password"
+          />
+        </label>
 
-          <label>
-            <small>Phone number</small>
-            <input autoComplete="tel" name="phone" type="tel" />
-          </label>
+        <label>
+          <small>Teaching certificate (PDF, JPG or PNG, up to 5 MB)</small>
+          <input
+            accept=".pdf,.jpg,.jpeg,.png"
+            name="certificate"
+            required
+            type="file"
+          />
+        </label>
 
-          <label>
-            <small>Teaching specialty</small>
-            <input name="qualifications" required type="text" />
-          </label>
+        {error && <p className="auth-alert" role="alert">{error}</p>}
+        <button className="btn primary" type="submit" disabled={submitting}>
+          {submitting ? 'Submitting...' : 'Submit for approval →'}
+        </button>
+      </form>
 
-          <label>
-            <small>Years of teaching experience</small>
-            <input
-              min="0"
-              name="experience_years"
-              required
-              type="number"
-            />
-          </label>
+      <p>An administrator will review your application before you can sign in.</p>
 
-          <label>
-            <small>Password</small>
-            <input
-              autoComplete="new-password"
-              minLength={8}
-              name="password"
-              required
-              type="password"
-            />
-          </label>
-
-          <label>
-            <small>Confirm password</small>
-            <input
-              autoComplete="new-password"
-              minLength={8}
-              name="password_confirmation"
-              required
-              type="password"
-            />
-          </label>
-
-          <label>
-            <small>Teaching certificate</small>
-            <input
-              accept=".pdf,.jpg,.jpeg,.png"
-              name="certificate"
-              required
-              type="file"
-            />
-          </label>
-
-          <button className="btn primary" type="submit">
-            Submit for approval →
-          </button>
-        </form>
-
-        <p>Your application will be reviewed by an administrator.</p>
-
-        <a className="btn" href="/instructor/login">
-          Back to sign in
-        </a>
-      </main>
-    </div>
+      <a className="btn" href="/instructor/login">
+        Back to sign in
+      </a>
+    </AuthLayout>
   )
 }

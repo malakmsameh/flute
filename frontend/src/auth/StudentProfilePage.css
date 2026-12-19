@@ -1,0 +1,47 @@
+.student-profile {
+  background: #f3f4eb;
+  color: #18211c;
+  min-height: 100vh;
+  padding: 24px clamp(16px, 5vw, 76px) 64px;
+  font: 1rem/1.55 'Wattar Inter', Arial, sans-serif;
+}
+.student-profile, .student-profile * { box-sizing: border-box; }
+.student-profile .sp-wrap { max-width: 1050px; margin: auto; }
+.student-profile header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 42px; }
+.student-profile .sp-brand { color: inherit; font-size: 1.35rem; font-weight: 900; text-decoration: none; }
+.student-profile .sp-brand span, .student-profile small { color: #42640a; font-weight: 700; }
+.student-profile h1 { margin: 4px 0 28px; font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1.25; }
+.student-profile h2 { font-size: 1.25rem; margin: 0; }
+.student-profile .sp-grid { display: grid; grid-template-columns: 1.35fr 1fr; align-items: start; gap: 22px; }
+.student-profile aside { display: grid; gap: 20px; min-width: 0; }
+.student-profile .sp-card {
+  display: grid;
+  gap: 19px;
+  padding: clamp(19px, 3vw, 32px);
+  background: white;
+  border: 1px solid #dbe1d1;
+  border-radius: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.student-profile label { display: grid; gap: 7px; font-weight: 650; }
+.student-profile input, .student-profile .sp-link {
+  border: 1px solid #dbe1d1;
+  padding: 12px 17px;
+  font: inherit;
+  color: inherit;
+  border-radius: 10px;
+}
+.student-profile input { width: 100%; min-width: 0; background: #f3f4eb; font-weight: 450; }
+.student-profile input:read-only { color: #506056; background: #fafbf8; }
+.student-profile .sp-link { display: inline-block; text-align: center; background: #e8efd6; font-weight: 700; cursor: pointer; text-decoration: none; }
+.student-profile .sp-primary { background: #dffb65; }
+.student-profile .sp-link:hover { border-color: #42640a; }
+.student-profile .sp-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.student-profile .sp-chips span { padding: 6px 14px; background: #e9e3f5; color: #574184; border-radius: 24px; }
+.student-profile p, .student-profile .student-account-actions { margin: 0; }
+.student-profile [role="alert"] { color: #933021; }
+.student-profile [role="status"] { color: #42640a; }
+@media (max-width: 740px) {
+  .student-profile .sp-grid { grid-template-columns: minmax(0, 1fr); }
+}

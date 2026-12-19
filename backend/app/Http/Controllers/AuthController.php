@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
@@ -113,8 +114,9 @@ class AuthController extends Controller
   
     public function register(Request $request)
     {
+        $browserStudent = $request->routeIs('student.session.register');
         $data = $request->validate([
-            'account_type' => ['required', Rule::in(['student', 'instructor'])],
+            'account_type' => ['required', Rule::in($browserStudent ? ['student'] : ['student', 'instructor'])],
             'name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
@@ -128,13 +130,36 @@ class AuthController extends Controller
         ]);
 
         if ($data['account_type'] === 'instructor') {
-            $account = Instructor::create([
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => $data['password'],
-                'approval_status' => 'pending',
-                'status' => 'active',
+            // Only instructors need to provide teaching details and a certificate.
+            $details = $request->validate([
+                'phone' => ['nullable', 'string', 'max:30'],
+                'qualifications' => ['required', 'string', 'max:1000'],
+                'experience_years' => ['required', 'integer', 'between:0,80'],
+                'certificate' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:5120'],
             ]);
+
+            // Keep certificates private and let Laravel generate the filename.
+            $disk = Storage::disk('local');
+            $path = $disk->putFile('instructor-certificates', $details['certificate']);
+            abort_if($path === false, 503, 'Could not save the certificate. Please try again.');
+
+            try {
+                $account = Instructor::create([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'password' => $data['password'],
+                    'phone' => $details['phone'] ?? null,
+                    'qualifications' => $details['qualifications'],
+                    'experience_years' => $details['experience_years'],
+                    'certificate_path' => $path,
+                    'approval_status' => 'pending',
+                    'status' => 'active',
+                ]);
+            } catch (\Throwable $exception) {
+                // Remove the upload if the account could not be created.
+                $disk->delete($path);
+                throw $exception;
+            }
 
             return response()->json([
                 'message' => 'Instructor registration is waiting for admin approval.',
@@ -151,11 +176,19 @@ class AuthController extends Controller
             'status' => 'active',
         ]);
 
+        // Browser registration signs the student into the workspace too.
+        if ($browserStudent) {
+            Auth::guard('admin')->logout();
+            Auth::guard('instructor')->logout();
+            Auth::guard('web')->login($account);
+            $request->session()->regenerate();
+        }
+
         return response()->json([
             'message' => 'Account created successfully.',
             'account_type' => 'student',
             'account' => $account,
-            'token' => $account->createToken('music-learning-platform')->plainTextToken,
+            'token' => $browserStudent ? null : $account->createToken('music-learning-platform')->plainTextToken,
         ], 201);
     }
 

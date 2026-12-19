@@ -1,5 +1,6 @@
 
-import './RegisterPage.css'
+import AuthLayout from './AuthLayout'
+import AuthRoleLinks from './AuthRoleLinks'
 import { useDispatch, useSelector } from 'react-redux'
 import { registerStudent } from './authSlice'
 import { persistor } from '../store'
@@ -26,54 +27,13 @@ async function handleSubmit(event) {
 }
 
   return (
-   <div className="auth-register-page">
-      <section className="poster">
-        <a className="logo" href="/" aria-label="WATTAR home">
-          <i className="mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </i>
-          WATTAR
-          <sub lang="ar">وتّر</sub>
-        </a>
+    <AuthLayout title="Start your music journey.">
+      <p className="auth-description">Choose your role and create your WATTAR profile.</p>
 
-        <small>The music learning studio</small>
-
-        <div className="slogan">
-          Learn it.
-          <br />
-          Play it.
-          <br />
-          Make it yours.
-        </div>
-
-        <div className="record" />
-
-        <small>01 / Your next sound</small>
-      </section>
-
-      <main className="register-main">
-        <div className="heading between">
-          <div>
-            <small>New account</small>
-            <h1>Start your music journey.</h1>
-            <p>Choose your role and create your WATTAR profile.</p>
-          </div>
-        </div>
-
-        <div className="row">
-          <a className="btn primary" href="/register">
-            Student
-          </a>
-          <a className="btn" href="/register/instructor">
-            Instructor
-          </a>
-        </div>
+        <AuthRoleLinks active="student" />
 
         <form onSubmit={handleSubmit}>
-          {error && <p role="alert">{error}</p>}
+          {error && <p className="auth-alert" role="alert">{error}</p>}
 
 {status === 'succeeded' && (
   <p role="status">Account created. Onboarding is the next step.</p>
@@ -131,7 +91,6 @@ async function handleSubmit(event) {
         <a className="btn" href="/login">
           Back to sign in
         </a>
-      </main>
-    </div>
+    </AuthLayout>
   )
 }

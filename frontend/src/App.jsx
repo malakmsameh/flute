@@ -3,19 +3,21 @@ import { useTranslation } from 'react-i18next'
 import i18n, { isLocale, readLocale, saveLocale } from './i18n'
 import InstructorDashboard from './instructor/pages/InstructorDashboard'
 import AdminDashboard from './admin/pages/AdminDashboard'
-import InstructorLoginPage from './instructor/pages/InstructorLoginPage'
 import AdminLoginPage from './admin/pages/AdminLoginPage'
 import AdminResourcePage from './admin/pages/AdminResourcePage'
 import AdminApprovalsPage from './admin/pages/AdminApprovalsPage'
 import WorkspacePage from './workspace/WorkspacePage'
-import StudentApp, { StudentLogin } from './student/StudentApp'
+import StudentApp from './student/StudentApp'
 import CourseCatalogPage from './courses/CourseCatalogPage'
 import CourseDetailsPage from './courses/CourseDetailsPage'
 import HomeDiscovery from './courses/HomeDiscovery'
+import StudentProfilePage from './auth/StudentProfilePage'
 import RegisterPage from './auth/RegisterPage'
 import InstructorRegisterPage from './auth/InstructorRegisterPage'
-import StudentLoginPage from './auth/StudentLoginPage'
+import AccountLoginPage from './auth/StudentLoginPage'
 import StudentOnboardingPage from './auth/StudentOnboardingPage'
+import StudentAccountActions from './auth/StudentAccountActions'
+import StudentCoursesLink from './auth/StudentCoursesLink'
 import InstructorSettingsPage from './instructor/pages/InstructorSettingsPage'
 import './App.css'
 import './dashboard.css'
@@ -38,7 +40,8 @@ function App() {
   }, [locale])
 
   const path = window.location.pathname.replace(/\/$/, '')
-  if (path === '/student/login') return <StudentLogin />
+  if (path === '/profile') return <StudentProfilePage />
+  if (path === '/student/login') return <AccountLoginPage workspace />
   if (path === '/student' || path.startsWith('/student/')) return <StudentApp path={path} />
   const courseDetailsMatch = path.match(/^\/courses\/(\d+)$/)
   //dana register : Show the student registration page.
@@ -46,13 +49,13 @@ function App() {
   // Show the instructor registration page.
 if (path === '/register/instructor') return <InstructorRegisterPage />
 // Show the student login page.
-if (path === '/login') return <StudentLoginPage />
+if (path === '/login') return <AccountLoginPage />
 // Show the student onboarding page.
 if (path === '/onboarding') return <StudentOnboardingPage />
   
   if (courseDetailsMatch) return <CourseDetailsPage courseId={courseDetailsMatch[1]} />
   if (path === '/courses' || path === '/explore') return <CourseCatalogPage />
-  if (path === '/instructor/login') return <InstructorLoginPage />
+  if (path === '/instructor/login') return <AccountLoginPage role="instructor" />
   if (path === '/admin/login') return <AdminLoginPage />
   if (path === '/instructor/courses') return <InstructorDashboard mode="courses" />
   if (path === '/instructor/lessons') return <InstructorDashboard mode="lessons" />
@@ -166,7 +169,7 @@ function LandingPage() {
           <a href="#how-it-works">{t('howItWorksNav')}</a>
           <a href="/instructor">{t('instructorDashboard')}</a>
           <a href="/admin">{t('adminDashboard')}</a>
-          <a href="/student/login">{t('student.signIn')}</a>
+          <a href="/student">{t('studentWorkspace')}</a>
           <a href="/instructor/login">{t('instructorSignIn')}</a>
           <a href="/admin/login">{t('adminSignIn')}</a>
         </nav>
@@ -180,6 +183,7 @@ function LandingPage() {
           {locale === 'ar' ? t('english') : t('arabic')}
         </button>
       </header>
+      <StudentAccountActions showSignIn />
 
       {syncError && (
         <p className="sync-error" role="status" aria-live="polite">
@@ -192,7 +196,7 @@ function LandingPage() {
           <p className="eyebrow">{t('eyebrow')}</p>
           <h1>{t('heroTitle')}</h1>
           <p className="hero-description">{t('heroDescription')}</p>
-          <a className="primary-link" href="/courses">{t('exploreCourses')}</a>
+          <StudentCoursesLink />
         </div>
         <div className="hero-art" aria-label={t('musicIllustration')} role="img">
           <span className="music-note note-one" aria-hidden="true">♫</span>

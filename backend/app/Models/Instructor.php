@@ -17,12 +17,12 @@ class Instructor extends Authenticatable implements HasLocalePreference
 
     protected $fillable = [
         'name', 'email', 'password', 'phone', 'profile_image', 'bio',
-        'experience_years', 'qualifications', 'approval_status', 'status',
+        'experience_years', 'qualifications', 'certificate_path', 'approval_status', 'status',
         'approved_by_admin_id', 'approved_at', 'rejection_reason',
         'preferred_locale',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'certificate_path'];
 
     protected function casts(): array
     {

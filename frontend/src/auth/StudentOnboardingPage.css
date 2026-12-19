@@ -1,0 +1,108 @@
+.auth-register-page .onboarding-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin: .75rem 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-register-page .onboarding-progress li {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: #506056;
+  font-size: .9rem;
+}
+
+.auth-register-page .onboarding-progress li[aria-current='step'] {
+  color: #18211c;
+  font-weight: 750;
+}
+
+.auth-register-page .onboarding-progress span {
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: #e8efd6;
+}
+
+.auth-register-page .onboarding-progress [aria-current='step'] span {
+  background: #dffb65;
+}
+
+.auth-register-page .onboarding-steps fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.auth-register-page .onboarding-steps legend {
+  padding: 0;
+  font-size: clamp(1.2rem, 3vw, 1.5rem);
+  font-weight: 800;
+}
+
+.auth-register-page .onboarding-steps fieldset p {
+  margin: .45rem 0 .85rem;
+  color: #506056;
+}
+
+.auth-register-page .onboarding-options {
+  display: grid;
+  gap: .55rem;
+}
+
+.auth-register-page .onboarding-instruments {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.auth-register-page .onboarding-option {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 48px;
+  margin: 0;
+  padding: .65rem .8rem;
+  border: 1px solid #cdd6c5;
+  border-radius: .7rem;
+  background: #fff;
+  cursor: pointer;
+}
+
+.auth-register-page .onboarding-option:has(input:checked) {
+  border-color: #77952b;
+  background: #e8efd6;
+}
+
+.auth-register-page .onboarding-option input:is([type='radio'], [type='checkbox']) {
+  flex: 0 0 1.15rem;
+  width: 1.15rem;
+  min-height: 0;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: #42640a;
+  cursor: pointer;
+}
+
+.auth-register-page .onboarding-option small {
+  margin: .2rem 0 0;
+  color: #506056;
+  font-weight: 450;
+}
+
+.auth-register-page .onboarding-actions {
+  display: flex;
+  gap: .6rem;
+  margin-top: 1rem;
+}
+
+.auth-register-page .onboarding-actions .btn {
+  width: auto;
+  min-height: 46px;
+}
+
+.auth-register-page .onboarding-actions .primary { flex: 1; }

@@ -37,6 +37,7 @@ Route::middleware('web')->prefix('preferences')->group(function () {
 });
 
 Route::middleware('web')->prefix('v1')->group(function () {
+    Route::post('auth/student/register', [AuthController::class, 'register'])->name('student.session.register');
     Route::post('auth/student/login', [AuthController::class, 'studentLogin'])->middleware('throttle:10,1');
     Route::post('auth/student/logout', [AuthController::class, 'studentLogout']);
     Route::post('auth/instructor/login', [AuthController::class, 'instructorLogin']);
