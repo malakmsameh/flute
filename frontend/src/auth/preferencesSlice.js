@@ -1,13 +1,12 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { apiRequest } from '../api/client'
+import { logoutStudent } from './authSlice'
 
 export const fetchStudentPreferences = createAsyncThunk(
   'preferences/fetchStudentPreferences',
-  async (_, { getState, rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
-      const token = getState().auth.token
-
-      return await apiRequest('/api/v1/student/preferences', { token })
+      return await apiRequest('/api/v1/student/preferences')
     } catch (error) {
       return rejectWithValue(error.message)
     }
@@ -16,14 +15,11 @@ export const fetchStudentPreferences = createAsyncThunk(
 
 export const saveStudentPreferences = createAsyncThunk(
   'preferences/saveStudentPreferences',
-  async (categoryIds, { getState, rejectWithValue }) => {
+  async ({ categoryIds, learningLevel }, { rejectWithValue }) => {
     try {
-      const token = getState().auth.token
-
       return await apiRequest('/api/v1/student/preferences', {
         method: 'PUT',
-        body: { category_ids: categoryIds },
-        token,
+        body: { category_ids: categoryIds, learning_level: learningLevel },
       })
     } catch (error) {
       return rejectWithValue(error.message)
@@ -34,6 +30,7 @@ export const saveStudentPreferences = createAsyncThunk(
 const initialState = {
   categories: [],
   selectedCategoryIds: [],
+  learningLevel: null,
   fetchStatus: 'idle',
   saveStatus: 'idle',
   error: null,
@@ -49,6 +46,7 @@ const preferencesSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(logoutStudent.fulfilled, () => initialState)
       .addCase(fetchStudentPreferences.pending, (state) => {
         state.fetchStatus = 'loading'
         state.error = null
@@ -57,6 +55,7 @@ const preferencesSlice = createSlice({
         state.fetchStatus = 'succeeded'
         state.categories = action.payload.categories
         state.selectedCategoryIds = action.payload.selected_category_ids
+        state.learningLevel = action.payload.learning_level
       })
       .addCase(fetchStudentPreferences.rejected, (state, action) => {
         state.fetchStatus = 'failed'
@@ -69,6 +68,7 @@ const preferencesSlice = createSlice({
       .addCase(saveStudentPreferences.fulfilled, (state, action) => {
         state.saveStatus = 'succeeded'
         state.selectedCategoryIds = action.payload.selected_category_ids
+        state.learningLevel = action.payload.learning_level
       })
       .addCase(saveStudentPreferences.rejected, (state, action) => {
         state.saveStatus = 'failed'

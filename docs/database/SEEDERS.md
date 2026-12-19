@@ -45,3 +45,16 @@ All account passwords are stored as Laravel hashes. These accounts are developme
 Instrument categories seeded from the team list: Guitar, Cello, Piano, Melodica, Drums, Riq, Flute, Violin, Oud, Accordion, Qanun, Rababa, Qirba (Bagpipe), Tabla, Daf, and Nay. Music Theory is seeded separately as a subject category. Each has Arabic and English display names.
 
 Each development student is assigned one seeded instrument interest through `student_category_preferences`, so the recommendations endpoint returns personalized results immediately in the development database. Students can replace or clear interests through `PUT /api/v1/students/me/category-preferences`.
+
+## Additional demo accounts
+
+`DatabaseSeeder` also runs `DemoAccountsSeeder`, which creates two additional students, an approved instructor with two published courses, one free-course enrollment for the first student, and a demo admin. The second student is intentionally not enrolled in those courses. These credentials are development-only and must never be used in production.
+
+| Account | Email | Password | Login guard |
+|---|---|---|---|
+| Student 1 (enrolled in Piano Basics with Maya) | `amina@gmail.com` | `amina@12345` | `web` |
+| Student 2 (not enrolled) | `sami@gmail.com` | `sami@12345` | `web` |
+| Instructor (owns two published courses) | `maya@gmail.com` | `maya@12345` | `instructor` |
+| Admin | `admin@gmail.com` | `admin@12345` | `admin` |
+
+The seeder uses `updateOrCreate()` and Laravel password hashing, so rerunning it does not create duplicate accounts, courses, or enrollments.

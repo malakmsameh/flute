@@ -127,6 +127,8 @@ Quiz managers are active admins or active, approved instructors owning the lesso
 |---|---|---|---|---|---|
 | GET | `/api/v1/lessons/{lesson}/quizzes` | Manager or eligible student | Instructor: `per_page` (1–100, default 10), `page` (min 1) | Paginated quizzes for instructor; array for student/admin; `questions_count` included | 422 |
 | POST | `/api/v1/lessons/{lesson}/quizzes` | Manager | Quiz create fields below | 201 quiz | 422 |
+| POST | `/api/v1/lessons/{lesson}/quizzes/ai/generate` | Active, approved instructor owning the lesson course | `scope`, optional `lesson_ids`, optional `title`, `question_count` (1–15), `difficulty` (`easy,medium,hard`), `question_types[]`, `locale` (`ar,en`), optional `instructions` (max 1000) | Unpersisted `preview` plus `requires_instructor_review:true` | 401,403,422,502,429 |
+| POST | `/api/v1/lessons/{lesson}/quizzes/ai/save` | Active, approved instructor owning the target lesson course | Reviewed `title`, `description`, optional `passing_score` and `time_limit`, plus `questions[]` with text, type, difficulty, marks, explanation and answer options | 201 AI-marked quiz saved as `draft` | 401,403,422 |
 | GET | `/api/v1/quizzes/{quiz}` | Manager or eligible student | None | Quiz with ordered questions/options | |
 | PUT/PATCH | `/api/v1/quizzes/{quiz}` | Manager | Editable quiz fields below | Updated quiz | 409,422 |
 | DELETE | `/api/v1/quizzes/{quiz}` | Manager | None | `null` | 409 |
@@ -145,7 +147,9 @@ Quiz managers are active admins or active, approved instructors owning the lesso
 
 Quiz create body: `title` (required string, max 255), `description` (nullable string), `passing_score` (required integer 0–100, percentage), `total_marks` (required integer ≥1), `time_limit` (nullable integer 1–525600, minutes), `max_attempts` (nullable integer 1–100000), `status` (optional `draft` or `archived`, defaults to draft). Manual creation sets `generated_by_ai` to false. On update these fields are optional and `published` is also permitted. Null limits mean unlimited. Once any attempt exists only status may be changed; quiz/lesson deletion and question/option mutations are blocked (409).
 
-Question body: required `question_text` (string), `question_type` (`multiple_choice`, `true_false`, `short_answer`), `order` (positive integer unique within quiz); optional `marks` (positive integer, default 1), `explanation` (nullable string). Update fields are optional. Reorder does not swap occupied positions. Option body: `option_text` (required string, max 1000 on create), `is_correct` (optional boolean, default false); update accepts either field. Questions/options are editable only in draft quizzes without attempts.
+AI generation uses the configured `services.ai.model` (development default `qwen3.5:4b`) through the existing Ollama-compatible AI service. `scope` is `current_lesson`, `selected_lessons` (1–10 `lesson_ids` from the same course), or `course` (up to 20 lessons). The endpoint uses lesson descriptions, content, objectives, and attached-material names/types as source context. It returns an editable preview and does not write to the database. The frontend may request a single question when regenerating one; saved quizzes require 2–15 questions. The reviewed save route validates every option and exactly one correct answer, totals marks, then stores the quiz and questions atomically as a draft. Instructors publish it through the existing `/api/v1/quizzes/{quiz}/publish` endpoint.
+
+Question body: required `question_text` (string), `question_type` (`multiple_choice`, `true_false`, `short_answer`), `order` (positive integer unique within quiz); optional `difficulty` (`easy,medium,hard`, defaults to `medium`), `marks` (positive integer, default 1), `explanation` (nullable string). Update fields are optional. Reorder does not swap occupied positions. Option body: `option_text` (required string, max 1000 on create), `is_correct` (optional boolean, default false); update accepts either field. Questions/options are editable only in draft quizzes without attempts.
 
 Publication checks: at least one question; sum of marks equals total marks; exactly one correct option per question; normalized option texts distinct; ≥2 multiple-choice options, exactly 2 true/false options, exactly 1 short-answer key option. Invalid configurations return 422. Student questions contain only `id`, `quiz_id`, `question_text`, `question_type`, `order`, `marks`, `options`. Student option fields: `id`, `question_id`, `option_text`; short-answer options are empty. Correct flags and explanations are never included in student question payloads.
 
@@ -198,14 +202,15 @@ No payment create, status update, or commission amount/rate endpoints are implem
 
 | Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/conversations` | Authenticated participant conversations | Student or instructor | No body | Conversation array | 401,403 |
-| POST | `/api/v1/conversations` | Get/create student-instructor conversation | Student | `{"instructor_id":1}` | Conversation | 403,422 |
-| GET | `/api/v1/conversations/{conversation}` | Conversation details | Participant | Path ID | Conversation | 403,404 |
-| GET | `/api/v1/conversations/{conversation}/messages` | List messages and mark unread as read | Participant | Path ID | Message array | 403 |
-| POST | `/api/v1/conversations/{conversation}/messages` | Send message | Participant | JSON `message`, or multipart `message` and `attachment` | 201 message | 403,422 |
-| DELETE | `/api/v1/messages/{message}` | Delete sender-owned message | Sender participant | Path ID | Success | 403 |
+| GET | `/api/v1/conversations` | List accessible course conversations | Enrolled student or assigned instructor | `page,per_page` | Paginated conversations | 401,403 |
+| POST | `/api/v1/courses/{course}/conversation` | Get or create the student's conversation for a course | Enrolled student; paid enrollment must be verified | Course ID in path | Conversation | 401,403,404; 10 requests/minute |
+| GET | `/api/v1/conversations/{conversation}` | Conversation details | Eligible course participant | Path ID | Conversation | 401,403,404 |
+| GET | `/api/v1/conversations/{conversation}/messages` | List messages and mark unread as read | Eligible course participant | `page,per_page` | Paginated messages | 401,403,404 |
+| POST | `/api/v1/conversations/{conversation}/messages` | Send a message | Eligible course participant | JSON `message`, or multipart `message` and `attachment` | 201 message | 401,403,404,422; 30 requests/minute |
+| DELETE | `/api/v1/messages/{message}` | Delete sender-owned message | Message sender, if still an eligible participant | Path ID | Success | 401,403,404 |
+| POST | `/broadcasting/auth` | Authorize `private-conversations.{conversationId}` for live message events | Eligible course participant | `socket_id,channel_name` | Broadcast authorization | 401,403 |
 
-Message attachments are limited to 10 MB. Sender identity is derived from the authenticated guard.
+Conversations are unique per student and course. Active or completed enrollments qualify; paid courses require a completed payment with a matching amount and currency and a provider reference. Message attachments are limited to 10 MB. Sender identity is derived from the authenticated account. Existing unscoped legacy conversations remain stored but are not returned by the course chat API.
 
 ## Notifications
 

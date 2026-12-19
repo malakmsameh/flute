@@ -12,9 +12,9 @@ import adminReducer from './admin/adminSlice'
 import instructorDashboardReducer from './instructor/instructorSlice'
 
 const authPersistConfig = {
-  key: 'auth',
+  key: 'browserAccount',
   storage: storageSession,
-  whitelist: ['account', 'accountType', 'token', 'isAuthenticated'],
+  whitelist: ['account', 'accountType', 'isAuthenticated'],
 }
 
 const rootReducer = combineReducers({
@@ -44,5 +44,6 @@ export const store = configureStore({
       },
     }),
 })
+
 
 export const persistor = persistStore(store)

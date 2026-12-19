@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AiCourseAssistController;
+use App\Http\Controllers\AiQuizController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\CategoryController;
@@ -38,6 +39,8 @@ Route::middleware('web')->prefix('preferences')->group(function () {
 });
 
 Route::middleware('web')->prefix('v1')->group(function () {
+    Route::post('auth/register', [AuthController::class, 'register']);
+    Route::post('auth/student/register', [AuthController::class, 'register'])->name('student.session.register');
     Route::post('auth/student/login', [AuthController::class, 'studentLogin'])->middleware('throttle:10,1');
     Route::post('auth/student/logout', [AuthController::class, 'studentLogout']);
     Route::post('auth/instructor/login', [AuthController::class, 'instructorLogin']);
@@ -151,6 +154,8 @@ Route::middleware('web')->prefix('v1')->group(function () {
     });
 
     // Quizzes and questions
+    Route::post('lessons/{lesson}/quizzes/ai/generate', [AiQuizController::class, 'generate'])->middleware('throttle:5,1');
+    Route::post('lessons/{lesson}/quizzes/ai/save', [AiQuizController::class, 'save']);
     Route::get('lessons/{lesson}/quizzes', [QuizController::class, 'index']);
     Route::post('lessons/{lesson}/quizzes', [QuizController::class, 'store']);
     Route::get('quizzes/{quiz}', [QuizController::class, 'show']);
@@ -203,13 +208,15 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::patch('instructor-reviews/{review}', [ReviewController::class, 'instructorUpdate']);
     Route::delete('instructor-reviews/{review}', [ReviewController::class, 'instructorDestroy']);
 
-    // Conversations and messages
-    Route::get('conversations', [ConversationController::class, 'index']);
-    Route::post('conversations', [ConversationController::class, 'store']);
-    Route::get('conversations/{conversation}', [ConversationController::class, 'show']);
-    Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages']);
-    Route::post('conversations/{conversation}/messages', [ConversationController::class, 'sendMessage']);
-    Route::delete('messages/{message}', [ConversationController::class, 'destroyMessage']);
+    // Course conversations are private and require an authenticated participant.
+    Route::middleware('account.auth')->group(function () {
+        Route::get('conversations', [ConversationController::class, 'index']);
+        Route::post('courses/{course}/conversation', [ConversationController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('conversations/{conversation}', [ConversationController::class, 'show']);
+        Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages']);
+        Route::post('conversations/{conversation}/messages', [ConversationController::class, 'sendMessage'])->middleware('throttle:30,1');
+        Route::delete('messages/{message}', [ConversationController::class, 'destroyMessage']);
+    });
 
     // Notifications
     Route::get('notifications', [NotificationController::class, 'index']);

@@ -5,6 +5,7 @@ import { enrollInCourse, fetchCoursePage } from './coursePageSlice'
 import StudentCourseLayout from './StudentCourseLayout'
 import { apiRequest } from '../api/client'
 import CourseReviewPanel from './CourseReviewPanel'
+import CourseChat from '../chat/CourseChat'
 import './discovery.css'
 
 export default function CourseDetailsPage({ courseId }) {
@@ -135,6 +136,9 @@ export default function CourseDetailsPage({ courseId }) {
               </p>
             )}
             {enrollError && <p className="catalog-error" role="alert">{enrollError}</p>}
+            {student && enrollment && ['active', 'completed'].includes(enrollment.status) && (
+              <CourseChat courseId={course.id} />
+            )}
             <a className="text-link" href="/courses">{t('backToCatalog')}</a>
           </section>
         </aside>

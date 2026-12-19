@@ -1,5 +1,6 @@
 
-import './RegisterPage.css'
+import AuthLayout from './AuthLayout'
+import AuthRoleLinks from './AuthRoleLinks'
 import { useTranslation } from 'react-i18next'
 import { useDispatch, useSelector } from 'react-redux'
 import { registerStudent } from './authSlice'
@@ -29,55 +30,14 @@ async function handleSubmit(event) {
 }
 
   return (
-   <div className="student-register-page">
-      <AuthNavigation />
-      <section className="poster">
-        <a className="logo" href="/" aria-label="WATTAR home">
-          <i className="mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </i>
-          WATTAR
-          <sub lang="ar">وتّر</sub>
-        </a>
+    <AuthLayout title="Start your music journey.">
+      <p className="auth-description">Choose your role and create your WATTAR profile.</p>
 
-        <small>The music learning studio</small>
+        <AuthRoleLinks active="student" />
 
-        <div className="slogan">
-          Learn it.
-          <br />
-          Play it.
-          <br />
-          Make it yours.
-        </div>
-
-        <div className="record" />
-
-        <small>01 / Your next sound</small>
-      </section>
-
-      <main className="register-main">
-        <div className="heading between">
-          <div>
-            <small>{t('newAccount')}</small>
-            <h1>{t('studentRegisterTitle')}</h1>
-            <p>{t('studentRegisterDescription')}</p>
-          </div>
-        </div>
-
-        <div className="row">
-          <a className="btn primary" href="/register">
-            {t('student')}
-          </a>
-          <a className="btn" href="/register/instructor">
-            {t('instructor')}
-          </a>
-        </div>
 
         <form onSubmit={handleSubmit}>
-          {error && <p role="alert">{error}</p>}
+          {error && <p className="auth-alert" role="alert">{error}</p>}
 
 {status === 'succeeded' && (
   <p role="status">{t('studentAccountCreated')}</p>
@@ -135,7 +95,6 @@ async function handleSubmit(event) {
         <a className="btn" href="/login">
           {t('backToSignIn')}
         </a>
-      </main>
-    </div>
+    </AuthLayout>
   )
 }

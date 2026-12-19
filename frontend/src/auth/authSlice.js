@@ -4,7 +4,8 @@ export const registerStudent = createAsyncThunk(
   'auth/registerStudent',
   async (formData, { rejectWithValue }) => {
     try {
-      return await apiRequest('/api/v1/auth/register', {
+      await apiRequest('/api/preferences/locale')
+      return await apiRequest('/api/v1/auth/student/register', {
         method: 'POST',
         body: {
           ...formData,
@@ -17,17 +18,18 @@ export const registerStudent = createAsyncThunk(
   },
 )
 
-export const loginStudent = createAsyncThunk(
-  'auth/loginStudent',
-  async (formData, { rejectWithValue }) => {
+// Get the CSRF cookie before posting credentials to the role-specific session endpoint.
+export const loginAccount = createAsyncThunk(
+  'auth/loginAccount',
+  async ({ role, credentials }, { rejectWithValue }) => {
     try {
-      return await apiRequest('/api/v1/auth/login', {
+      await apiRequest('/api/preferences/locale')
+      const { data } = await apiRequest('/api/v1/auth/' + role + '/login', {
         method: 'POST',
-        body: {
-          ...formData,
-          account_type: 'student',
-        },
+        body: credentials,
       })
+      if (data.role !== role) throw new Error('Please check your account type.')
+      return { account: data, account_type: data.role }
     } catch (error) {
       return rejectWithValue(error.message)
     }
@@ -36,11 +38,10 @@ export const loginStudent = createAsyncThunk(
 
 export const fetchCurrentAccount = createAsyncThunk(
   'auth/fetchCurrentAccount',
-  async (_, { getState, rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
-      const token = getState().auth.token
-
-      return await apiRequest('/api/v1/auth/me', { token })
+      const { data } = await apiRequest('/api/v1/session')
+      return { account: data, account_type: data.role }
     } catch (error) {
       return rejectWithValue(error.message)
     }
@@ -49,15 +50,13 @@ export const fetchCurrentAccount = createAsyncThunk(
 
 export const logoutStudent = createAsyncThunk(
   'auth/logoutStudent',
-  async (_, { getState, rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
-      const token = getState().auth.token
-
-      return await apiRequest('/api/v1/auth/logout', {
+      return await apiRequest('/api/v1/auth/student/logout', {
         method: 'POST',
-        token,
       })
     } catch (error) {
+      if (error.status === 401) return null
       return rejectWithValue(error.message)
     }
   },
@@ -66,7 +65,6 @@ export const logoutStudent = createAsyncThunk(
 const initialState = {
   account: null,
   accountType: null,
-  token: null,
   isAuthenticated: false,
   status: 'idle',
   error: null,
@@ -82,7 +80,6 @@ const authSlice = createSlice({
     clearAuth(state) {
       state.account = null
       state.accountType = null
-      state.token = null
       state.isAuthenticated = false
       state.status = 'idle'
       state.error = null
@@ -97,44 +94,40 @@ const authSlice = createSlice({
       .addCase(registerStudent.fulfilled, (state, action) => {
         state.account = action.payload.account
         state.accountType = action.payload.account_type
-        state.token = action.payload.token
-        state.isAuthenticated = Boolean(action.payload.token)
+        state.isAuthenticated = true
         state.status = 'succeeded'
       })
       .addCase(registerStudent.rejected, (state, action) => {
         state.status = 'failed'
         state.error = action.payload || action.error.message
       })
-      .addCase(loginStudent.pending, (state) => {
+      .addCase(loginAccount.pending, (state) => {
         state.status = 'loading'
         state.error = null
       })
-      .addCase(loginStudent.fulfilled, (state, action) => {
+      .addCase(loginAccount.fulfilled, (state, action) => {
         state.account = action.payload.account
         state.accountType = action.payload.account_type
-        state.token = action.payload.token
-        state.isAuthenticated = Boolean(action.payload.token)
+        state.isAuthenticated = true
         state.status = 'succeeded'
       })
-      .addCase(loginStudent.rejected, (state, action) => {
+      .addCase(loginAccount.rejected, (state, action) => {
         state.status = 'failed'
         state.error = action.payload || action.error.message
       })
       .addCase(fetchCurrentAccount.fulfilled, (state, action) => {
         state.account = action.payload.account
         state.accountType = action.payload.account_type
-        state.isAuthenticated = Boolean(state.token)
+        state.isAuthenticated = true
       })
       .addCase(fetchCurrentAccount.rejected, (state) => {
         state.account = null
         state.accountType = null
-        state.token = null
         state.isAuthenticated = false
       })
       .addCase(logoutStudent.fulfilled, (state) => {
         state.account = null
         state.accountType = null
-        state.token = null
         state.isAuthenticated = false
         state.status = 'idle'
         state.error = null

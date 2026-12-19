@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Question extends Model
 {
     use HasFactory;
-    protected $fillable = ['quiz_id', 'question_text', 'question_type', 'marks', 'explanation', 'order'];
+    protected $fillable = ['quiz_id', 'question_text', 'question_type', 'difficulty', 'marks', 'explanation', 'order'];
     protected function casts(): array { return ['marks' => 'integer', 'order' => 'integer']; }
     public function quiz(): BelongsTo { return $this->belongsTo(Quiz::class); }
     public function options(): HasMany { return $this->hasMany(QuestionOption::class); }

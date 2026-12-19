@@ -31,6 +31,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            throw new \RuntimeException('Development demo data cannot be seeded in production.');
+        }
+
         $admin = Admin::query()->updateOrCreate(
             ['email' => 'admin@example.com'],
             [
@@ -451,6 +455,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $conversation = Conversation::query()->updateOrCreate([
+            'course_id' => $freeCourse->id,
             'user_id' => $users[0]->id,
             'instructor_id' => $approvedInstructors[0]->id,
         ]);
@@ -483,6 +488,8 @@ class DatabaseSeeder extends Seeder
         }
         $firstBadge = Badge::query()->where('name', 'First Steps')->first();
         $users[0]->badges()->syncWithoutDetaching([$firstBadge->id => ['earned_at' => now()]]);
+
+        $this->call(DemoAccountsSeeder::class);
     }
 
     private function createEnrollment(User $user, Course $course, string $status): Enrollment

@@ -1,4 +1,11 @@
-.student-register-page {
+@font-face {
+  font-family: 'Wattar Inter';
+  src: url('./wattar-inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.auth-register-page {
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
@@ -6,22 +13,19 @@
   padding: 20px;
   background: #f3f4eb;
   color: #18211c;
-  direction: inherit;
-  font-family: Arial, sans-serif;
+  direction: ltr;
+  font-family: 'Wattar Inter', Arial, sans-serif;
+
 }
 
-.student-register-page *,
-.student-register-page *::before,
-.student-register-page *::after {
+.auth-register-page *,
+.auth-register-page *::before,
+.auth-register-page *::after {
   box-sizing: border-box;
 }
 
-.student-register-page > .auth-top-navigation {
-  grid-column: 1 / -1;
-  margin: -20px -20px 0;
-}
+.auth-register-page .poster {
 
-.student-register-page .poster {
   position: relative;
   min-height: 720px;
   overflow: hidden;
@@ -31,7 +35,7 @@
   color: #172113;
 }
 
-.student-register-page .logo {
+.auth-register-page .logo {
   display: flex;
   width: fit-content;
   align-items: center;
@@ -43,42 +47,42 @@
   text-decoration: none;
 }
 
-.student-register-page .logo sub {
+.auth-register-page .auth-arabic {
   font-size: 17px;
   font-weight: 500;
 }
 
-.student-register-page .mark {
+.auth-register-page .mark {
   display: flex;
   align-items: center;
   gap: 3px;
 }
 
-.student-register-page .mark i {
+.auth-register-page .mark i {
   width: 4px;
   height: 11px;
   border-radius: 4px;
   background: currentColor;
 }
 
-.student-register-page .mark i:nth-child(2) {
+.auth-register-page .mark i:nth-child(2) {
   height: 24px;
 }
 
-.student-register-page .mark i:nth-child(3) {
+.auth-register-page .mark i:nth-child(3) {
   height: 17px;
 }
 
-.student-register-page .mark i:last-child {
+.auth-register-page .mark i:last-child {
   height: 8px;
 }
 
-.student-register-page .poster > small {
+.auth-register-page .poster > small {
   font-size: 13px;
   font-weight: 600;
 }
 
-.student-register-page .slogan {
+.auth-register-page .slogan {
   position: relative;
   z-index: 1;
   margin: 22px 0;
@@ -88,7 +92,7 @@
   line-height: 1.08;
 }
 
-.student-register-page .record {
+.auth-register-page .auth-record {
   position: absolute;
   right: -5%;
   bottom: -8%;
@@ -101,39 +105,39 @@
     repeating-radial-gradient(circle, #151515 0 3px, #292929 4px 6px);
 }
 
-.student-register-page .poster > small:last-child {
+.auth-register-page .poster > small:last-child {
   position: absolute;
   bottom: 34px;
 }
 
-.student-register-page .register-main {
+.auth-register-page .register-main {
   width: min(100%, 480px);
   padding: 28px 0 24px;
 }
 
-.student-register-page .heading {
+.auth-register-page .heading {
   margin-bottom: 28px;
 }
 
-.student-register-page .heading h1 {
+.auth-register-page .heading h1 {
   margin: 12px 0 16px;
   font-size: clamp(30px, 4vw, 39px);
   line-height: 1.15;
 }
 
-.student-register-page .heading p {
+.auth-register-page .heading p {
   margin: 0;
   color: #506056;
 }
 
-.student-register-page .row {
+.auth-register-page .row {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 28px;
 }
 
-.student-register-page .btn {
+.auth-register-page .btn {
   display: inline-flex;
   min-height: 42px;
   align-items: center;
@@ -149,81 +153,171 @@
   text-decoration: none;
 }
 
-.student-register-page .btn.primary {
+.auth-register-page .btn.primary {
   border-color: transparent;
   background: #dffb65;
   color: #172113;
 }
 
-.student-register-page form {
+.auth-register-page form {
   margin-bottom: 22px;
 }
 
-.student-register-page label {
+.auth-register-page label {
   display: block;
   margin-bottom: 18px;
 }
 
-.student-register-page label small {
+.auth-register-page label small {
   display: block;
   margin-bottom: 8px;
   font-weight: 600;
 }
 
-.student-register-page input:not([type='hidden']) {
+.auth-register-page input:not([type='hidden']) {
   display: block;
   width: 100%;
-  height: 45px;
+  min-height: 48px;
   padding: 8px 12px;
   border: 1px solid #dbe1d1;
   border-radius: 8px;
-  background: #e9ece0;
+  background: #fff;
   color: #18211c;
   font: inherit;
 }
 
-.student-register-page input:focus-visible,
-.student-register-page .btn:focus-visible {
+.auth-register-page input:focus-visible,
+.auth-register-page .btn:focus-visible {
   outline: 3px solid #574184;
   outline-offset: 2px;
 }
 
-.student-register-page form .btn {
+.auth-register-page form .btn {
   width: 100%;
 }
 
 @media (max-width: 760px) {
-  .student-register-page {
+  .auth-register-page {
     grid-template-columns: 1fr;
     gap: 20px;
     padding: 12px;
   }
 
-  .student-register-page .poster {
+  .auth-register-page .poster {
     min-height: 330px;
     padding: 24px;
   }
 
-  .student-register-page .logo {
+  .auth-register-page .logo {
     margin-bottom: 34px;
   }
 
-  .student-register-page .slogan {
-    max-width: 68%;
-    font-size: clamp(30px, 8vw, 48px);
+  .auth-register-page .slogan {
+    font-size: clamp(38px, 10vw, 58px);
   }
 
-  .student-register-page .record {
-    right: -7%;
-    bottom: -16%;
-    width: min(42%, 220px);
+  .auth-register-page .auth-record {
+    width: 48%;
+
   }
 
-  .student-register-page .register-main {
+  .auth-register-page .register-main {
     margin-inline: auto;
     padding: 20px 8px 32px;
   }
-  .student-register-page > .auth-top-navigation {
-    margin: -12px -12px 0;
+}
+.auth-register-page .poster {
+  position: sticky;
+  align-self: start;
+  top: 20px;
+  min-height: clamp(30rem, calc(100dvh - 40px), 52rem);
+}
+
+.auth-register-page .auth-record {
+  right: -16%;
+  bottom: -9%;
+  background: radial-gradient(circle, #142210 0 2.3%, #b49bf3 2.4% 16.2%, #1b2926 16.4%);
+  pointer-events: none;
+}
+
+.auth-register-page .auth-record::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-radial-gradient(circle, transparent 0 7px, #abc6a965 7px 8px);
+  mask: radial-gradient(circle, transparent 22%, black 23% 68%, transparent 69%);
+  content: '';
+}
+
+.auth-register-page .register-main {
+  align-self: center;
+  padding: 32px 0;
+}
+
+.auth-register-page .register-main h1 {
+  margin: 0 0 10px;
+  color: inherit;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.auth-register-page .auth-description {
+  margin: 0 0 24px;
+  color: #506056;
+}
+
+.auth-register-page .auth-roles .btn { flex: 1; }
+
+.auth-register-page .auth-instruments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  margin-bottom: 12px;
+}
+
+.auth-register-page .auth-instruments .btn {
+  min-height: 48px;
+  justify-content: flex-start;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.auth-register-page .auth-selection-count {
+  margin: 0 0 16px;
+  color: #506056;
+}
+
+.auth-register-page .auth-alert {
+  padding: 10px 12px;
+  border: 1px solid #e1ada2;
+  border-radius: 8px;
+  background: #fff2ee;
+  color: #84281b;
+}
+
+.auth-register-page button:disabled { opacity: 0.56; cursor: not-allowed; }
+.auth-register-page .btn:not(:disabled):hover { filter: brightness(0.95); }
+
+@media (max-width: 760px) {
+  .auth-register-page .poster {
+    position: relative;
+    top: auto;
+    min-height: auto;
+    padding: 16px;
   }
+
+  .auth-register-page .logo { margin-bottom: 8px; }
+  .auth-register-page .slogan { margin: 8px 0 0; font-size: clamp(1.45rem, 6vw, 2.35rem); }
+  .auth-register-page .auth-record { right: -5%; width: min(45%, 13rem); bottom: -4rem; }
+  .auth-register-page .register-main { padding: 8px 4px 24px; }
+}
+
+.auth-register-page .instructor-pending-card {
+  background: #fff;
+  border: 1px solid #d8dfcc;
+  border-radius: 14px;
+  padding: 19px;
+  margin-bottom: 34px;
+  overflow-wrap: anywhere;
+
 }

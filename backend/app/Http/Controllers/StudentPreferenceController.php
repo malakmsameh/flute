@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\User;
 use App\Support\AccountContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use App\Models\Course;
 
@@ -18,6 +19,7 @@ class StudentPreferenceController extends Controller
         abort_unless($student instanceof User, 403, 'Only students can view these preferences.');
 
         return response()->json([
+            'learning_level' => $student->learning_level,
             'categories' => Category::where('status', 'active')
             ->where('category_type', 'instrument')
                 ->orderBy('name')
@@ -35,6 +37,7 @@ class StudentPreferenceController extends Controller
         abort_unless($student instanceof User, 403, 'Only students can update these preferences.');
 
         $data = $request->validate([
+            'learning_level' => ['sometimes', 'required', Rule::in(['beginner', 'intermediate', 'advanced'])],
             'category_ids' => ['required', 'array', 'min:1', 'max:6'],
             'category_ids.*' => [
                 'required',
@@ -45,10 +48,17 @@ class StudentPreferenceController extends Controller
             ],
         ]);
 
-        $student->preferredCategories()->sync($data['category_ids']);
+        DB::transaction(function () use ($student, $data): void {
+            $student->preferredCategories()->sync($data['category_ids']);
+
+            if (array_key_exists('learning_level', $data)) {
+                $student->forceFill(['learning_level' => $data['learning_level']])->save();
+            }
+        });
 
         return response()->json([
             'message' => 'Music preferences saved successfully.',
+            'learning_level' => $student->learning_level,
             'selected_category_ids' => $student->preferredCategories()
                 ->pluck('categories.id'),
         ]);
