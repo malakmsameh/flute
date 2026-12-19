@@ -198,14 +198,15 @@ No payment create, status update, or commission amount/rate endpoints are implem
 
 | Method | URL | Purpose | Authentication / account | Parameters and body | Success | Errors |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/conversations` | Authenticated participant conversations | Student or instructor | No body | Conversation array | 401,403 |
-| POST | `/api/v1/conversations` | Get/create student-instructor conversation | Student | `{"instructor_id":1}` | Conversation | 403,422 |
-| GET | `/api/v1/conversations/{conversation}` | Conversation details | Participant | Path ID | Conversation | 403,404 |
-| GET | `/api/v1/conversations/{conversation}/messages` | List messages and mark unread as read | Participant | Path ID | Message array | 403 |
-| POST | `/api/v1/conversations/{conversation}/messages` | Send message | Participant | JSON `message`, or multipart `message` and `attachment` | 201 message | 403,422 |
-| DELETE | `/api/v1/messages/{message}` | Delete sender-owned message | Sender participant | Path ID | Success | 403 |
+| GET | `/api/v1/conversations` | List accessible course conversations | Enrolled student or assigned instructor | `page,per_page` | Paginated conversations | 401,403 |
+| POST | `/api/v1/courses/{course}/conversation` | Get or create the student's conversation for a course | Enrolled student; paid enrollment must be verified | Course ID in path | Conversation | 401,403,404; 10 requests/minute |
+| GET | `/api/v1/conversations/{conversation}` | Conversation details | Eligible course participant | Path ID | Conversation | 401,403,404 |
+| GET | `/api/v1/conversations/{conversation}/messages` | List messages and mark unread as read | Eligible course participant | `page,per_page` | Paginated messages | 401,403,404 |
+| POST | `/api/v1/conversations/{conversation}/messages` | Send a message | Eligible course participant | JSON `message`, or multipart `message` and `attachment` | 201 message | 401,403,404,422; 30 requests/minute |
+| DELETE | `/api/v1/messages/{message}` | Delete sender-owned message | Message sender, if still an eligible participant | Path ID | Success | 401,403,404 |
+| POST | `/broadcasting/auth` | Authorize `private-conversations.{conversationId}` for live message events | Eligible course participant | `socket_id,channel_name` | Broadcast authorization | 401,403 |
 
-Message attachments are limited to 10 MB. Sender identity is derived from the authenticated guard.
+Conversations are unique per student and course. Active or completed enrollments qualify; paid courses require a completed payment with a matching amount and currency and a provider reference. Message attachments are limited to 10 MB. Sender identity is derived from the authenticated account. Existing unscoped legacy conversations remain stored but are not returned by the course chat API.
 
 ## Notifications
 

@@ -580,8 +580,7 @@
   "sendReport": "إرسال البلاغ",
   "cancel": "إلغاء",
   "reviewComment": "تعليق (اختياري)",
-  "reviewCommentPlaceholder": "شارك ما وجدته مفيداً في هذه الدورة."
-,
+  "reviewCommentPlaceholder": "شارك ما وجدته مفيداً في هذه الدورة.",
   "studentProgressTitle": "تقدم الطلاب",
   "studentProgressSubtitle": "راجع نشاط المتعلمين في دوراتك.",
   "studentEnrollments": "تسجيلات الطلاب",
@@ -589,7 +588,15 @@
   "noStudentEnrollments": "لا توجد تسجيلات طلاب بعد.",
   "pendingInstructorTitle": "طلبك قيد المراجعة",
   "pendingInstructorMessage": "طلبك للانضمام كمدرّس بانتظار مراجعة الإدارة.",
-  "applicationStatus": "حالة الطلب"
-,
-  "dashboardLoadError": "تعذر تحميل لوحة تحكم المدرّس."
+  "applicationStatus": "حالة الطلب",
+  "dashboardLoadError": "تعذر تحميل لوحة تحكم المدرّس.",
+  "messageInstructor": "راسل المدرّس",
+  "chatLive": "متصل مباشرة",
+  "chatReconnecting": "جارٍ الاتصال…",
+  "chatLoading": "جارٍ تحميل المحادثة…",
+  "chatEmpty": "ابدأ المحادثة مع المدرّس.",
+  "sending": "جارٍ الإرسال…",
+  "Moderation": "الإشراف على المحتوى",
+  "adminModeration": "الإشراف على المحتوى",
+  "awaitingModeration": "بانتظار مراجعة المشرف"
 }

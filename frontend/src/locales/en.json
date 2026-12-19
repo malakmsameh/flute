@@ -580,8 +580,7 @@
   "sendReport": "Send report",
   "cancel": "Cancel",
   "reviewComment": "Comment (optional)",
-  "reviewCommentPlaceholder": "Share what you found helpful about this course."
-,
+  "reviewCommentPlaceholder": "Share what you found helpful about this course.",
   "studentProgressTitle": "Student progress",
   "studentProgressSubtitle": "Review learner activity across your courses.",
   "studentEnrollments": "Student enrollments",
@@ -589,7 +588,15 @@
   "noStudentEnrollments": "There are no student enrollments yet.",
   "pendingInstructorTitle": "Your application is under review",
   "pendingInstructorMessage": "Your instructor application is waiting for an administrator to review it.",
-  "applicationStatus": "Application status"
-,
-  "dashboardLoadError": "Unable to load the instructor dashboard."
+  "applicationStatus": "Application status",
+  "dashboardLoadError": "Unable to load the instructor dashboard.",
+  "messageInstructor": "Message instructor",
+  "chatLive": "Live",
+  "chatReconnecting": "Connecting…",
+  "chatLoading": "Loading conversation…",
+  "chatEmpty": "Start the conversation with your instructor.",
+  "sending": "Sending…",
+  "Moderation": "Moderation",
+  "adminModeration": "Moderation",
+  "awaitingModeration": "Waiting for a moderator"
 }
