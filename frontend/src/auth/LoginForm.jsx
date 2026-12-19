@@ -5,7 +5,7 @@ import AuthNavigation from './AuthNavigation'
 import './auth-pages.css'
 
 export default function LoginForm({ role }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -64,7 +64,13 @@ export default function LoginForm({ role }) {
             <label className="field"><span>{t('password')}</span><input autoComplete="current-password" required type="password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
             <button className="button button-primary login-submit" disabled={loading}>{loading ? t('signingIn') : t('signIn')}</button>
           </form>
-          <a className="login-role-switch" href={isInstructor ? '/admin/login' : '/instructor/login'}>{t(isInstructor ? 'adminSignIn' : 'instructorSignIn')}</a>
+          {role === 'instructor' && (
+            <a className="login-role-switch" href="/register/instructor">
+              {i18n.resolvedLanguage === 'ar' ? 'التقديم كمدرّس' : 'Apply as instructor'}
+            </a>
+          )}
+          <a className="login-role-switch" href={isStudent || isAdmin ? '/instructor/login' : '/admin/login'}>{t(isStudent || isAdmin ? 'instructorLoginLink' : 'adminLoginLink')}</a>
+
           {!isStudent && <a className="login-role-switch" href="/student/login">{t('student.signIn')}</a>}
         </div>
       </section>

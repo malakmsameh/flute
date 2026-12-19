@@ -26,7 +26,11 @@ export const fetchCatalog = createAsyncThunk('catalog/fetch', async ({ filters, 
 const catalogSlice = createSlice({
   name: 'catalog',
   initialState: {
-    filters: { ...emptyFilters, categoryIds: initialCategoryIds },
+    filters: {
+      ...emptyFilters,
+      categoryIds: initialCategoryIds,
+      level: searchParams.get('level') || '',
+    },
     page: 1,
     items: [],
     pagination: { current_page: 1, last_page: 1, total: 0 },
