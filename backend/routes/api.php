@@ -206,13 +206,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('instructor-reviews/{review}', [ReviewController::class, 'instructorUpdate']);
     Route::delete('instructor-reviews/{review}', [ReviewController::class, 'instructorDestroy']);
 
-    // Conversations and messages
-    Route::get('conversations', [ConversationController::class, 'index']);
-    Route::post('conversations', [ConversationController::class, 'store']);
-    Route::get('conversations/{conversation}', [ConversationController::class, 'show']);
-    Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages']);
-    Route::post('conversations/{conversation}/messages', [ConversationController::class, 'sendMessage']);
-    Route::delete('messages/{message}', [ConversationController::class, 'destroyMessage']);
+    // Course conversations are private and require an authenticated participant.
+    Route::middleware('account.auth')->group(function () {
+        Route::get('conversations', [ConversationController::class, 'index']);
+        Route::post('courses/{course}/conversation', [ConversationController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('conversations/{conversation}', [ConversationController::class, 'show']);
+        Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages']);
+        Route::post('conversations/{conversation}/messages', [ConversationController::class, 'sendMessage'])->middleware('throttle:30,1');
+        Route::delete('messages/{message}', [ConversationController::class, 'destroyMessage']);
+    });
 
     // Notifications
     Route::get('notifications', [NotificationController::class, 'index']);

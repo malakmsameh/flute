@@ -19,6 +19,19 @@ export default function HomeDiscovery() {
 
   return (
     <div className="home-discovery">
+      {instruments.length > 0 && (
+        <section className="instrument-section" aria-labelledby="home-instruments-title">
+          <p className="eyebrow">{t('browseByInstrument')}</p>
+          <h2 id="home-instruments-title">{t('catalogInstruments')}</h2>
+          <div className="instrument-links">
+            {instruments.map((category) => (
+              <a key={category.id} href={`/courses?category_ids%5B%5D=${category.id}`}>
+                {category.name}
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
       {error && (
         <div className="catalog-error" role="alert">
           <p>{error}</p>
@@ -32,19 +45,6 @@ export default function HomeDiscovery() {
       {student && (
         <CourseSection eyebrow={t('recommendedForYou')} title={t('recommendedForYou')}
           courses={recommended} loading={loading} emptyMessage={t('catalogNoResults')} />
-      )}
-      {instruments.length > 0 && (
-        <section className="instrument-section">
-          <p className="eyebrow">{t('browseByInstrument')}</p>
-          <h2>{t('catalogInstruments')}</h2>
-          <div className="instrument-links">
-            {instruments.map((category) => (
-              <a key={category.id} href={`/courses?category_ids%5B%5D=${category.id}`}>
-                {category.name}
-              </a>
-            ))}
-          </div>
-        </section>
       )}
     </div>
   )

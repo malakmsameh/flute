@@ -111,6 +111,10 @@
 
 .student-rail-note small { color: var(--wattar-muted); }
 .student-rail-note a { color: var(--wattar-green); font-weight: 700; text-decoration: none; }
+.student-rail-account { display: grid; gap: 8px; margin-top: auto; }
+.student-rail-account > span { color: var(--wattar-muted); font-size: 13px; overflow-wrap: anywhere; }
+.student-course-app .signout-button { min-height: 40px; border: 1px solid var(--wattar-line); border-radius: 8px; padding: 8px 12px; background: var(--wattar-panel); color: var(--wattar-text); font: inherit; cursor: pointer; }
+.student-course-app .signout-button:hover { border-color: var(--wattar-green); color: var(--wattar-green); }
 
 .student-course-main { min-width: 0; }
 
@@ -125,6 +129,7 @@
 }
 
 .student-course-header > span { margin-inline-end: auto; }
+.student-header-profile { max-width: 180px; overflow: hidden; color: var(--wattar-green); text-overflow: ellipsis; white-space: nowrap; text-decoration: none; font-weight: 700; }
 
 .student-course-search {
   display: flex;
@@ -187,6 +192,46 @@
   border-color: var(--wattar-green);
 }
 
+.student-course-app .course-carousel {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  grid-template-columns: none;
+  grid-auto-columns: minmax(240px, 30%);
+  grid-auto-flow: column;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 3px 2px 14px;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 2px;
+  scroll-snap-type: inline mandatory;
+  scrollbar-color: var(--wattar-green) var(--wattar-rail);
+}
+.student-course-app .course-carousel > .catalog-card { min-width: 0; scroll-snap-align: start; }
+.course-section-actions { display: flex; align-items: center; gap: 14px; }
+.carousel-controls { display: flex; gap: 6px; }
+.carousel-controls button { width: 36px; height: 36px; border: 1px solid var(--wattar-line); border-radius: 50%; background: var(--wattar-panel); color: var(--wattar-text); font-size: 23px; line-height: 1; cursor: pointer; }
+.carousel-controls button:hover, .carousel-controls button:focus-visible { border-color: var(--wattar-green); color: var(--wattar-green); }
+.student-course-app .instrument-section { border: 1px solid var(--wattar-line); border-radius: 16px; padding: clamp(18px, 3vw, 28px); background: var(--wattar-panel); }
+.student-course-app .instrument-links { max-width: 100%; }
+.student-course-app .instrument-links a { border-color: #eadfd6; background: var(--wattar-panel); padding: 11px 18px; }
+.student-course-app .instrument-links a:hover, .student-course-app .instrument-links a:focus-visible { border-color: var(--wattar-green); color: var(--wattar-green); }
+
+.student-profile-page { width: min(780px, 100%); margin-inline: auto; }
+.student-profile-heading { margin-bottom: 24px; }
+.student-profile-heading h1 { margin: 4px 0 8px; font-size: clamp(30px, 4vw, 42px); }
+.student-profile-heading p:last-child { color: var(--wattar-muted); }
+.student-profile-form { display: grid; gap: 18px; border: 1px solid var(--wattar-line); border-radius: 16px; padding: clamp(18px, 4vw, 30px); background: var(--wattar-panel); }
+.student-profile-form label { display: grid; gap: 7px; color: var(--wattar-text); font-weight: 700; }
+.student-profile-form input { width: 100%; min-height: 46px; border: 1px solid var(--wattar-line); border-radius: 8px; padding: 10px 12px; background: var(--wattar-bg); color: var(--wattar-text); font: inherit; }
+.student-profile-form input:focus-visible { outline: 2px solid var(--wattar-green); outline-offset: 2px; }
+.student-profile-form input[readonly] { color: var(--wattar-muted); }
+.student-profile-actions { display: flex; justify-content: flex-start; }
+.student-profile-message { margin-block: 14px; border-radius: 9px; padding: 12px 14px; }
+.student-profile-message.error { background: #fff0ef; color: #942b2b; }
+.student-profile-message.success { background: #edf5ea; color: #315b35; }
+
 .student-course-app .catalog-count,
 .student-course-app .catalog-card-body p,
 .student-course-app .catalog-card-body small,
@@ -237,7 +282,7 @@
   .student-mobile-menu {
     position: absolute;
     z-index: 10;
-    inset-block-start: 66px;
+    inset-block-start: calc(100% + 2px);
     inset-inline-start: 16px;
     display: grid;
     min-width: 190px;
@@ -251,13 +296,19 @@
   .student-mobile-menu a { border-radius: 7px; padding: 10px 12px; color: var(--wattar-text); text-decoration: none; }
   .student-mobile-menu a:hover,
   .student-mobile-menu a:focus-visible { background: var(--wattar-rail); color: var(--wattar-green); }
+  .student-mobile-menu a[aria-current="page"] { background: var(--wattar-rail); color: var(--wattar-green); font-weight: 700; }
+  .student-mobile-menu .signout-button { min-height: 42px; border: 0; border-radius: 7px; padding: 10px 12px; background: transparent; color: var(--wattar-text); text-align: start; font: inherit; cursor: pointer; }
+  .student-mobile-menu .signout-button:hover { background: var(--wattar-rail); color: var(--wattar-green); }
   .student-course-content { padding-bottom: 48px; }
+  .student-course-app .course-carousel { grid-auto-columns: minmax(260px, 72%); }
 }
 
 @media (max-width: 520px) {
   .student-course-header { flex-wrap: wrap; gap: 8px; }
   .student-course-header > span { width: 100%; }
   .student-course-search { flex: 1; }
+  .student-header-profile { flex-basis: 100%; order: 1; }
+  .course-section-actions { width: 100%; justify-content: space-between; }
 }
 
 @media (max-width: 360px) {

@@ -1,0 +1,21 @@
+.course-chat-button { width:100%; min-height:44px; margin-top:12px; border:1px solid #d7e0d0; border-radius:12px; padding:10px 14px; color:#173c43; background:#f8fbf6; font:inherit; font-weight:700; cursor:pointer; }
+.course-chat-backdrop { position:fixed; z-index:80; inset:0; display:grid; place-items:center; overflow:auto; padding:20px; background:rgb(19 36 38 / 58%); }
+.course-chat-dialog { width:min(620px,100%); max-height:min(720px,calc(100dvh - 40px)); overflow:auto; border:1px solid #d7e0d0; border-radius:18px; padding:20px; background:#fff; box-shadow:0 24px 80px rgb(0 0 0 / 18%); }
+.course-chat-dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.course-chat-dialog-heading h2 { margin:0; font-size:20px; }
+.course-chat-dialog-heading button { width:36px; height:36px; border:0; border-radius:10px; background:#edf1e5; font-size:23px; cursor:pointer; }
+.chat-window { display:flex; min-height:330px; height:min(60dvh,520px); flex-direction:column; border:1px solid #e3e9df; border-radius:14px; background:#fbfcf8; }
+.chat-window-heading { display:flex; justify-content:space-between; gap:12px; align-items:center; border-bottom:1px solid #e3e9df; padding:12px 14px; }
+.chat-window-heading strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chat-window-heading span { flex:none; color:#748273; font-size:12px; }
+.chat-window-heading .chat-connected { color:#24734f; }
+.chat-error { margin:10px 12px; color:#a33b32; font-size:13px; }
+.chat-message-list { display:flex; flex:1; flex-direction:column; gap:9px; overflow:auto; padding:14px; }
+.chat-message-list > p { max-width:82%; margin:0; align-self:flex-start; border-radius:14px 14px 14px 4px; padding:10px 13px; color:#223333; background:#edf2e9; overflow-wrap:anywhere; line-height:1.5; }
+.chat-message-list > p.mine { align-self:flex-end; border-radius:14px 14px 4px 14px; color:white; background:#315f55; }
+.chat-message-list > p.chat-empty { max-width:none; align-self:center; margin:auto; color:#758074; background:transparent; }
+.chat-compose { display:flex; gap:8px; border-top:1px solid #e3e9df; padding:10px; }
+.chat-compose input { min-width:0; flex:1; border:1px solid #d7e0d0; border-radius:10px; padding:10px 12px; font:inherit; }
+.chat-compose button { border:0; border-radius:10px; padding:0 16px; color:#fff; background:#173c43; font:inherit; font-weight:700; cursor:pointer; }
+.chat-compose button:disabled { opacity:.55; cursor:default; }
+@media(max-width:540px) { .course-chat-backdrop { align-items:end; padding:0; } .course-chat-dialog { max-height:88dvh; border-radius:18px 18px 0 0; padding:15px; } .chat-window { min-height:290px; height:60dvh; } }

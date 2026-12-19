@@ -74,6 +74,11 @@ class Course extends Model
         return $this->hasMany(Enrollment::class);
     }
 
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
     public function reviews(): HasManyThrough
     {
         return $this->hasManyThrough(Review::class, Enrollment::class, 'course_id', 'enrollment_id')
