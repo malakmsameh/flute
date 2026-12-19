@@ -34,7 +34,7 @@ $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $argv[1], 'database.connections.sqlite.url' => null]);
 Illuminate\Support\Facades\DB::purge('sqlite');
-echo App\Models\Enrollment::findOrFail($argv[2])->completeIfEligible()->certificate_number;
+echo App\Models\Enrollment::findOrFail($argv[2])->issueCertificate()->certificate_number;
 PHP;
             $command = [PHP_BINARY, '-r', $code, $file, (string) $enrollment->id];
             $first = new Process($command, base_path());

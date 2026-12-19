@@ -9,6 +9,7 @@ import QuizDetails from './pages/QuizDetails'
 import QuizAttempt from './pages/QuizAttempt'
 import QuizResults from './pages/QuizResults'
 import AttemptHistory from './components/AttemptHistory'
+import PaymentsPage from '../payments/PaymentsPage'
 import MyCertificatesPage from '../certificates/pages/MyCertificatesPage'
 import StudentProfilePage from './pages/StudentProfilePage'
 import './student.css'
@@ -90,10 +91,11 @@ export default function StudentApp({ path }) {
   if (section === 'attempts' && id) page = <QuizAttempt attemptId={id} />
   if (section === 'results' && id) page = <QuizResults attemptId={id} />
   if (section === 'history') page = <AttemptHistory />
+  if (section === 'payments') page = <PaymentsPage paymentId={id} />
   if (section === 'certificates') page = <MyCertificatesPage studentId={account.id} />
   if (section === 'profile') page = <StudentProfilePage />
 
-  const layoutPage = section === 'history' || section === 'certificates' || section === 'profile'
+  const layoutPage = section === 'history' || section === 'certificates' || section === 'profile' || section === 'payments'
     ? section
     : 'learning'
 

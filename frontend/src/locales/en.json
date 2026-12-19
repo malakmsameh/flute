@@ -1,5 +1,26 @@
 {
+  "pay": {
+    "history": "Payment history",
+    "result": "Payment result",
+    "empty": "No payments yet.",
+    "error": "Payment service unavailable. Please try again.",
+    "abandoned": "Checkout was closed.",
+    "pending": "Pending confirmation",
+    "completed": "Payment confirmed",
+    "failed": "Failed",
+    "expired": "Expired",
+    "cancelled": "Cancelled",
+    "refunded": "Refunded",
+    "course": "Return to course",
+    "refresh": "Refresh"
+  },
   "cert": {
+    "issue": "Issue Certificate",
+    "confirmIssue": "Issue a certificate to {{name}}?",
+    "issuedNotice": "Certificate issued.",
+    "eligible": "Eligible",
+    "notEligible": "Not Eligible",
+    "statusIssued": "Issued",
     "mine": "My Certificates",
     "number": "Certificate number",
     "issued": "Issued on",

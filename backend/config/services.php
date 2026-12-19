@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET_KEY'),
+        'webhook' => env('STRIPE_WEBHOOK_SECRET'),
+        'frontend' => env('FRONTEND_URL', 'http://127.0.0.1:5173'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

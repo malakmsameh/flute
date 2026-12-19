@@ -12,7 +12,6 @@ export default function LoginForm({ role }) {
   const [loading, setLoading] = useState(false)
   const isAdmin = role === 'admin'
   const isStudent = role === 'student'
-  const isInstructor = role === 'instructor'
   const dashboardUrl = role === 'student' ? '/student/home' : '/' + role
   let titleKey = 'instructorLoginTitle'
   let labelKey = 'instructorLoginLabel'

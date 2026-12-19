@@ -202,7 +202,7 @@ class QuizAttemptController extends Controller
         // Check course completion after the grade has been committed.
         $enrollment = Enrollment::where('user_id', $attempt->user_id)
             ->where('course_id', $attempt->quiz->lesson->course_id)->first();
-        $enrollment?->completeIfEligible();
+        $enrollment?->markCompletedIfEligible();
 
         return $response;
     }

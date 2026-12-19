@@ -12,6 +12,7 @@ export default function StudentCourseLayout({ page, children, homeHref = '/', st
     { page: 'courses', href: '/courses', label: t('exploreCourses'), icon: '◈' },
     { page: 'learning', href: '/student/quizzes', label: t('myLearning'), icon: '▤' },
     { page: 'history', href: '/student/history', label: t('student.history'), icon: '↺' },
+    { page: 'payments', href: '/student/payments', label: t('pay.history'), icon: '$' },
     { page: 'certificates', href: '/student/certificates', label: t('cert.mine'), icon: '◇' },
   ]
   const currentPage = page === 'course' ? 'courses' : page
