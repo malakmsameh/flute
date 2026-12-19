@@ -40,7 +40,7 @@ export default function StudentCourseHomePage() {
   }, [token, accountType])
 
   if (status !== 'ready') return (
-    <StudentCourseLayout page="home" homeHref="/student/home">
+    <StudentCourseLayout page="home" homeHref="/student/home" studentName={name} signedIn>
       <div className="student-home-state" role={status === 'error' ? 'alert' : 'status'}>
         {status === 'loading' ? t('loadingCourses') : <><p>{error}</p><button type="button" onClick={() => window.location.reload()}>{t('tryAgain')}</button></>}
       </div>
@@ -48,7 +48,7 @@ export default function StudentCourseHomePage() {
   )
 
   return (
-    <StudentCourseLayout page="home" homeHref="/student/home">
+    <StudentCourseLayout page="home" homeHref="/student/home" studentName={name} signedIn>
       <header className="student-home-heading">
         <p className="eyebrow">{t('studentWorkspace')}</p>
         <h1>{t('studentHomeTitle', { name })}</h1>

@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiData, apiRequest } from '../api/client'
 import appI18n, { isLocale, readLocale, saveLocale } from '../i18n'
-import SignOutButton from '../auth/SignOutButton'
 import LoginForm from '../auth/LoginForm'
+import StudentCourseLayout from '../courses/StudentCourseLayout'
 import QuizLibrary from './pages/QuizLibrary'
 import QuizDetails from './pages/QuizDetails'
 import QuizAttempt from './pages/QuizAttempt'
 import QuizResults from './pages/QuizResults'
 import AttemptHistory from './components/AttemptHistory'
 import MyCertificatesPage from '../certificates/pages/MyCertificatesPage'
+import StudentProfilePage from './pages/StudentProfilePage'
 import './student.css'
 
 export function StudentLanguageButton() {
@@ -90,17 +91,13 @@ export default function StudentApp({ path }) {
   if (section === 'results' && id) page = <QuizResults attemptId={id} />
   if (section === 'history') page = <AttemptHistory />
   if (section === 'certificates') page = <MyCertificatesPage studentId={account.id} />
+  if (section === 'profile') page = <StudentProfilePage />
 
-  return <div className="student-shell">
-    <header className="student-header">
-      <a className="student-brand" href="/student/quizzes"><span aria-hidden="true">♫</span>{t('brand')}</a>
-      <nav aria-label={t('mainNavigation')}>
-        <a href="/student/quizzes">{t('student.available')}</a>
-        <a href="/student/history">{t('student.history')}</a>
-        <a href="/student/certificates" aria-current={section === 'certificates' ? 'page' : undefined}>{t('cert.mine')}</a>
-      </nav>
-      <div className="student-account"><span>{account.name}</span><StudentLanguageButton /><SignOutButton role="student" /></div>
-    </header>
-    <main className="student-content">{page}</main>
-  </div>
+  const layoutPage = section === 'history' || section === 'certificates' || section === 'profile'
+    ? section
+    : 'learning'
+
+  return <StudentCourseLayout page={layoutPage} homeHref="/student/home" studentName={account.name} signedIn>
+    {page}
+  </StudentCourseLayout>
 }

@@ -1,7 +1,14 @@
 .home-discovery {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 42px;
   padding-block: 12px 48px;
+}
+
+.home-discovery > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .home-discovery .catalog-card {
