@@ -74,11 +74,14 @@ class AdminDashboardAndReviewReportsTest extends TestCase
             ->postJson("/api/v1/reviews/{$review->id}/report", ['reason' => 'I wrote this review.'])
             ->assertForbidden();
 
+        // Each actor starts a separate request session, including the Sanctum guard.
+        $this->app['auth']->forgetGuards();
         $this->actingAs($reporter, 'web')
             ->postJson("/api/v1/reviews/{$review->id}/report", ['reason' => 'This review contains abuse.'])
             ->assertCreated()
             ->assertJsonPath('data.report_status', 'pending');
 
+        $this->app['auth']->forgetGuards();
         $this->actingAs($admin, 'admin')
             ->getJson('/api/v1/admin/reported-reviews')
             ->assertOk()
@@ -97,6 +100,7 @@ class AdminDashboardAndReviewReportsTest extends TestCase
             'moderated_by_admin_id' => $admin->id,
         ]);
 
+        $this->app['auth']->forgetGuards();
         $this->actingAs($reporter, 'web')
             ->getJson("/api/v1/courses/{$course->id}/reviews")
             ->assertOk()

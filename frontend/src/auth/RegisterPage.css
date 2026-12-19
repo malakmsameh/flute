@@ -1,0 +1,229 @@
+.student-register-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  gap: clamp(24px, 4vw, 68px);
+  padding: 20px;
+  background: #f3f4eb;
+  color: #18211c;
+  direction: inherit;
+  font-family: Arial, sans-serif;
+}
+
+.student-register-page *,
+.student-register-page *::before,
+.student-register-page *::after {
+  box-sizing: border-box;
+}
+
+.student-register-page > .auth-top-navigation {
+  grid-column: 1 / -1;
+  margin: -20px -20px 0;
+}
+
+.student-register-page .poster {
+  position: relative;
+  min-height: 720px;
+  overflow: hidden;
+  padding: 34px 37px;
+  border-radius: 17px;
+  background: #dffb65;
+  color: #172113;
+}
+
+.student-register-page .logo {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 76px;
+  color: inherit;
+  font-size: 25px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.student-register-page .logo sub {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.student-register-page .mark {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.student-register-page .mark i {
+  width: 4px;
+  height: 11px;
+  border-radius: 4px;
+  background: currentColor;
+}
+
+.student-register-page .mark i:nth-child(2) {
+  height: 24px;
+}
+
+.student-register-page .mark i:nth-child(3) {
+  height: 17px;
+}
+
+.student-register-page .mark i:last-child {
+  height: 8px;
+}
+
+.student-register-page .poster > small {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.student-register-page .slogan {
+  position: relative;
+  z-index: 1;
+  margin: 22px 0;
+  font-size: clamp(42px, 5vw, 71px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.student-register-page .record {
+  position: absolute;
+  right: -5%;
+  bottom: -8%;
+  width: min(70%, 460px);
+  aspect-ratio: 1;
+  border: 1px solid rgb(0 0 0 / 20%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #dffb65 0 8%, #111 8.5% 12%, transparent 12.5%),
+    repeating-radial-gradient(circle, #151515 0 3px, #292929 4px 6px);
+}
+
+.student-register-page .poster > small:last-child {
+  position: absolute;
+  bottom: 34px;
+}
+
+.student-register-page .register-main {
+  width: min(100%, 480px);
+  padding: 28px 0 24px;
+}
+
+.student-register-page .heading {
+  margin-bottom: 28px;
+}
+
+.student-register-page .heading h1 {
+  margin: 12px 0 16px;
+  font-size: clamp(30px, 4vw, 39px);
+  line-height: 1.15;
+}
+
+.student-register-page .heading p {
+  margin: 0;
+  color: #506056;
+}
+
+.student-register-page .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.student-register-page .btn {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid #dbe1d1;
+  border-radius: 8px;
+  background: #e8efd6;
+  color: #18211c;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.student-register-page .btn.primary {
+  border-color: transparent;
+  background: #dffb65;
+  color: #172113;
+}
+
+.student-register-page form {
+  margin-bottom: 22px;
+}
+
+.student-register-page label {
+  display: block;
+  margin-bottom: 18px;
+}
+
+.student-register-page label small {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.student-register-page input:not([type='hidden']) {
+  display: block;
+  width: 100%;
+  height: 45px;
+  padding: 8px 12px;
+  border: 1px solid #dbe1d1;
+  border-radius: 8px;
+  background: #e9ece0;
+  color: #18211c;
+  font: inherit;
+}
+
+.student-register-page input:focus-visible,
+.student-register-page .btn:focus-visible {
+  outline: 3px solid #574184;
+  outline-offset: 2px;
+}
+
+.student-register-page form .btn {
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .student-register-page {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 12px;
+  }
+
+  .student-register-page .poster {
+    min-height: 330px;
+    padding: 24px;
+  }
+
+  .student-register-page .logo {
+    margin-bottom: 34px;
+  }
+
+  .student-register-page .slogan {
+    max-width: 68%;
+    font-size: clamp(30px, 8vw, 48px);
+  }
+
+  .student-register-page .record {
+    right: -7%;
+    bottom: -16%;
+    width: min(42%, 220px);
+  }
+
+  .student-register-page .register-main {
+    margin-inline: auto;
+    padding: 20px 8px 32px;
+  }
+  .student-register-page > .auth-top-navigation {
+    margin: -12px -12px 0;
+  }
+}

@@ -21,24 +21,39 @@ apiClient.interceptors.response.use(undefined, (requestError) => {
   const validationMessage = payload.errors
     ? Object.values(payload.errors).flat().join(' ')
     : ''
-  const message = validationMessage || payload.message || requestError.message || 'The request could not be completed.'
+  const message =
+    validationMessage ||
+    payload.message ||
+    (requestError.response
+      ? 'The request could not be completed.'
+      : 'Unable to reach the server. Check your connection and try again.')
+
   const error = new Error(message)
   error.status = requestError.response?.status
   error.errors = payload.errors || {}
+  error.code = requestError.code
   return Promise.reject(error)
 })
 
-export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
+export async function apiRequest(
+  path,
+  { method = 'GET', body, signal, token } = {},
+) {
   const response = await apiClient.request({
     url: path,
     method: method.toUpperCase(),
     data: body,
     signal,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
   })
+
   const payload = response.data
 
   if (payload?.success === false) {
-    throw new Error(payload.message || 'The request could not be completed.')
+    const error = new Error(payload.message || 'The request could not be completed.')
+    error.status = response.status
+    error.errors = payload.errors || {}
+    throw error
   }
 
   return payload

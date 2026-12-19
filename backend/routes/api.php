@@ -48,12 +48,12 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::get('courses', [CourseController::class, 'index']);
     Route::get('courses/featured', [CourseController::class, 'featured']);
     Route::get('courses/popular', [CourseController::class, 'popular']);
-    Route::get('courses/recommended', [RecommendationController::class, 'index']);
+    Route::get('courses/recommended', [RecommendationController::class, 'index'])->middleware('auth:sanctum');
     Route::get('courses/{course}', [CourseController::class, 'show']);
     Route::get('courses/{course}/lessons', [LessonController::class, 'index']);
     Route::get('lessons/{lesson}', [LessonController::class, 'show']);
     Route::get('courses/{course}/reviews', [ReviewController::class, 'courseIndex']);
-    Route::get('courses/{course}/my-review', [ReviewController::class, 'courseMine']);
+    Route::get('courses/{course}/my-review', [ReviewController::class, 'courseMine'])->middleware('auth:sanctum');
     Route::get('courses/{course}/instructor-reviews', [ReviewController::class, 'instructorIndex']);
     Route::get('badges', [BadgeController::class, 'index']);
     Route::get('badges/{badge}', [BadgeController::class, 'show']);
@@ -93,22 +93,25 @@ Route::middleware('web')->prefix('v1')->group(function () {
     Route::post('courses/{course}/learning/progress', [EnrollmentController::class, 'saveLessonProgress']);
 
     // Courses and lessons
-    Route::post('courses', [CourseController::class, 'store']);
-    Route::post('courses/ai/plan', [AiCourseAssistController::class, 'plan']);
-    Route::post('courses/{course}/ai/translate', [AiCourseAssistController::class, 'translateCourse']);
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('courses', [CourseController::class, 'store']);
+        Route::post('courses/ai/plan', [AiCourseAssistController::class, 'plan']);
+        Route::post('courses/{course}/ai/translate', [AiCourseAssistController::class, 'translateCourse']);
+        Route::get('students/me/category-preferences', [RecommendationController::class, 'preferences']);
+        Route::put('students/me/category-preferences', [RecommendationController::class, 'updatePreferences']);
+        Route::post('courses/{course}/submit', [CourseController::class, 'submit']);
+        Route::post('courses/{course}/review', [CourseController::class, 'review']);
+        Route::post('courses/{course}/thumbnail', [CourseController::class, 'uploadThumbnail']);
+        Route::put('courses/{course}', [CourseController::class, 'update']);
+        Route::patch('courses/{course}', [CourseController::class, 'update']);
+        Route::delete('courses/{course}', [CourseController::class, 'destroy']);
+        Route::post('courses/{course}/publish', [CourseController::class, 'publish']);
+        Route::post('courses/{course}/unpublish', [CourseController::class, 'unpublish']);
+        Route::post('courses/{course}/archive', [CourseController::class, 'archive']);
+        Route::post('courses/{course}/lessons', [LessonController::class, 'store']);
+    });
+    // Lesson translation belongs to the translation workflow maintained separately.
     Route::post('lessons/{lesson}/ai/translate', [AiCourseAssistController::class, 'translateLesson']);
-    Route::get('students/me/category-preferences', [RecommendationController::class, 'preferences']);
-    Route::put('students/me/category-preferences', [RecommendationController::class, 'updatePreferences']);
-    Route::post('courses/{course}/submit', [CourseController::class, 'submit']);
-    Route::post('courses/{course}/review', [CourseController::class, 'review']);
-    Route::post('courses/{course}/thumbnail', [CourseController::class, 'uploadThumbnail']);
-    Route::put('courses/{course}', [CourseController::class, 'update']);
-    Route::patch('courses/{course}', [CourseController::class, 'update']);
-    Route::delete('courses/{course}', [CourseController::class, 'destroy']);
-    Route::post('courses/{course}/publish', [CourseController::class, 'publish']);
-    Route::post('courses/{course}/unpublish', [CourseController::class, 'unpublish']);
-    Route::post('courses/{course}/archive', [CourseController::class, 'archive']);
-    Route::post('courses/{course}/lessons', [LessonController::class, 'store']);
     Route::post('courses/{course}/students', [EnrollmentController::class, 'storeForInstructor']);
     Route::post('enrollments/{enrollment}/block', [EnrollmentController::class, 'blockStudent']);
     Route::put('lessons/{lesson}', [LessonController::class, 'update']);
@@ -192,11 +195,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('instructors/{instructor}/commissions', [CommissionController::class, 'instructorIndex']);
 
     // Reviews
-    Route::post('courses/{course}/reviews', [ReviewController::class, 'courseStore']);
-    Route::put('reviews/{review}', [ReviewController::class, 'courseUpdate']);
-    Route::patch('reviews/{review}', [ReviewController::class, 'courseUpdate']);
-    Route::delete('reviews/{review}', [ReviewController::class, 'courseDestroy']);
-    Route::post('reviews/{review}/report', [ReviewController::class, 'report']);
+    Route::post('courses/{course}/reviews', [ReviewController::class, 'courseStore'])->middleware('auth:sanctum');
+    Route::put('reviews/{review}', [ReviewController::class, 'courseUpdate'])->middleware('auth:sanctum');
+    Route::patch('reviews/{review}', [ReviewController::class, 'courseUpdate'])->middleware('auth:sanctum');
+    Route::delete('reviews/{review}', [ReviewController::class, 'courseDestroy'])->middleware('auth:sanctum');
+    Route::post('reviews/{review}/report', [ReviewController::class, 'report'])->middleware('auth:sanctum');
     Route::post('reviews/{review}/moderate', [ReviewController::class, 'moderate']);
     Route::post('courses/{course}/instructor-reviews', [ReviewController::class, 'instructorStore']);
     Route::put('instructor-reviews/{review}', [ReviewController::class, 'instructorUpdate']);

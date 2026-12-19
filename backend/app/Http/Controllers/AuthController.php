@@ -125,6 +125,9 @@ class AuthController extends Controller
                 Rule::unique('admins', 'email'),
             ],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'qualifications' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'experience_years' => ['sometimes', 'integer', 'between:0,60'],
         ]);
 
         if ($data['account_type'] === 'instructor') {
@@ -132,6 +135,9 @@ class AuthController extends Controller
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => $data['password'],
+                'phone' => $data['phone'] ?? null,
+                'qualifications' => $data['qualifications'] ?? null,
+                'experience_years' => $data['experience_years'] ?? null,
                 'approval_status' => 'pending',
                 'status' => 'active',
             ]);
