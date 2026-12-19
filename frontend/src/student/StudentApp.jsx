@@ -9,6 +9,7 @@ import QuizDetails from './pages/QuizDetails'
 import QuizAttempt from './pages/QuizAttempt'
 import QuizResults from './pages/QuizResults'
 import AttemptHistory from './components/AttemptHistory'
+import PaymentsPage from '../payments/PaymentsPage'
 import MyCertificatesPage from '../certificates/pages/MyCertificatesPage'
 import './student.css'
 
@@ -89,6 +90,7 @@ export default function StudentApp({ path }) {
   if (section === 'attempts' && id) page = <QuizAttempt attemptId={id} />
   if (section === 'results' && id) page = <QuizResults attemptId={id} />
   if (section === 'history') page = <AttemptHistory />
+  if (section === 'payments') page = <PaymentsPage paymentId={id} />
   if (section === 'certificates') page = <MyCertificatesPage studentId={account.id} />
 
   return <div className="student-shell">
@@ -97,6 +99,7 @@ export default function StudentApp({ path }) {
       <nav aria-label={t('mainNavigation')}>
         <a href="/student/quizzes">{t('student.available')}</a>
         <a href="/student/history">{t('student.history')}</a>
+        <a href="/student/payments">{t('pay.history')}</a>
         <a href="/student/certificates" aria-current={section === 'certificates' ? 'page' : undefined}>{t('cert.mine')}</a>
       </nav>
       <div className="student-account"><span>{account.name}</span><StudentLanguageButton /><SignOutButton role="student" /></div>

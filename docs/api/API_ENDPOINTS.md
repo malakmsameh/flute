@@ -245,3 +245,11 @@ Certificates are issued automatically when the last required lesson progress or 
 - Validation failures use `{"success":false,"message":"The given data was invalid.","errors":{"field":["message"]}}`.
 - Internal exceptions and database details are not exposed.
 Students must have an active or completed enrollment to read published course lessons or protected lesson materials.
+
+### Stripe test checkout (USD card payments)
+
+- POST `/api/v1/courses/{course}/checkout` starts or resumes the signed-in student's checkout. Send no amount or student ID. Redirect to `data.url`.
+- POST `/api/v1/stripe/webhook` accepts signed Stripe snapshot events. A paid completed session activates the pending enrollment. A declined card can be retried within Checkout. Closing Checkout leaves the payment pending until Stripe confirms completion or expiration.
+- GET `/api/v1/payments` lists the current account's payments with pagination. GET `/api/v1/payments/{payment}` reads an authorized result. GET `/api/v1/students/{student}/payments` supports the existing student history workflow.
+- Set STRIPE_SECRET_KEY to a test secret in backend/.env and FRONTEND_URL to the exact Vite origin used to log in. Run `stripe login` then `stripe listen --events checkout.session.completed,checkout.session.expired --forward-to http://127.0.0.1:8001/api/v1/stripe/webhook`. Set STRIPE_WEBHOOK_SECRET to that listener's signing secret and keep it running.
+- Test only with Stripe test cards. Use 4242 4242 4242 4242 for success. Laravel stores the session ID as gateway_reference and a confirmed payment intent as transaction_id. An uncertain session creation older than 23 hours needs provider reconciliation before creating a different attempt.

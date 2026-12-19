@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { enrollInCourse, fetchCoursePage } from './coursePageSlice'
 import StudentCourseLayout from './StudentCourseLayout'
+import { apiRequest } from '../api/client'
 import CourseReviewPanel from './CourseReviewPanel'
 import './discovery.css'
 
@@ -13,6 +14,7 @@ export default function CourseDetailsPage({ courseId }) {
   const { course, student, enrollment, loading, enrolling, loadError, enrollError, notice } =
     useSelector((state) => state.coursePage)
   const [localNotice, setLocalNotice] = useState('')
+  const [buying, setBuying] = useState(false)
   const lessons = course?.lessons || []
 
   useEffect(() => {
@@ -26,7 +28,15 @@ export default function CourseDetailsPage({ courseId }) {
       return
     }
     if (Number(course.price) > 0) {
-      setLocalNotice(t('paidEnrollmentUnavailable'))
+      if (buying) return
+      setBuying(true)
+      try {
+        const response = await apiRequest('/api/v1/courses/' + course.id + '/checkout', { method: 'POST' })
+        window.location.assign(response.data.url)
+      } catch {
+        setLocalNotice(t('pay.error'))
+        setBuying(false)
+      }
       return
     }
     await dispatch(enrollInCourse(course.id))
@@ -48,6 +58,10 @@ export default function CourseDetailsPage({ courseId }) {
     )
   }
 
+  const canEnroll = !enrollment || enrollment.status === 'pending'
+  let purchaseLabel = 'enrollFreeCourse'
+  if (Number(course.price) > 0) purchaseLabel = 'continueToCheckout'
+  if (enrolling || buying) purchaseLabel = 'student.loading'
   const instructor = course.instructor || {}
 
   return (
@@ -109,22 +123,12 @@ export default function CourseDetailsPage({ courseId }) {
                 {instructor.bio && <span>{instructor.bio}</span>}
               </div>
             </div>
-            {enrollment ? (
-              <p className="enrollment-status" role="status">
-                {t(enrollment.status === 'active' || enrollment.status === 'completed'
-                  ? 'alreadyEnrolled'
-                  : 'paymentPendingStatus')}
-              </p>
-            ) : Number(course.price) > 0 ? (
-              <>
-                <button className="primary-link" type="button" disabled>{t('continueToCheckout')}</button>
-                <p className="muted-note">{t('paidEnrollmentHelp')}</p>
-              </>
-            ) : (
-              <button className="primary-link" type="button" disabled={enrolling} onClick={() => void enroll()}>
-                {enrolling ? t('enrolling') : t('enrollFreeCourse')}
+            {canEnroll && (
+              <button className="primary-link" type="button" disabled={buying || enrolling} onClick={enroll}>
+                {t(purchaseLabel)}
               </button>
             )}
+            {!canEnroll && <p className="enrollment-status" role="status">{t('alreadyEnrolled')}</p>}
             {(localNotice || notice) && (
               <p className="enrollment-status" role="status">
                 {localNotice || t(notice)}
