@@ -1,0 +1,110 @@
+.teaching-plan {
+  margin: 0 0 24px;
+  padding: clamp(16px, 2vw, 28px);
+  border: 1px solid var(--dash-line, #dbe1d1);
+  border-inline-start: 5px solid #87a644;
+  border-radius: 20px;
+  background: var(--dash-card, white);
+  color: var(--dash-primary, #18211c);
+  overflow-wrap: anywhere;
+}
+.teaching-plan .tp-head,
+.teaching-plan .tp-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  justify-content: space-between;
+}
+.teaching-plan .tp-head > div {
+  flex: 1 1 290px;
+}
+.teaching-plan h2 {
+  margin: 6px 0;
+  font-size: 1.4rem;
+}
+.teaching-plan small {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.teaching-plan p {
+  margin: 8px 0;
+  line-height: 1.6;
+  font-size: 0.94rem;
+}
+.teaching-plan fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  margin: 18px 0;
+}
+.teaching-plan .tp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(154px, 100%), 1fr));
+  gap: 14px;
+}
+.teaching-plan .tp-wide {
+  grid-column: 1/-1;
+}
+.teaching-plan label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.93rem;
+  font-weight: 600;
+  min-width: 0;
+  margin: 6px 0;
+}
+.teaching-plan :is(select, input:not([type='checkbox']), textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #a7b2a8;
+  background: transparent;
+  color: inherit;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.teaching-plan option {
+  color: #18211c;
+  background: white;
+}
+.teaching-plan textarea {
+  resize: vertical;
+}
+.teaching-plan .tp-confirm {
+  display: flex;
+  align-items: center;
+  margin-top: 20px;
+}
+.teaching-plan .tp-confirm input {
+  width: 18px;
+  height: 18px;
+  accent-color: #42640a;
+}
+.teaching-plan details {
+  border-top: 1px solid var(--dash-line, #ddd);
+  margin-top: 12px;
+}
+.teaching-plan summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font-weight: 700;
+}
+.teaching-plan .tp-actions {
+  margin-top: 18px;
+  justify-content: flex-start;
+}
+.teaching-plan [role='alert'] {
+  color: #ba402f;
+}
+.teaching-plan button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+[data-theme='dark'] .teaching-plan {
+  background: #19252a;
+  color: #f9faf6;
+}
